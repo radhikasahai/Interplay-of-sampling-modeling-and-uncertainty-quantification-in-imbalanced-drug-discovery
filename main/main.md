@@ -9,3 +9,6 @@ compare holdout and nanobret results - prod_model_analysis.ipynb
 code to run plots and notebook to test
 
 generate uq metics results dfs
+
+
+--> USE LOCAL PATHS
