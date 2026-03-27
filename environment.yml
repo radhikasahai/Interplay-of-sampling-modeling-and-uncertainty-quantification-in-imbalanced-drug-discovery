@@ -15,4 +15,4 @@ dependencies:
   - pip
   - pip:
       - threadpoolctl
-      - imbalanced-learn= 0.14.1
+      - imbalanced-learn
