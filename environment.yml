@@ -10,9 +10,18 @@ dependencies:
   - numpy
   - scipy
   - scikit-learn
-  - pandas=
+  - pandas
   - joblib
   - pip
   - pip:
       - threadpoolctl
       - imbalanced-learn
+      - torch
+      - deepchem
+      - rdkit
+      - seaborn
+      - os
+      - sys
+      - pickle
+      - warning
+      - jupyter 
