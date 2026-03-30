@@ -168,7 +168,7 @@ def create_kfolds(df, num_splits=5, random_state=42):
 
 
 def over_sampling(
-    data_path=None, filename=None, df=None, sampling=None, printOut=False, random_state=42
+    data_path=None, filename=None, printOut=False, random_state=42
 ):
     """Oversample the (already scaled) dataset using SMOTE 
     Keeps the feature names and id cols
@@ -177,10 +177,12 @@ def over_sampling(
     sampling (str): 'SMOTE' 
     returns: oversampled dataframe, synthetic labels for synthetic samples
     """
+    
+    df = pd.read_csv(data_path + filename)
     id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active"]
-    if data_path is not None:
-        df = pd.read_csv(data_path + filename)
-
+    if "fold" in df.columns:
+        id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active", "fold"]
+        
     feat_cols = list(set(list(df.columns)) - set(id_cols))
 
     # train and test
@@ -189,6 +191,8 @@ def over_sampling(
     nek = df["NEK"].iloc[0]
     # separate just id cols
     just_ids = ["NEK", "compound_id", "base_rdkit_smiles", "subset"]
+    if "fold" in df.columns:
+        just_ids = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "fold"]
     train_just_ids = train[just_ids]
     test_just_ids = test[just_ids]
 
@@ -198,15 +202,13 @@ def over_sampling(
 
     trainy = train["active"]
     testy = test["active"]
-
-
     oversample = SMOTE(random_state=random_state)
 
     trainX_temp, trainy_temp = oversample.fit_resample(
         trainX.to_numpy(), trainy.to_numpy().reshape(-1)
     )
     if printOut:
-        print(f"train after {sampling}: {trainX_temp.shape}")
+        print(f"train after SMOTE: {trainX_temp.shape}")
 
     trainX_resamp = pd.DataFrame(trainX_temp, columns=feat_cols)
     trainy_resamp = pd.DataFrame(trainy_temp, columns=["active"])
@@ -216,8 +218,8 @@ def over_sampling(
     synthetic_ids = pd.DataFrame(
         {
             "NEK": [nek] * num_synthetic,
-            "compound_id": [f"synthetic_{sampling}_{i}" for i in range(num_synthetic)],
-            "base_rdkit_smiles": [f"synthetic_{sampling}"] * num_synthetic,
+            "compound_id": [f"synthetic_SMOTE_{i}" for i in range(num_synthetic)],
+            "base_rdkit_smiles": [f"synthetic_SMOTE"] * num_synthetic,
             "subset": ["train"] * num_synthetic,
         }
     )  
@@ -243,11 +245,14 @@ def over_sampling(
     return final_df[list(df.columns)]
 
 
-def under_sampling(data_path=None, filename=None, df=None, random_state=42):
+def under_sampling(data_path=None, filename=None, random_state=42):
     """"""
+    
+    df = pd.read_csv(data_path + filename)  # this is the already scaled ver
     id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active"]
-    if data_path is not None:
-        df = pd.read_csv(data_path + filename)  # this is the already scaled ver
+    if "fold" in df.columns:
+        id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active", "fold"]
+
     feat_cols = list(set(list(df.columns)) - set(id_cols))
 
     # train and test
@@ -256,6 +261,8 @@ def under_sampling(data_path=None, filename=None, df=None, random_state=42):
 
     # separate just id cols
     just_ids = ["NEK", "compound_id", "base_rdkit_smiles", "subset"]
+    if "fold" in df.columns:
+        just_ids = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "fold"]
     train_just_ids = train[just_ids]
     test_just_ids = test[just_ids]
 
@@ -307,26 +314,28 @@ def get_arrays(file_path=None, root_name=None, df=None, nonfeat_cols=None):
 if __name__ =="__main__":
     neks = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 
             'NEK5_binding','NEK9_binding','NEK9_inhibition']
+    feats = ['MOE', 'MFP']
     datapath = '../datasets/labeled_assay_datasets/'
     random_state= 42
+    test_fold = 3
     for nek in neks: 
-        assay_df = pd.read_csv(f'{datapath}{nek}_assay.csv')
-        assay_df = remove_duplicates(fkdjfa)
-    
-        if feat == 'MOE': 
-            moe_df = create_moe()
-            if scaling: 
-                trainx, trainy,testx, testy, scaler = scale_data(df)
-                joblib.dump(scaler, filepath and file name)
-                save to datasets dir (need to put it back together first)
-        if feat == 'MFP': 
-            mfp_df = create_mfp()
-            save dataset to datasets dir 
-        df = split_80_20(args...)
-        
-        for samp in ['SMOTE', 'UNDER']:
-            smote_df = oversample and save csv to datasets dir 
-            under_df = undersample and save csv to datasets dir 
+        #assay_df = pd.read_csv(f'{datapath}{nek}_assay.csv')
+        assay_df = remove_duplicates(datapath=datapath, filename=f'{nek}_assay.csv', df=None)
+        for feat in feats:
+            if feat == 'MOE': 
+                feat_df = create_moe(file_path=None, filename=None, df=None, mfp_radius=2, nBits=2048)
+                # if scaling: # confirm method of scaling
+                trainx, trainy,testx, testy, scaler = scale_data(feat_df)
+            if feat == 'MFP': 
+                feat_df = create_mfp(file_path=None, filename=None, df=None, mfp_radius=2, nBits=2048)
+            df_80_20 = split_80_20(feat_df, num_splits=5,test_fold=test_fold, random_state=random_state)
+            df_80_20.to_csv(f'../datasets/{nek}_{feat}_Orig.csv',index=False)
+            
+            for samp in ['SMOTE', 'UNDER']:
+                smote_df = over_sampling(data_path='../datasets/', filename=f'{nek}_{feat}_Orig.csv', printOut=False, random_state=random_state)
+                smote_df.to_csv(f'../datasets/{nek}_{feat}_SMOTE.csv',index=False)
+                under_df = under_sampling(data_path='../datasets/',filename=f'{nek}_{feat}_Orig.csv', random_state=random_state) 
+                under_df.to_csv(f'../datasets/{nek}_{feat}_UNDER.csv',index=False)
 
 
 
