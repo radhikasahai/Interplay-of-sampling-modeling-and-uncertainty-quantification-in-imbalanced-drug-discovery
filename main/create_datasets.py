@@ -38,27 +38,6 @@ def remove_duplicates(datapath=None, filename=None, df=None):
         df_cleaned = df
     return df_cleaned
 
-# def featurize(feat_type,data_path=None,filename=None,
-#     moe_path=None,moe_file=None,moe_df=None,df=None,
-#     mfp_radius=2,nBits=2048):# ask about amanda about the nbit=1024
-#     """choose featurization strategy adn return featurized df
-#     feat_type (str): MOE or MFP for Molecular Operating Environment or 
-#     Morgan Fingerprint Features 
-#     if providing file, provide data_path+filename.csv to featurize 
-#     if using MOE, provide moe_path and moe_file.csv
-#     OR moe_df 
-#     if using df to featurize, provide df"""
-#     if (feat_type == "MOE") and (moe_path is not None) and (data_path is not None):
-#         feat_df = create_moe(data_path, filename, moe_path, moe_file)
-#     elif (feat_type == "MOE") and (df is not None) and (moe_df is not None):
-#         feat_df = create_moe(df=df, moe_df=moe_df)
-#     elif (feat_type == "MFP") and (data_path is not None):
-#         feat_df = create_mfp(data_path, filename, mfp_radius, nBits)
-#     elif (feat_type == "MFP") and (df is not None):
-#         feat_df = create_mfp(df=df)
-
-#     return feat_df
-
 
 def create_moe(
     data_path=None, filename=None, moe_path=None, moe_file=None, df=None, moe_df=None
@@ -67,11 +46,15 @@ def create_moe(
     This function will use an existing dataframe with smiles column to
     get the features from an existing file (moe_path+moe_file) with the MOE features generated
     """
-    drop_cols = ["active", "compound_id"]
+    
+    
+    df = remove_duplicates(data_path, filename)
+    
+    
     id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active"]
-
-    if data_path is not None:
-        df = remove_duplicates(data_path, filename)
+    drop_cols = ["active", "compound_id"]
+    if "fold" in df.columns:
+        id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active", "fold"]
     df = df.drop(columns=drop_cols)
     if moe_path is not None:
         moe_df = remove_duplicates(moe_path, moe_file)
@@ -323,7 +306,7 @@ if __name__ =="__main__":
         assay_df = remove_duplicates(datapath=datapath, filename=f'{nek}_assay.csv', df=None)
         for feat in feats:
             if feat == 'MOE': 
-                feat_df = create_moe(file_path=None, filename=None, df=None, mfp_radius=2, nBits=2048)
+                feat_df = create_moe(data_path=None, filename=None, moe_path=None, moe_file=None, df=None, moe_df=None)
                 # if scaling: # confirm method of scaling
                 trainx, trainy,testx, testy, scaler = scale_data(feat_df)
             if feat == 'MFP': 

@@ -1,27 +1,23 @@
 name: atom_testing
-## trying to clean up this yaml file 
+
 channels:
   - conda-forge
   - defaults
+
 dependencies:
-  - jupyterlab
-  - matplotlib
-  - python
+  - python=3.10
   - numpy
+  - pandas
   - scipy
   - scikit-learn
-  - pandas
+  - matplotlib
+  - seaborn
+  - jupyterlab
   - joblib
+  - rdkit
+  - pytorch
   - pip
+
   - pip:
-      - threadpoolctl
-      - imbalanced-learn
-      - torch
       - deepchem
-      - rdkit
-      - seaborn
-      - os
-      - sys
-      - pickle
-      - warning
-      - jupyter 
+      - imbalanced-learn
