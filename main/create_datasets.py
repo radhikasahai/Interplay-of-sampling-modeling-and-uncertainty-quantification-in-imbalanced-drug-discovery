@@ -61,8 +61,14 @@ def create_moe(
     final_df = moe_df.merge(
         df, how="outer", on=["base_rdkit_smiles"], suffixes=("_moe_desc", "_og")
     )
-    NEK_col = final_df["NEK_og"]
-    subset_col = final_df["subset_og"]
+    print(df.columns)
+    print("Columns:", final_df.columns.tolist())
+    #NEK_col = final_df["NEK"]
+    NEK_col = final_df["target_name"]
+
+    #subset_col = final_df["subset_og"] #subset is not in the df
+    subset_col = final_df["subset"]
+    print(subset_col)
 
     final_df = final_df.loc[:, ~final_df.columns.str.endswith(("_moe_desc", "_og"))]
     final_df["NEK"] = NEK_col
@@ -102,17 +108,17 @@ def smiles_to_fps(smiles_list, radius=2, nBits=2048):
     return np.array(fps)
 
 
-def create_mfp(file_path=None, filename=None, df=None, mfp_radius=2, nBits=2048):
-    if file_path is not None:
-        df = pd.read_csv(file_path + filename)
+def create_mfp(file_path=None, filename=None, mfp_radius=2, nBits=2048):
+    df = pd.read_csv(file_path + filename)
 
     id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active"]
-
+    if "fold" in df.columns:
+        id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active", "fold"]
     smiles = df["base_rdkit_smiles"]
     mfp_feats = smiles_to_fps(smiles, mfp_radius, nBits)
     mfp_df = pd.DataFrame(mfp_feats)
 
-    valid_smiles = smiles[smiles.apply(lambda x: Chem.MolFromSmiles(x) is not None)]
+    # valid_smiles = smiles[smiles.apply(lambda x: Chem.MolFromSmiles(x) is not None)]
 
     feat_cols = set(list(mfp_df.columns)) - set(id_cols)
     final_order_cols = list(id_cols) + list(feat_cols)
@@ -306,11 +312,12 @@ if __name__ =="__main__":
         assay_df = remove_duplicates(datapath=datapath, filename=f'{nek}_assay.csv', df=None)
         for feat in feats:
             if feat == 'MOE': 
-                feat_df = create_moe(data_path=None, filename=None, moe_path=None, moe_file=None, df=None, moe_df=None)
+                moe_file_name = f'{nek}_assay_moe_descriptors.csv'
+                feat_df = create_moe(data_path=datapath, filename=f'{nek}_assay.csv', moe_path=datapath, moe_file=moe_file_name, df=None, moe_df=None)
                 # if scaling: # confirm method of scaling
                 trainx, trainy,testx, testy, scaler = scale_data(feat_df)
             if feat == 'MFP': 
-                feat_df = create_mfp(file_path=None, filename=None, df=None, mfp_radius=2, nBits=2048)
+                feat_df = create_mfp(file_path=datapath, filename=f'{nek}_assay.csv', df=None, mfp_radius=2, nBits=2048)
             df_80_20 = split_80_20(feat_df, num_splits=5,test_fold=test_fold, random_state=random_state)
             df_80_20.to_csv(f'../datasets/{nek}_{feat}_Orig.csv',index=False)
             

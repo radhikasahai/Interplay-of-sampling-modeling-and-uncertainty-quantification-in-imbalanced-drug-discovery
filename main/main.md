@@ -19,3 +19,4 @@ generate uq metics results dfs
 - line 49: when using stratified splitter: shuffle=True or False
 - scaler: the scaler was built after seeing both train and test, adn we fit it on both. Is it okay
         - should we instead scale on the train and then apply that to the test
+- create_mfp: should we validate smiles strings? or check for collisions?
