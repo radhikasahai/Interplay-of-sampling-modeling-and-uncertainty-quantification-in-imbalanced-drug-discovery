@@ -322,17 +322,21 @@ if __name__ =="__main__":
                     pickle.dump(scaler, f)
                     print(nek)
                 feat_df.to_csv(f'../datasets/Orig/{nek}_{feat}_Orig.csv',index=False)
+                smote_df = over_sampling(data_path='../datasets/Orig/', filename=f'{nek}_{feat}_Orig.csv', printOut=False, random_state=random_state)
+                smote_df.to_csv(f'../datasets/SMOTE/{nek}_{feat}_SMOTE.csv',index=False)
+                under_df = under_sampling(data_path='../datasets/Orig/',filename=f'{nek}_{feat}_Orig.csv', random_state=random_state) 
+                under_df.to_csv(f'../datasets/UNDER/{nek}_{feat}_UNDER.csv',index=False)
 
             if feat == 'MFP': 
                 feat_df = create_mfp(df_80_20,file_path=None, filename=None, mfp_radius=2, nBits=2048)
                 feat_df.to_csv(f'../datasets/Orig/{nek}_{feat}_Orig.csv',index=False)
+                smote_df = over_sampling(data_path='../datasets/Orig/', filename=f'{nek}_{feat}_Orig.csv', printOut=False, random_state=random_state)
+                smote_df.to_csv(f'../datasets/SMOTE/{nek}_{feat}_SMOTE.csv',index=False)
+                under_df = under_sampling(data_path='../datasets/Orig/',filename=f'{nek}_{feat}_Orig.csv', random_state=random_state) 
+                under_df.to_csv(f'../datasets/UNDER/{nek}_{feat}_UNDER.csv',index=False)
 
             
-            # for samp in ['SMOTE', 'UNDER']:
-            #     smote_df = over_sampling(data_path='../datasets/', filename=f'{nek}_{feat}_Orig.csv', printOut=False, random_state=random_state)
-            #     smote_df.to_csv(f'../datasets/SMOTE/{nek}_{feat}_SMOTE.csv',index=False)
-            #     under_df = under_sampling(data_path='../datasets/UNDER',filename=f'{nek}_{feat}_Orig.csv', random_state=random_state) 
-            #     under_df.to_csv(f'../datasets/{nek}_{feat}_UNDER.csv',index=False)
+            
 
 
 
