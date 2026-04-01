@@ -287,27 +287,11 @@ if __name__ =="__main__":
     test_fold = 3
    
     for nek in neks: 
-        base_dir = "../datasets/labeled_assay_datasets/"
-  
-
-        for filename in os.listdir(base_dir):
-            if filename.startswith(nek):
-
-                print(filename)
-
-                
-                df = pd.read_csv(base_dir + filename)
-                df = df.rename(columns={'target_name':"NEK"})
-                df["NEK"]=nek
-                df.to_csv(base_dir + filename, index=False)
-
-
-    for nek in neks: 
         #assay_df = pd.read_csv(f'{datapath}{nek}_assay.csv')
        
         assay_df = remove_duplicates(datapath=datapath, filename=f'{nek}_assay.csv', df=None)
         df_80_20 = split_80_20(assay_df, num_splits=5,test_fold=test_fold, random_state=random_state)
-        
+    
         
         for feat in feats:          
             if feat == 'MOE': 
