@@ -2,6 +2,7 @@ import pandas as pd
 import os
 import numpy as np
 import math
+import pickle
 from imblearn.over_sampling import SMOTEN, ADASYN, SMOTE
 from sklearn.model_selection import StratifiedKFold
 from sklearn.preprocessing import StandardScaler
@@ -49,50 +50,32 @@ def split_80_20(df, num_splits=5,test_fold=3, random_state=42):
     select one fold (20%) to be the test fold"""
     skf = StratifiedKFold(n_splits=num_splits, shuffle=True, random_state=random_state)
     for i, (train_index, test_index) in enumerate(skf.split(df, df["active"])):
-            df.loc[df.index[test_index], "fold"] = f"fold{i+1}"
+        df.loc[df.index[test_index], "fold"] = i+1
     df["subset"] = df["fold"].apply(lambda x: "test" if x == test_fold else "train")
-    df = df.drop("fold")
+    df = df.drop(columns = "fold")
     return df
 
-def scale_data(data_path, scaler_path, id_cols):
+def scale_data(df):
+    id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active"]
+    feat_cols = [c for c in df.columns if c not in id_cols]
 
-    results = {}
+    train = df[df["subset"] == "train"]
+    test = df[df["subset"] == "test"]
+    #train_x and test_x are only the features
+    train_x = train[feat_cols]
+    test_x = test[feat_cols]
 
-    for file in os.listdir(data_path):
+    scaler = StandardScaler().fit(train_x)
 
-        if file.endswith("_assay_moe_descriptors.csv"):
+    train_scaled = pd.DataFrame(scaler.transform(train_x), columns=feat_cols)
+    test_scaled = pd.DataFrame(scaler.transform(test_x), columns=feat_cols)
 
-            nek = file.replace("_assay_moe_descriptors.csv", "")
+    final = pd.concat([
+            pd.concat([train[id_cols].reset_index(drop=True), train_scaled], axis=1),
+            pd.concat([test[id_cols].reset_index(drop=True), test_scaled], axis=1)
+        ])
 
-            df = pd.read_csv(os.path.join(data_path, file))
-
-            feat_cols = [c for c in df.columns if c not in id_cols]
-
-            train = df[df["subset"] == "train"]
-            test = df[df["subset"] == "test"]
-
-            train_x = train[feat_cols]
-            test_x = test[feat_cols]
-
-            scaler = StandardScaler().fit(train_x)
-
-            # save scaler
-            with open(f"{scaler_path}{nek}_MOE_scaler.pkl", "wb") as f:
-                pickle.dump(scaler, f)
-
-            # transform
-            train_scaled = pd.DataFrame(scaler.transform(train_x), columns=feat_cols)
-            test_scaled = pd.DataFrame(scaler.transform(test_x), columns=feat_cols)
-
-            # combine
-            final = pd.concat([
-                pd.concat([train[id_cols].reset_index(drop=True), train_scaled], axis=1),
-                pd.concat([test[id_cols].reset_index(drop=True), test_scaled], axis=1)
-            ])
-
-            results[nek] = final
-
-    return results
+    return final, scaler
 
 
 
@@ -111,8 +94,9 @@ def smiles_to_fps(smiles_list, radius=2, nBits=2048):
     return np.array(fps)
 
 
-def create_mfp(file_path=None, filename=None, mfp_radius=2, nBits=2048):
-    df = pd.read_csv(file_path + filename)
+def create_mfp(df,file_path=None, filename=None, mfp_radius=2, nBits=2048):
+    if file_path is not None:
+        df = pd.read_csv(file_path + filename)
 
     id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active"]
     if "fold" in df.columns:
@@ -311,35 +295,44 @@ if __name__ =="__main__":
 
                 print(filename)
 
-                filepath = os.path.join(base_dir, filename)
-                df = pd.read_csv(filepath)
+                
+                df = pd.read_csv(base_dir + filename)
                 df = df.rename(columns={'target_name':"NEK"})
                 df["NEK"]=nek
-                df.to_csv(filepath, index=False)
+                df.to_csv(base_dir + filename, index=False)
 
 
-    # for nek in neks: 
-    #     #assay_df = pd.read_csv(f'{datapath}{nek}_assay.csv')
+    for nek in neks: 
+        #assay_df = pd.read_csv(f'{datapath}{nek}_assay.csv')
        
-    #     assay_df = remove_duplicates(datapath=datapath, filename=f'{nek}_assay.csv', df=None)
-    #     df_80_20 = split_80_20(feat_df, num_splits=5,test_fold=test_fold, random_state=random_state)
+        assay_df = remove_duplicates(datapath=datapath, filename=f'{nek}_assay.csv', df=None)
+        df_80_20 = split_80_20(assay_df, num_splits=5,test_fold=test_fold, random_state=random_state)
         
-    #     #df_80_20.to_csv(f'../datasets/{nek}_{feat}_Orig.csv',index=False)
-    #     for feat in feats:          
-    #         if feat == 'MOE': 
-    #             moe_file_name = f'{nek}_assay_moe_descriptors.csv'
-    #             #feat_df = create_moe(data_path=datapath, filename=f'{nek}_assay.csv', moe_path=datapath, moe_file=moe_file_name, df=None, moe_df=None)
-    #             # if scaling: # confirm method of scaling
-    #             trainx, trainy,testx, testy, scaler = scale_data(feat_df)
-    #         if feat == 'MFP': 
-    #             feat_df = create_mfp(file_path=datapath, filename=f'{nek}_assay.csv', df=None, mfp_radius=2, nBits=2048)
+        
+        for feat in feats:          
+            if feat == 'MOE': 
+                moe_file_name = f'{nek}_assay_moe_descriptors.csv'
+                #feat_df = create_moe(data_path=datapath, filename=f'{nek}_assay.csv', moe_path=datapath, moe_file=moe_file_name, df=None, moe_df=None)
+                # if scaling: # confirm method of scaling
+                feat_df, scaler = scale_data(df_80_20)
+                pickled_path = "../datasets/pickled_scalers/"
+                print(nek, type(scaler))
+                with open(f"{pickled_path}{nek}_MOE_scaler.pkl", "wb") as f:
+                    print(nek)
+                    pickle.dump(scaler, f)
+                    print(nek)
+                feat_df.to_csv(f'../datasets/Orig/{nek}_{feat}_Orig.csv',index=False)
+
+            if feat == 'MFP': 
+                feat_df = create_mfp(df_80_20,file_path=None, filename=None, mfp_radius=2, nBits=2048)
+                feat_df.to_csv(f'../datasets/Orig/{nek}_{feat}_Orig.csv',index=False)
 
             
-    #         for samp in ['SMOTE', 'UNDER']:
-    #             smote_df = over_sampling(data_path='../datasets/', filename=f'{nek}_{feat}_Orig.csv', printOut=False, random_state=random_state)
-    #             smote_df.to_csv(f'../datasets/{nek}_{feat}_SMOTE.csv',index=False)
-    #             under_df = under_sampling(data_path='../datasets/',filename=f'{nek}_{feat}_Orig.csv', random_state=random_state) 
-    #             under_df.to_csv(f'../datasets/{nek}_{feat}_UNDER.csv',index=False)
+            # for samp in ['SMOTE', 'UNDER']:
+            #     smote_df = over_sampling(data_path='../datasets/', filename=f'{nek}_{feat}_Orig.csv', printOut=False, random_state=random_state)
+            #     smote_df.to_csv(f'../datasets/SMOTE/{nek}_{feat}_SMOTE.csv',index=False)
+            #     under_df = under_sampling(data_path='../datasets/UNDER',filename=f'{nek}_{feat}_Orig.csv', random_state=random_state) 
+            #     under_df.to_csv(f'../datasets/{nek}_{feat}_UNDER.csv',index=False)
 
 
 
