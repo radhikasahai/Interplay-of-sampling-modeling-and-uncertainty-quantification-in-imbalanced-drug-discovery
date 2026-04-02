@@ -87,7 +87,7 @@ def smiles_to_fps(smiles_list, radius=2, nBits=2048):
     for smi in smiles_list:
         mol = Chem.MolFromSmiles(smi)
         if mol is not None:
-            fp = AllChem.GetMorganFingerprintAsBitVect(mol, radius, nBits=nBits)
+            fp = AllChem.rdFingerprintGenerator.GetMorganGenerator(mol, radius, nBits=nBits)
             arr = np.zeros((1,), dtype=np.int8)
             Chem.DataStructs.ConvertToNumpyArray(fp, arr)
             fps.append(arr)
@@ -130,12 +130,12 @@ def create_kfolds(df, num_splits=5, random_state=42):
     df: with fold column indicating which fold# that row is"""
     skf = StratifiedKFold(n_splits=num_splits, shuffle=True, random_state=random_state)
     for i, (train_index, test_index) in enumerate(skf.split(df, df["active"])):
-        df.loc[df.index[test_index], "fold"] = f"fold{i+1}"
+        df.loc[df.index[test_index], "fold"] = i+1
     return df
 
 
 def over_sampling(
-    data_path=None, filename=None, printOut=False, random_state=42
+    data_path=None, filename=None, df=None, random_state=42
 ):
     """Oversample the (already scaled) dataset using SMOTE 
     Keeps the feature names and id cols
@@ -144,8 +144,8 @@ def over_sampling(
     sampling (str): 'SMOTE' 
     returns: oversampled dataframe, synthetic labels for synthetic samples
     """
-    
-    df = pd.read_csv(data_path + filename)
+    if filename is not None: 
+        df = pd.read_csv(data_path + filename)
     id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active"]
     if "fold" in df.columns:
         id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active", "fold"]
@@ -174,9 +174,7 @@ def over_sampling(
     trainX_temp, trainy_temp = oversample.fit_resample(
         trainX.to_numpy(), trainy.to_numpy().reshape(-1)
     )
-    if printOut:
-        print(f"train after SMOTE: {trainX_temp.shape}")
-
+    
     trainX_resamp = pd.DataFrame(trainX_temp, columns=feat_cols)
     trainy_resamp = pd.DataFrame(trainy_temp, columns=["active"])
 #ask amanda about index
@@ -212,10 +210,10 @@ def over_sampling(
     return final_df[list(df.columns)]
 
 
-def under_sampling(data_path=None, filename=None, random_state=42):
+def under_sampling(data_path=None, filename=None, df = None, random_state=42):
     """"""
-    
-    df = pd.read_csv(data_path + filename)  # this is the already scaled ver
+    if filename is not None: 
+        df = pd.read_csv(data_path + filename)  # this is the already scaled ver
     id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active"]
     if "fold" in df.columns:
         id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active", "fold"]
@@ -291,7 +289,6 @@ if __name__ =="__main__":
        
         assay_df = remove_duplicates(datapath=datapath, filename=f'{nek}_assay.csv', df=None)
         df_80_20 = split_80_20(assay_df, num_splits=5,test_fold=test_fold, random_state=random_state)
-    
         
         for feat in feats:          
             if feat == 'MOE': 
@@ -306,24 +303,20 @@ if __name__ =="__main__":
                     pickle.dump(scaler, f)
                     print(nek)
                 feat_df.to_csv(f'../datasets/Orig/{nek}_{feat}_Orig.csv',index=False)
-                smote_df = over_sampling(data_path='../datasets/Orig/', filename=f'{nek}_{feat}_Orig.csv', printOut=False, random_state=random_state)
+                smote_df = over_sampling(data_path='../datasets/Orig/', filename=f'{nek}_{feat}_Orig.csv', df=None, random_state=random_state)
                 smote_df.to_csv(f'../datasets/SMOTE/{nek}_{feat}_SMOTE.csv',index=False)
-                under_df = under_sampling(data_path='../datasets/Orig/',filename=f'{nek}_{feat}_Orig.csv', random_state=random_state) 
+                under_df = under_sampling(data_path='../datasets/Orig/',filename=f'{nek}_{feat}_Orig.csv',df=None, random_state=random_state) 
                 under_df.to_csv(f'../datasets/UNDER/{nek}_{feat}_UNDER.csv',index=False)
 
             if feat == 'MFP': 
                 feat_df = create_mfp(df_80_20,file_path=None, filename=None, mfp_radius=2, nBits=2048)
                 feat_df.to_csv(f'../datasets/Orig/{nek}_{feat}_Orig.csv',index=False)
-                smote_df = over_sampling(data_path='../datasets/Orig/', filename=f'{nek}_{feat}_Orig.csv', printOut=False, random_state=random_state)
+                smote_df = over_sampling(data_path='../datasets/Orig/', filename=f'{nek}_{feat}_Orig.csv', df=None, random_state=random_state)
                 smote_df.to_csv(f'../datasets/SMOTE/{nek}_{feat}_SMOTE.csv',index=False)
-                under_df = under_sampling(data_path='../datasets/Orig/',filename=f'{nek}_{feat}_Orig.csv', random_state=random_state) 
+                under_df = under_sampling(data_path='../datasets/Orig/',filename=f'{nek}_{feat}_Orig.csv', df=None,random_state=random_state) 
                 under_df.to_csv(f'../datasets/UNDER/{nek}_{feat}_UNDER.csv',index=False)
 
             
-            
-
-
-
          
 # 1. check for duplicates remove_duplicates
 # 2. featurize full datasets (for MOE: use featurized data from drive given to us)
