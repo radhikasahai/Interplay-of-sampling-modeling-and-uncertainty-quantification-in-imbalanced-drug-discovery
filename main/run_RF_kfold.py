@@ -22,15 +22,16 @@ if __name__ =="__main__":
     
     
     pickled_model_path = '../models/'
-    rf_type_dict = {'RF': RandomForest(), 
+    rf_type_dict = {#'RF': RandomForest(), 
      'RF_bstrp': sklearn default (bootstrap=True), 
-     'RF_BalWeight': rf from paper bootstrap=False, class_weight='balanced', 
+     #'RF_BalWeight': rf from paper bootstrap=False, class_weight='balanced', 
      'RF_BalWeight_bstrp':bootstrap=True,  class_weight='balanced' , 
-     'BalancedRF': from paper bootstrap=False,replacemnt=False, max_depth=None, sampling_strategy='not minority', # same as auto
-    'BalancedRF_BalWeight': from paper bootstrap=False,replacemnt=False, max_depth=None, sampling_strategy='not minority', class_weight='balanced',
-    'BalancedRF_bstrpT_rplcT': bootstrap=True, replacement=True, # sampling strategy = ? ,other params = ? 
-    'BalancedRF_bstrpF_rplcT': bootstrap=False, replacement=True, # sampling strategy = ? ,other params = ? 
-    'BalancedRF_bstrpT_rplcF': bootstrap=True, replacement=False, # sampling strategy = ? ,other params = ? 
+     #'BalancedRF': from paper bootstrap=False,replacemnt=False, max_depth=None, sampling_strategy='not minority', # same as auto
+    #'BalancedRF_BalWeight': from paper bootstrap=False,replacemnt=False, max_depth=None, sampling_strategy='not minority', class_weight='balanced',
+    #'BalancedRF_bstrpT_rplcT': bootstrap=True, replacement=True, sampling strategy ="all" # sampling strategy = ? ,other params = ? 
+    'BalancedRF_bstrpT_BalWeight': bootstrap=True, replacement=True, class_weight ="balenced", sampling strategy ="all"# sampling strategy = ? ,other params = ? 
+    'BalancedRF_bstrpF_rplcT': bootstrap=False, replacement=True,  sampling strategy = "all" , #other params = ? 
+    #'BalancedRF_bstrpT_rplcF': bootstrap=True, replacement=False, # sampling strategy = ? ,other params = ? 
     }
     all_validation_results=[]
     count=0
