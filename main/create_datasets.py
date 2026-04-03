@@ -3,6 +3,7 @@ import os
 import numpy as np
 import math
 import pickle
+import imblearn.over_sampling
 from imblearn.over_sampling import SMOTEN, ADASYN, SMOTE
 from sklearn.model_selection import StratifiedKFold
 from sklearn.preprocessing import StandardScaler
@@ -20,8 +21,10 @@ from sklearn.metrics import (
     confusion_matrix,
     matthews_corrcoef,
 )
+import rdkit
 from rdkit import Chem
 from rdkit.Chem import AllChem
+from rdkit.Chem import rdFingerprintGenerator
 
 
 def remove_duplicates(datapath=None, filename=None, df=None):
@@ -57,6 +60,8 @@ def split_80_20(df, num_splits=5,test_fold=3, random_state=42):
 
 def scale_data(df):
     id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active"]
+    if "fold" in df.columns:
+        id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active", "fold"]
     feat_cols = [c for c in df.columns if c not in id_cols]
 
     train = df[df["subset"] == "train"]
@@ -79,7 +84,6 @@ def scale_data(df):
 
 
 
-
 def smiles_to_fps(smiles_list, radius=2, nBits=2048):
     """Given a lsit of smiles strings (intended to be normalized, pka normalized
     return circular morgan fingerprint features 2048 bit vectors as features"""
@@ -87,10 +91,12 @@ def smiles_to_fps(smiles_list, radius=2, nBits=2048):
     for smi in smiles_list:
         mol = Chem.MolFromSmiles(smi)
         if mol is not None:
-            fp = AllChem.rdFingerprintGenerator.GetMorganGenerator(mol, radius, nBits=nBits)
-            arr = np.zeros((1,), dtype=np.int8)
-            Chem.DataStructs.ConvertToNumpyArray(fp, arr)
-            fps.append(arr)
+            fpgen = rdFingerprintGenerator.GetMorganGenerator(radius=radius, fpSize=nBits)
+            # fp = rdkit.Chem.rdFingerprintGenerator.GetMorganGenerator(mol, radius, nBits=nBits)
+            # arr = np.zeros((1,), dtype=np.int8)
+            # Chem.DataStructs.ConvertToNumpyArray(fp, arr)
+            fp_numpy = fpgen.GetFingerprintAsNumPy(mol)
+            fps.append(fp_numpy)
     return np.array(fps)
 
 
@@ -166,11 +172,13 @@ def over_sampling(
     # just feats and 'active'
     trainX = train[feat_cols]
     testX = test[feat_cols]
+    
 
     trainy = train["active"]
     testy = test["active"]
     oversample = SMOTE(random_state=random_state)
-
+    print(trainX.isna().sum().sum())
+    print(trainy.isna().sum().sum())
     trainX_temp, trainy_temp = oversample.fit_resample(
         trainX.to_numpy(), trainy.to_numpy().reshape(-1)
     )
@@ -267,6 +275,7 @@ def under_sampling(data_path=None, filename=None, df = None, random_state=42):
 def get_arrays(file_path=None, root_name=None, df=None, nonfeat_cols=None):
     if file_path is not None:
         df = pd.read_csv(f"{file_path}{root_name}.csv")
+    
     train = df[df["subset"] == "train"]
     test = df[df["subset"] == "test"]
     train_y = train["active"].to_numpy().reshape(-1)
@@ -277,31 +286,40 @@ def get_arrays(file_path=None, root_name=None, df=None, nonfeat_cols=None):
 
 
 if __name__ =="__main__":
-    neks = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 
+    neks = ['NEK2_binding',  'NEK2_inhibition','NEK3_binding', 
             'NEK5_binding','NEK9_binding','NEK9_inhibition']
     feats = ['MOE', 'MFP']
     datapath = '../datasets/labeled_assay_datasets/'
     random_state= 42
     test_fold = 3
+    
+    # for nek in neks: 
+    #     assay_df = remove_duplicates(datapath=datapath, filename=f'{nek}_assay.csv', df=None)
+    #     assay_df.to_csv(f'{datapath}{nek}_assay.csv',index=False)
+    #     assay_moe_df = remove_duplicates(datapath=datapath, filename=f'{nek}_assay_moe_descriptors.csv', df=None)
+    #     assay_moe_df.to_csv(f'{datapath}{nek}_assay_moe_descriptors.csv',index=False)
+
    
     for nek in neks: 
-        #assay_df = pd.read_csv(f'{datapath}{nek}_assay.csv')
-       
+        print(nek)
         assay_df = remove_duplicates(datapath=datapath, filename=f'{nek}_assay.csv', df=None)
         df_80_20 = split_80_20(assay_df, num_splits=5,test_fold=test_fold, random_state=random_state)
-        
-        for feat in feats:          
+        for feat in feats:
+            print(feat)
             if feat == 'MOE': 
-                moe_file_name = f'{nek}_assay_moe_descriptors.csv'
-                #feat_df = create_moe(data_path=datapath, filename=f'{nek}_assay.csv', moe_path=datapath, moe_file=moe_file_name, df=None, moe_df=None)
+                moe_file = remove_duplicates(datapath=datapath, filename=f'{nek}_assay_moe_descriptors.csv', df=None)
+                # moe_feat_df = pd.merge(df_80_20, moe_file, on=['NEK', 'compound_id','base_rdkit_smiles', 'active'], how='left') # concated with splits
+                moe_feat_df = pd.merge(df_80_20, moe_file, on='base_rdkit_smiles', how='left')
+                moe_feat_df = moe_feat_df.rename(columns={'subset_y': 'subset'})
+                moe_feat_df = moe_feat_df.loc[:, ~moe_feat_df.columns.str.endswith('_y')]
+                moe_feat_df.columns = moe_feat_df.columns.str.replace('_x', '', regex=False)
+
                 # if scaling: # confirm method of scaling
-                feat_df, scaler = scale_data(df_80_20)
+                # print(list(moe_feat_df.columns))
+                feat_df, scaler = scale_data(moe_feat_df)
                 pickled_path = "../datasets/pickled_scalers/"
-                print(nek, type(scaler))
                 with open(f"{pickled_path}{nek}_MOE_scaler.pkl", "wb") as f:
-                    print(nek)
                     pickle.dump(scaler, f)
-                    print(nek)
                 feat_df.to_csv(f'../datasets/Orig/{nek}_{feat}_Orig.csv',index=False)
                 smote_df = over_sampling(data_path='../datasets/Orig/', filename=f'{nek}_{feat}_Orig.csv', df=None, random_state=random_state)
                 smote_df.to_csv(f'../datasets/SMOTE/{nek}_{feat}_SMOTE.csv',index=False)
@@ -316,7 +334,6 @@ if __name__ =="__main__":
                 under_df = under_sampling(data_path='../datasets/Orig/',filename=f'{nek}_{feat}_Orig.csv', df=None,random_state=random_state) 
                 under_df.to_csv(f'../datasets/UNDER/{nek}_{feat}_UNDER.csv',index=False)
 
-            
          
 # 1. check for duplicates remove_duplicates
 # 2. featurize full datasets (for MOE: use featurized data from drive given to us)
