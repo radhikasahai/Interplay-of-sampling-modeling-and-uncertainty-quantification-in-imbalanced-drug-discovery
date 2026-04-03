@@ -296,11 +296,11 @@ if __name__ =="__main__":
     random_state= 42
     test_fold = 3
     
-    # for nek in neks: 
-    #     assay_df = remove_duplicates(datapath=datapath, filename=f'{nek}_assay.csv', df=None)
-    #     assay_df.to_csv(f'{datapath}{nek}_assay.csv',index=False)
-    #     assay_moe_df = remove_duplicates(datapath=datapath, filename=f'{nek}_assay_moe_descriptors.csv', df=None)
-    #     assay_moe_df.to_csv(f'{datapath}{nek}_assay_moe_descriptors.csv',index=False)
+    for nek in neks: 
+        assay_df = remove_duplicates(datapath=datapath, filename=f'{nek}_assay.csv', df=None)
+        assay_df.to_csv(f'{datapath}{nek}_assay.csv',index=False)
+        assay_moe_df = remove_duplicates(datapath=datapath, filename=f'{nek}_assay_moe_descriptors.csv', df=None)
+        assay_moe_df.to_csv(f'{datapath}{nek}_assay_moe_descriptors.csv',index=False)
 
    
     for nek in neks: 
