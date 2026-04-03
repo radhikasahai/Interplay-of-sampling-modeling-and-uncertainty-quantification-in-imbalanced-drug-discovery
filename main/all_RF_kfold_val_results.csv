@@ -1,4 +1,4 @@
-NEK,model,strategy,feat_type,RF_type,cm,recall,1-specificity,specificity,accuracy,precision,f1,ROC_AUC,MCC,balanced_accuracy,fold,iteration,modeling_type,set
+NEK,model,strategy,feat_type,RF_type,cm(TN FP TN TP),recall,1-specificity,specificity,accuracy,precision,f1,ROC_AUC,MCC,balanced_accuracy,fold,iteration,modeling_type,set
 NEK2_binding,NEK2_binding_MOE_Orig_1_RF_it0,Orig,MOE,RF,"[217, 0, 7, 2]",0.2222222222222222,0.0,1.0,0.9690265486725663,1.0,0.36363636363636365,0.6111111111111112,0.46398036356916844,0.6111111111111112,1,0,RF,foldvalidation
 NEK2_binding,NEK2_binding_MOE_Orig_1_RF_BalWeight_it0,Orig,MOE,RF_BalWeight,"[217, 0, 6, 3]",0.3333333333333333,0.0,1.0,0.9734513274336283,1.0,0.5,0.6666666666666666,0.5695302656293716,0.6666666666666666,1,0,RF,foldvalidation
 NEK2_binding,NEK2_binding_MOE_Orig_1_Bstrp_Under_RF_it0,Orig,MOE,Bstrp_Under_RF,"[204, 13, 1, 8]",0.8888888888888888,0.05990783410138245,0.9400921658986175,0.9380530973451328,0.38095238095238093,0.5333333333333333,0.9144905273937532,0.5583533796462264,0.9144905273937531,1,0,RF,foldvalidation
