@@ -1,5 +1,5 @@
 import pandas as pd
-import numpy
+import numpy as np
 
 import sys
 from functools import wraps
@@ -40,7 +40,7 @@ def specificity_score(tn, fp):
     val = (tn/(tn+fp))
     return val
 def add_cm(df): 
-    true_labels = df['y'] 
+    true_labels = df['true_label'] 
     predictions = df['prediction']
     cm = confusion_matrix(true_labels, predictions )
     cm_flattened = cm.flatten().tolist()

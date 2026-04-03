@@ -31,18 +31,21 @@ def remove_duplicates(datapath=None, filename=None, df=None):
     """remove duplicates basedon 'base_rdkit_smiles col
     provide either (datapath+filename.csv) OR df to check
     returns df_cleaned: cleaned df with no duplicates"""
-    if datapath is not None:
+    if df is None:
         df = pd.read_csv(f"{datapath}{filename}")
-    duplicates = df.duplicated(subset=["base_rdkit_smiles"])
-    if duplicates.any():
-        print("Duplicate rows found:")
-        print(df[duplicates])
-        df_cleaned = df.drop_duplicates(subset=["base_rdkit_smiles"])
-        print(f"df size original: {df.shape}")
-        print(f"Removed duplicates. New df size: {df_cleaned.shape}")
-    else:
-        df_cleaned = df
-    return df_cleaned
+
+    print(f"Original df size: {df.shape}")
+    for col in ["base_rdkit_smiles", "compound_id"]:
+        dup_mask = df.duplicated(subset=[col])
+        if dup_mask.any():
+            print(f"\nDuplicates found based on '{col}':")
+            print(df[dup_mask])
+            df = df.drop_duplicates(subset=[col])
+            print(f"After removing duplicates on '{col}': {df.shape}")
+        else:
+            print(f"\nNo duplicates found for '{col}'")
+
+    return df
 
 
 

@@ -17,22 +17,23 @@ if __name__ =="__main__":
     random_state= 42
     test_fold = 3
     rng = np.random.default_rng(seed=42) # Create a Generator object with a seed 
-    numbers = rng.integers(low=0, high=1e6, size=10)  # Generate random numbers
+    numbers = rng.integers(low=0, high=1e6, size=1)  # Generate random numbers
     print(numbers)
     
     
     pickled_model_path = '../models/'
-    rf_type_dict = {#'RF': RandomForest(), 
-     'RF_bstrp': sklearn default (bootstrap=True), random_state = random_state
-     #'RF_BalWeight': rf from paper bootstrap=False, class_weight='balanced', 
-     'RF_BalWeight_bstrp':bootstrap=True,  class_weight='balanced' , random_state = random_state
-     #'BalancedRF': from paper bootstrap=False,replacemnt=False, max_depth=None, sampling_strategy='not minority', # same as auto
-    #'BalancedRF_BalWeight': from paper bootstrap=False,replacemnt=False, max_depth=None, sampling_strategy='not minority', class_weight='balanced',
-    #'BalancedRF_bstrpT_rplcT': bootstrap=True, replacement=True, sampling strategy ="all" # sampling strategy = ? ,other params = ? 
-    'BalancedRF_bstrpT_BalWeight': bootstrap=False, replacement=True, class_weight ="balenced", sampling strategy ="all", , random_state = random_state# sampling strategy = ? ,other params = ? 
-    'BalancedRF_bstrpF_rplcT': bootstrap=False, replacement=True,  sampling strategy = "all" ,  random_state = random_state#other params = ? 
-    #'BalancedRF_bstrpT_rplcF': bootstrap=True, replacement=False, # sampling strategy = ? ,other params = ? 
-    }
+    rf_type_dict_orig = {
+     'RF': RandomForestClassifier(bootstrap=True,random_state = random_state),
+     'RF_BalWeight':RandomForestClassifier(bootstrap=True,class_weight='balanced' ,random_state = random_state),
+    'Bstrp_Under_RF':BalancedRandomForestClassifier (bootstrap=False, replacement=True,  
+                    sampling_strategy = "all" ,  random_state =random_state),
+    'Bstrp_Under_RF__BalWeight': BalancedRandomForestClassifier (bootstrap=False, replacement=True, 
+                    class_weight ="balanced", sampling_strategy ="all", random_state =random_state)}
+    
+    rf_type_dict_SMOTE_UNDER = {
+     'RF': RandomForestClassifier(bootstrap=True,random_state = random_state),
+     'RF_BalWeight':RandomForestClassifier(bootstrap=True,class_weight='balanced' ,random_state = random_state),}
+
     all_validation_results=[]
     count=0
     for i, num in enumerate(list(numbers)):
@@ -43,26 +44,28 @@ if __name__ =="__main__":
                 folded_train_df = create_kfolds(train, num_splits=5, random_state=random_state) # 5 fold split
                 for fold in [1, 2, 3, 4,5]: # then use these 5 folds for train/validation 
                     # kfold_df=label_subsets(folded_train_df, fold, 'test') 
-                    folded_train_df["subset"] = folded_train_df["fold"].apply(lambda x: "test" if x == i else "train")
+                    folded_train_df["subset"] = folded_train_df["fold"].apply(lambda x: "test" if x == fold else "train")
                     for samp in ["Orig",'UNDER', 'SMOTE']:
                         if samp == "SMOTE":
+                            rf_type_dict= rf_type_dict_SMOTE_UNDER
                             sampled_df=over_sampling(data_path=None, filename=None, df=folded_train_df, random_state=random_state) 
                         elif samp == 'UNDER': 
                             sampled_df = under_sampling(data_path=None,filename=None, df=folded_train_df,random_state=random_state)  
                         elif samp == 'Orig': 
+                            rf_type_dict = rf_type_dict_orig
                             sampled_df =folded_train_df
                             
-                        
                         id_cols = ['NEK', 'compound_id','base_rdkit_smiles','subset', 'active', "fold"] 
+                        print(sampled_df['subset'].value_counts())
                         trainX, train_y, testX, test_y=get_arrays(file_path=None, root_name=None, df=sampled_df,nonfeat_cols=id_cols)
+                        
                         for rf_name, rf_model in rf_type_dict.items(): 
                             count+=1
+    
                             print(f'{count}. {nek} {feat} {samp} {rf_name} {fold} (it: {i})')
                             rf_model, train_results,validation_results = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False) 
                             with open(f"{pickled_model_path}{nek}_{feat}_{samp}_{rf_name}.pkl", "wb") as f:
                                 pickle.dump(rf_model, f)
-                            
-                            print()
                             
                             validation_results['model'] = f'{nek}_{feat}_{samp}_{fold}_{rf_name}_it{i}'
                             validation_results['NEK'] =nek
