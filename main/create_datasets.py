@@ -188,7 +188,7 @@ def over_sampling(
     
     trainX_resamp = pd.DataFrame(trainX_temp, columns=feat_cols)
     trainy_resamp = pd.DataFrame(trainy_temp, columns=["active"])
-#ask amanda about index
+#ask amanda about index(Amanda says okay 4/13/2026)
     num_real = len(train)
     num_synthetic = len(trainX_resamp) - num_real
     synthetic_ids = pd.DataFrame(
@@ -206,7 +206,8 @@ def over_sampling(
     train_resamp = pd.concat(
         [combined_ids, trainX_resamp, trainy_resamp[["active"]]], axis=1
     )
-
+#dont reset for the test (just do it outside)
+# this is what we did in undersampling
     print(train_resamp.columns[train_resamp.columns.duplicated()])
     test_df_final = pd.concat(
         [

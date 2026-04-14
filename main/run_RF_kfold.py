@@ -82,6 +82,6 @@ if __name__ =="__main__":
     all_validation_results =  pd.DataFrame(all_validation_results,columns=final_cols)
     all_validation_results['modeling_type'] = 'RF' 
     all_validation_results['set'] = 'foldvalidation' 
-    all_validation_results.to_csv(f'all_RF_kfold_val_results.csv', index=False)                 
-    sys.exit(0)            
+    all_validation_results.to_csv('.../results/all_RF_kfold_val_results.csv', index=False)                 
+           
                             
