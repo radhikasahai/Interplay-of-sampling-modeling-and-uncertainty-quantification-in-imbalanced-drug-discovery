@@ -10,8 +10,8 @@ import sys
 if __name__ =="__main__":
     neks = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 
             'NEK5_binding','NEK9_binding','NEK9_inhibition']
-    final_cols=['NEK','model','strategy','feat_type','RF_type', 'cm','recall', '1-specificity','specificity', 'accuracy', 'precision', 
-                'f1', 'ROC_AUC', 'MCC', 'balanced_accuracy', 'fold', 'iteration']
+    final_cols=['NEK','model','strategy','feat_type','model_spec', 'cm','recall', '1-specificity','specificity', 'accuracy', 'precision', 
+                'f1', 'ROC_AUC', 'MCC', 'balanced_accuracy', 'fold', 'iteration', 'set']
     feats = ['MOE', 'MFP']
     orig_datapath = '../datasets/Orig/'
     random_state= 42
@@ -67,11 +67,11 @@ if __name__ =="__main__":
                             with open(f"{pickled_model_path}{nek}_{feat}_{samp}_{rf_name}.pkl", "wb") as f:
                                 pickle.dump(rf_model, f)
                             
-                            validation_results['model'] = f'{nek}_{feat}_{samp}_{fold}_{rf_name}_it{i}'
+                            validation_results['model'] = f'{nek}_{feat}_{samp}_{rf_name}_{fold}_it{i}'
                             validation_results['NEK'] =nek
                             validation_results['feat_type'] = feat
                             validation_results['strategy'] = samp
-                            validation_results['RF_type'] = rf_name
+                            validation_results['model_spec'] = rf_name
                             validation_results['fold']=fold 
                             validation_results['iteration']=i
                             

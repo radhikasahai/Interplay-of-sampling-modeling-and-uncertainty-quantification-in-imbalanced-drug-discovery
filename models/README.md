@@ -1,1 +1,2 @@
-where the pickle files of the models are
+# models 
+This directory is where all of the pickled model files are
