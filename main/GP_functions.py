@@ -169,8 +169,12 @@ def make_torch_tens_float(filepath=None, filename=None, df=None, nonfeat_cols=No
         testX_df = pd.read_csv(filepath+filename+'_testX.csv')
         testy_df = pd.read_csv(filepath+filename+'_test_y.csv')
     else: 
-        train_df = df[df['subset']]=='train'
-        test_df = df[df['subset']]=='test'
+        
+        #train_df = df[df['subset']]=='train'# this will return a string or list i think
+        train_df = df[df['subset'] == 'train']
+        print(df.head)
+        #test_df = df[df['subset']]=='test'
+        test_df = df[df['subset'] == 'test']
         trainX_df = train_df.drop(columns=nonfeat_cols)
         testX_df = test_df.drop(columns=nonfeat_cols)
         trainy_df = train_df['active']
