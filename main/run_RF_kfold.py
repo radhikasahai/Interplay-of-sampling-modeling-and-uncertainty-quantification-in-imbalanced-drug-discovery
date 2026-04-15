@@ -1,6 +1,7 @@
 from create_datasets import *
 from RF_functions import *
 import sys 
+import pandas as pd
 
 # create kfold datasets (use 80% train and sample from 4 folds
 # at a time and leave 1 for validation)
@@ -15,7 +16,7 @@ if __name__ =="__main__":
     feats = ['MOE', 'MFP']
     orig_datapath = '../datasets/Orig/'
     random_state= 42
-    test_fold = 3
+    test_fold = 1
     rng = np.random.default_rng(seed=42) # Create a Generator object with a seed 
     numbers = rng.integers(low=0, high=1e6, size=1)  # Generate random numbers
     print(numbers)
@@ -74,8 +75,8 @@ if __name__ =="__main__":
                             validation_results['model_spec'] = rf_name
                             validation_results['fold']=fold 
                             validation_results['iteration']=i
-                            
-                            all_validation_results.append(validation_results.iloc[[0]][final_cols].values.flatten())
+                            result_row = validation_results.iloc[0][final_cols].values.flatten()
+                            all_validation_results.append(result_row)
 
       
 

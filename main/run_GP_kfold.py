@@ -29,7 +29,7 @@ if __name__ =="__main__":
 
     orig_datapath = '../datasets/Orig/'
     random_state= 42
-    test_fold = 3
+    test_fold = 1
     rng = np.random.default_rng(seed=42) # Create a Generator object with a seed 
     numbers = rng.integers(low=0, high=1e6, size=1)  # Generate random numbers
     print(numbers)
@@ -72,8 +72,7 @@ if __name__ =="__main__":
                                 pickle.dump(model,f)
                             with open(f'{pickled_model_path}{root_name}_{kernel}_likelihood.pkl', 'wb') as f: 
                                 pickle.dump(likelihood,f)
-                                # Rename inner loop variable to 'idx' to avoid overwriting 'i'
-                                 # for i, df in enumerate(list([train_perf, test_perf])): 
+
                                 for idx, df in enumerate([train_perf, test_perf]): 
                                     df['NEK'] = nek
                                     df['model'] = f'{nek}_{feat}_{samp}_{fold}_{kernel}_it{i}'
@@ -84,26 +83,13 @@ if __name__ =="__main__":
                                     df['iteration'] = i  
                                     df['modeling_type'] = 'GP'
                                     df['set'] = 'foldvalidation' 
-                                    
-                                    # Extract the row as a list/array
                                     result_row = df.iloc[0][final_cols].values.flatten()
                                     
                                     if idx == 0:
                                         all_train_validation_results.append(result_row)
                                     if idx == 1: 
                                         all_test_validation_results.append(result_row)
-                            #     if i == 0:
-                            #         train_results.append(df.iloc[[0]][final_cols].values.flatten())
-                            #     if i == 1: 
-                            #         test_results.append(df.iloc[[0]][final_cols].values.flatten())
 
-                            # all_train_validation_results.append(train_results.iloc[[0]][final_cols].values.flatten())
-                            # all_test_validation_results.append(test_results.iloc[[0]][final_cols].values.flatten())
-
-      
-
-    # all_train_validation_results =  pd.DataFrame(all_train_validation_results,columns=final_cols)
-    # all_train_validation_results.to_csv('.../results/all_GP_kfold_val_train_results.csv', index=False)  
     all_test_validation_results =  pd.DataFrame(all_test_validation_results,columns=final_cols)
     all_test_validation_results.to_csv('.../results/all_GP_kfold_val_results.csv', index=False)                 
            

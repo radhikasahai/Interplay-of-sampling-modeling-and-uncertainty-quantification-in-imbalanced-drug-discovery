@@ -5,8 +5,8 @@ import pickle
 import pandas as pd
 
 if __name__=='__main__': 
-    gp_results = '.../results/'
-    datapath = '.../'
+    gp_results = '../results/'
+    datapath = '../datasets/'
     neks = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 'NEK5_binding','NEK9_binding','NEK9_inhibition']
     feats = ['MOE','MFP']
     samps = ['Orig','UNDER', 'SMOTE']
@@ -14,14 +14,20 @@ if __name__=='__main__':
     final_cols = []
     train_results = []
     test_results = []
-    final_cols=['model','NEK','strategy','feat_type','kernel_type', 'cm','recall', 'specificity', 'accuracy', 'precision', 
-                    'f1', 'ROC_AUC', 'MCC', 'balanced_accuracy','modeling_type', '1-specificity']
+    final_cols=['NEK','model','strategy','feat_type','model_spec', 'cm','recall', 'specificity','1-specificity', 'accuracy', 'precision', 
+                    'f1', 'ROC_AUC', 'MCC', 'balanced_accuracy','modeling_type', 'set']
+
     for nek in neks:
         for feat in feats:
             for samp in samps:
                 for kernel in kernel_type:
                     root_name = f'{nek}_{feat}_{samp}'
-                    trainX, trainy, testX, testy = make_torch_tens_float(datapath,f'{root_name}')
+                    new_path = f'../datasets/{samp}/'
+                   
+                    data_df = pd.read_csv(f'{new_path}{root_name}.csv')
+                    nonfeat_cols =['NEK','compound_id','base_rdkit_smiles','subset','active']
+
+                    trainX, trainy, testX, testy = make_torch_tens_float(df=data_df, nonfeat_cols=nonfeat_cols)
                     train_perf, test_perf, model, likelihood= save_results(trainX, trainy, testX, testy, root_name, kernel, n_iterations=300, n_samples=100)   
                     with open(f'{gp_results}{root_name}_{kernel}.pkl', 'wb') as f: 
                         pickle.dump(model,f)
@@ -33,17 +39,18 @@ if __name__=='__main__':
                         df['feat_type']=feat 
                         df['strategy']=samp
                         df['modeling_type']='GP'
-                        df['kernel_type']=f'GP_{kernel}'
+                        df['model_spec']=kernel
                         df['model'] =f'{root_name}_{kernel}'
+                        df['set'] = 'holdout'
                         if i == 0:
-                            df.to_csv(f'{gp_results}{root_name}_{kernel}_prod_train.csv', index=False)
-                            train_results.append(df.iloc[[0]][final_cols].values.flatten())
+                            result_row = df.iloc[0][final_cols].values.flatten()
+                            df.to_csv(f'{gp_results}{root_name}_GP_{kernel}_holdout_train.csv', index=False)
+                            train_results.append(result_row)
                         if i == 1: 
-                            df.to_csv(f'{gp_results}{root_name}_{kernel}_prod_test.csv', index=False)
-                            test_results.append(df.iloc[[0]][final_cols].values.flatten())
+                            result_row = df.iloc[0][final_cols].values.flatten()
+                            df.to_csv(f'{gp_results}{root_name}_GP_{kernel}_holdout.csv', index=False)
+                            test_results.append(result_row)
     all_train =  pd.DataFrame(train_results,columns=final_cols)
     all_test =  pd.DataFrame(test_results,columns=final_cols)
-    all_train['set'] = 'prod' 
-    all_test['set'] = 'prod' 
-    all_train.to_csv(f'{gp_results}GP_prod_train_results_all_NEK.csv', index=False) 
-    all_test.to_csv(f'{gp_results}GP_test_results_all_NEK.csv', index=False)      
+    all_train.to_csv(f'{gp_results}all_GP_prod_train_results.csv', index=False) 
+    all_test.to_csv(f'{gp_results}all_GP_holdout_results.csv', index=False)      
