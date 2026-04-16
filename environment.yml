@@ -16,6 +16,7 @@ dependencies:
   - joblib
   - rdkit
   - pytorch
+  - gpytorch=1.15.2
   - pip
   - imbalanced-learn=0.14.1
 
