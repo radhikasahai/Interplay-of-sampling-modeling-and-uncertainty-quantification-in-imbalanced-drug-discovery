@@ -19,8 +19,8 @@ To visualize data and select the best hyperparameters, XXXXX
 ## Step 4
 To train production models, XXXXX
 
-## Step 4
-To 
+## Step 5
+To visualize model performance and recreate figures in the papaer, XXXXX
 
 ## Python scripts in this folder
 ### `create_datasets.py`: 

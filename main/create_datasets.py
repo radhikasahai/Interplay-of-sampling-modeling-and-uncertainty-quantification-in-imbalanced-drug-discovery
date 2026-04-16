@@ -1,5 +1,6 @@
 import pandas as pd
 import os
+import shutil
 import numpy as np
 import math
 import pickle
@@ -318,6 +319,10 @@ if __name__ =="__main__":
     if not os.path.exists(under_path):
         os.makedirs(under_path)
 
+    orig_path=os.path.join(datapath, 'ORIG/')
+    if not os.path.exists(orig_path):
+        os.makedirs(orig_path)
+
     # loop through each nek and feature type to create datasets
     for nek in neks: 
         print(nek)
@@ -363,6 +368,17 @@ if __name__ =="__main__":
             under_df = under_sampling(data_path=None,filename=None, df=feat_scaled_df,random_state=random_state) 
             under_df.to_csv(os.path.join(datapath, 'UNDER/', f'{nek}_{feat}_UNDER.csv'),index=False)
 
+    # consolidate scaled + deduplicated datasets into one folder "ORIG" to go along with SMOTE and UNDER
+    for nek in neks:
+        mfp_src = os.path.join(dedup_path, f"{nek}_assay_MFP_descriptors.csv")
+        mfp_dst = os.path.join(orig_path, f"{nek}_MFP_Orig.csv")
+        if os.path.exists(mfp_src):
+            shutil.copy2(mfp_src, mfp_dst)
+
+        moe_src = os.path.join(scaled_path, f"{nek}_MOE_scaled.csv")
+        moe_dst = os.path.join(orig_path, f"{nek}_MOE_Orig.csv")
+        if os.path.exists(moe_src):
+            shutil.copy2(moe_src, moe_dst)
          
 # 1. check for duplicates remove_duplicates
 # 2. featurize full datasets (for MOE: use featurized data from drive given to us)
