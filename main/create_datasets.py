@@ -359,7 +359,8 @@ if __name__ =="__main__":
                     pickle.dump(scaler, f)
                 feat_scaled_df.to_csv(os.path.join(scaled_path, f'{nek}_{feat}_scaled.csv'),index=False)
             else:
-                feat_scaled_df=feat_split_df
+                feat_scaled_df=feat_split_df.copy()
+                feat_scaled_df.to_csv(os.path.join(scaled_path, f'{nek}_{feat}_unscaled.csv'),index=False)
 
             # oversampling and undersampling
             smote_df = over_sampling(data_path=None, filename=None, df=feat_scaled_df, random_state=random_state)
@@ -368,9 +369,9 @@ if __name__ =="__main__":
             under_df = under_sampling(data_path=None,filename=None, df=feat_scaled_df,random_state=random_state) 
             under_df.to_csv(os.path.join(datapath, 'UNDER/', f'{nek}_{feat}_UNDER.csv'),index=False)
 
-    # consolidate scaled + deduplicated datasets into one folder "ORIG" to go along with SMOTE and UNDER
+    # consolidate scaled datasets into one folder "ORIG" to go along with SMOTE and UNDER
     for nek in neks:
-        mfp_src = os.path.join(dedup_path, f"{nek}_assay_MFP_descriptors.csv")
+        mfp_src = os.path.join(scaled_path, f"{nek}_MFP_unscaled.csv")
         mfp_dst = os.path.join(orig_path, f"{nek}_MFP_Orig.csv")
         if os.path.exists(mfp_src):
             shutil.copy2(mfp_src, mfp_dst)
@@ -379,6 +380,11 @@ if __name__ =="__main__":
         moe_dst = os.path.join(orig_path, f"{nek}_MOE_Orig.csv")
         if os.path.exists(moe_src):
             shutil.copy2(moe_src, moe_dst)
+    
+    # # consider: remove intermediate datasets
+    # shutil.rmtree(dedup_path)
+    # shutil.rmtree(pickled_path)
+    # shutil.rmtree(scaled_path)
          
 # 1. check for duplicates remove_duplicates
 # 2. featurize full datasets (for MOE: use featurized data from drive given to us)
