@@ -25,10 +25,10 @@ if __name__ =="__main__":
     numbers = rng.integers(low=0, high=1e6, size=1)  # Generate random numbers
     print(numbers)
     
-    pickled_model_path = str(repo_root / "models/")
+    pickled_model_path = str(repo_root / "models_akp/")
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)
-    results_path = str(repo_root / "results/")
+    results_path = str(repo_root / "results_akp/")
     if not os.path.exists(results_path):
         os.makedirs(results_path)
 
@@ -56,7 +56,8 @@ if __name__ =="__main__":
                 split_df = pd.read_csv(os.path.join(orig_datapath, f"{nek}_{feat}_Orig.csv"))
                 train = split_df.loc[split_df['subset'] == 'train'].copy()  # take only the training data (80%)
                 folded_train_df = create_kfolds(train.copy(), num_splits=5, random_state=random_state) # 5 fold split
-                for fold in [1, 2, 3, 4, 5]: # then use these 5 folds for train/validation 
+                # for fold in [1, 2, 3, 4, 5]: # then use these 5 folds for train/validation 
+                for fold in [1]: # for testing
                     # kfold_df=label_subsets(folded_train_df, fold, 'test') 
                     fold_df = folded_train_df.copy()
                     fold_df.loc[:, "subset"] = fold_df["fold"].apply(lambda x: "test" if x == fold else "train")
@@ -95,9 +96,6 @@ if __name__ =="__main__":
                             # Keep first result row as a one-row DataFrame for clean concat later.
                             all_validation_results.append(validation_results.loc[[0], final_cols])
 
-      
-
-    # all_validation_results =  pd.DataFrame(all_validation_results,columns=final_cols)
     all_validation_results = pd.concat(all_validation_results, ignore_index=True)
     all_validation_results = all_validation_results.reindex(columns=final_cols)
     all_validation_results.to_csv(os.path.join(results_path, "all_RF_kfold_val_results.csv"), index=False)                 
