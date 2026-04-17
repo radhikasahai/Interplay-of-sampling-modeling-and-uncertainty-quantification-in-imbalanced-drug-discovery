@@ -1,4 +1,5 @@
 import math
+import warnings
 import torch
 import numpy as np
 import pandas as pd
@@ -8,6 +9,7 @@ import shutil
 import sklearn
 
 import gpytorch
+from gpytorch.utils.warnings import GPInputWarning
 from gpytorch.models import ExactGP
 from gpytorch.likelihoods import DirichletClassificationLikelihood
 from gpytorch.means import ConstantMean
@@ -99,12 +101,13 @@ class Trainer:
         self.model.eval()
         self.likelihood.eval()
 
-        with gpytorch.settings.fast_pred_var(), torch.no_grad():
+        with gpytorch.settings.fast_pred_var(), torch.no_grad(), warnings.catch_warnings():
+            # In this workflow we intentionally score the training inputs after fitting.
+            warnings.simplefilter("ignore", GPInputWarning)
             dist = self.model(input)     # output distribution
             pred_means = dist.loc          # means of distributino 
-            observed_pred = self.likelihood(self.model(input))    # likelihood predictions mean and var  
-
-            class_pred = self.model(input).loc.max(0)[1]
+            observed_pred = self.likelihood(dist)    # likelihood predictions mean and var
+            class_pred = dist.loc.max(0)[1]
             
         return dist, observed_pred, pred_means, class_pred
     
@@ -120,7 +123,10 @@ class Trainer:
         Returns:
             y_pred (numpy.ndarray): The predicted class labels.
         """
-        y_pred = self.model(x_input).loc.max(0)[1].numpy()
+        self.model.eval()
+        with torch.no_grad(), warnings.catch_warnings():
+            warnings.simplefilter("ignore", GPInputWarning)
+            y_pred = self.model(x_input).loc.max(0)[1].numpy()
         
         return y_pred
     
@@ -143,7 +149,10 @@ class Trainer:
         # plot_confusion_matrix(y_true, y_pred, ['0','1'], title=plot_title)
         accuracy = accuracy_score(y_true, y_pred)
         precision = precision_score(y_true, y_pred)
-        dist = self.model(x_input)     # get predicted distributions 
+        self.model.eval()
+        with torch.no_grad(), warnings.catch_warnings():
+            warnings.simplefilter("ignore", GPInputWarning)
+            dist = self.model(x_input)     # get predicted distributions
         pred_means = dist.loc          # means for predicted dist  
 
         recall = recall_score(y_true, y_pred)
@@ -172,7 +181,7 @@ def make_torch_tens_float(filepath=None, filename=None, df=None, nonfeat_cols=No
         
         #train_df = df[df['subset']]=='train'# this will return a string or list i think
         train_df = df[df['subset'] == 'train']
-        print(df.head)
+        print(df.head())
         #test_df = df[df['subset']]=='test'
         test_df = df[df['subset'] == 'test']
         trainX_df = train_df.drop(columns=nonfeat_cols)
