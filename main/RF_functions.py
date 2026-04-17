@@ -3,7 +3,8 @@ import numpy as np
 from functools import wraps
 from time import time
 from sklearn.metrics import accuracy_score, balanced_accuracy_score,precision_score, f1_score, roc_auc_score, recall_score, confusion_matrix, matthews_corrcoef
-
+from sklearn.ensemble import RandomForestClassifier
+from imblearn.ensemble import BalancedRandomForestClassifier
 
 def timing(f):
     @wraps(f)
@@ -34,16 +35,10 @@ def specificity_score(tn, fp):
 
 
 def prediction_type(true_labels, y_pred): 
-    if (true_labels == 0 and y_pred == 0): 
-        return 'TN'
-    elif (true_labels == 0 and y_pred == 1): 
-        return 'FP'
-    elif (true_labels == 1 and y_pred ==0): 
-        return 'FN'
-    elif (true_labels == 1 and y_pred ==1): 
-        return 'TP'
-    else: 
-        return 'error'     
+    return np.where((true_labels == 0) & (y_pred == 0), 'TN',
+             np.where((true_labels == 0) & (y_pred == 1), 'FP',
+                      np.where((true_labels == 1) & (y_pred == 0), 'FN',
+                               np.where((true_labels == 1) & (y_pred == 1), 'TP', 'error'))))     
 
 
 def rf_results(model, x_input, true_labels, printout=False): 
@@ -118,17 +113,14 @@ def rf_results(model, x_input, true_labels, printout=False):
         'ROC_AUC': roc_auc,
         'MCC': mcc,
         'balanced_accuracy': bal_acc,
-        'TP': tp,
-        'TN': tn,
-        'FP': fp,
-        'FN': fn
+        'cm': [[tn, fp, fn, tp]]
     }
 
     pred_dict = {
         'true_label': true_labels,
         'prediction': pred,
         'prob_class0': prob[:, 0],
-        'prob_class1': prob[:, 1]
+        'prob_class1': prob[:, 1],
         'prediction_type': pred_type
     }
   
@@ -151,6 +143,3 @@ def rf_models(model, train_x,train_y , test_x, test_y, printout=False):
         print(f"acc: {train_results['accuracy']:.3f}, precision: {train_results['precision']:.3f}, recall: {train_results['recall']:.3f}, spec: {train_results['specificity']:.3f}")
         print(f"acc: {test_results['accuracy']:.3f}, precision: {test_results['precision']:.3f}, recall: {test_results['recall']:.3f}, spec: {test_results['specificity']:.3f}")
     return model, train_results, test_results, train_preds, test_preds
-
-
-
