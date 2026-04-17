@@ -13,3 +13,6 @@ __pycache__/
 
 # # Ignore MacOS .DS_Store
 *.DS_Store
+
+# # Ignore python .venv
+.venv
