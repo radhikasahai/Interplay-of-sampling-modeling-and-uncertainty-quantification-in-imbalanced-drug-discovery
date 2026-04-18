@@ -103,7 +103,7 @@ def smiles_to_fps(smiles_list, radius=2, nBits=2048):
     return np.array(fps)
 
 
-def create_mfp(df, file_path="../datasets/1_deduplicated/", filename="NEK2_binding_assay.csv", mfp_radius=2, nBits=2048):
+def create_mfp(df, file_path=None, filename=None, mfp_radius=2, nBits=2048):
     if file_path is not None:
         df = pd.read_csv(os.path.join(file_path, filename))
 
@@ -372,12 +372,12 @@ if __name__ =="__main__":
     # consolidate scaled datasets into one folder "ORIG" to go along with SMOTE and UNDER
     for nek in neks:
         mfp_src = os.path.join(scaled_path, f"{nek}_MFP_unscaled.csv")
-        mfp_dst = os.path.join(orig_path, f"{nek}_MFP_Orig.csv")
+        mfp_dst = os.path.join(orig_path, f"{nek}_MFP_ORIG.csv")
         if os.path.exists(mfp_src):
             shutil.copy2(mfp_src, mfp_dst)
 
         moe_src = os.path.join(scaled_path, f"{nek}_MOE_scaled.csv")
-        moe_dst = os.path.join(orig_path, f"{nek}_MOE_Orig.csv")
+        moe_dst = os.path.join(orig_path, f"{nek}_MOE_ORIG.csv")
         if os.path.exists(moe_src):
             shutil.copy2(moe_src, moe_dst)
     
