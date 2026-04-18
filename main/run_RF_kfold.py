@@ -80,10 +80,11 @@ if __name__ =="__main__":
                             root_name = f'{nek}_{feat}_{samp}_{fold}'
     
                             print(f'{count}. {nek} {feat} {samp} {rf_name} {fold} (it: {i})')
-                            rf_model, _, validation_results = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False) 
+                            rf_model, _, test_results, _, _ = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False) 
                             with open(os.path.join(pickled_model_path, f"{nek}_{feat}_{samp}_{rf_name}.pkl"), "wb") as f:
                                 pickle.dump(rf_model, f)
-                            
+
+                            validation_results=pd.DataFrame(test_results, index=[0])
                             validation_results['NEK'] =nek
                             validation_results['model'] = f'{nek}_{feat}_{samp}_{rf_name}_{fold}_it{i}'
                             validation_results['feat_type'] = feat
@@ -94,7 +95,7 @@ if __name__ =="__main__":
                             validation_results['modeling_type'] = 'RF'
                             validation_results['set'] = 'foldvalidation'
                             # Keep first result row as a one-row DataFrame for clean concat later.
-                            all_validation_results.append(validation_results.loc[[0], final_cols])
+                            all_validation_results.append(validation_results[final_cols])
 
     all_validation_results = pd.concat(all_validation_results, ignore_index=True)
     all_validation_results = all_validation_results.reindex(columns=final_cols)
