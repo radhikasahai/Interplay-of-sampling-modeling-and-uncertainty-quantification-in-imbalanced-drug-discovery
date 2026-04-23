@@ -395,4 +395,3 @@ if __name__ =="__main__":
 # 5. save all intermediate csvs or just main ones (save all trainX, trainy, testX, testy)
 # 4. then take 80% train data and split for kfold create_kfolds (diff function or after?)
 
-
