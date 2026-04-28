@@ -42,7 +42,7 @@ def load_and_predict(model_path, likelihood_path, testX, testy, kernel='matern')
     test_perf_df['pred_prob_class1'] = test_probabilities.numpy()[1,]
     test_perf_df['pred_prob_std_class0'] = test_prob_stds.numpy()[0,]
     test_perf_df['pred_prob_std_class1'] = test_prob_stds.numpy()[1,]
-    # test_perf_df['subset'] = 'external'
+    #test_perf_df['subset'] = 'external'
 
     for k, val in test_results.items():
         test_perf_df[k] = val
@@ -74,16 +74,26 @@ if __name__=='__main__':
                 extern_df['subset']='test'
                 
                 nonfeat_cols =['NEK','compound_id','base_rdkit_smiles','subset','active']
+          
                 holdout_train_extern_test_df = pd.concat([train_df, extern_df])
+                holdout_train_extern_test_df = holdout_train_extern_test_df.drop(columns=['pct_binding'])
+
+
                 trainX, trainy, testX, testy = make_torch_tens_float(df=holdout_train_extern_test_df, nonfeat_cols=nonfeat_cols)
-                print(trainX.shape, trainy.shape)
+                # print(trainX.shape, trainy.shape)
+                # print(torch.isnan(trainX).any())
+                # print(torch.isnan(testX).any())
+                # print(holdout_train_extern_test_df.isnull().values.any())
+                # print(holdout_train_extern_test_df.isnull().any())   
+
                 train_perf, test_perf, model, likelihood= save_results(trainX, trainy, testX, testy, root_name, kernel, n_iterations=300, n_samples=100)   
                 with open(f'{gp_results}{root_name}_{kernel}.pkl', 'wb') as f: 
                     pickle.dump(model,f)
                 with open(f'{gp_results}{root_name}_{kernel}_likelihood.pkl', 'wb') as f: 
                     pickle.dump(likelihood,f)
-                gp_model = f'{gp_results}{nek}_MFP_{samp}_GP_{kernel}.pkl'
-                gp_likelihood = f'{gp_results}{nek}_MFP_{samp}_GP_{kernel}_likelihood.pkl'
+
+                gp_model = f'{gp_results}{nek}_MFP_{samp}_{kernel}.pkl'
+                gp_likelihood = f'{gp_results}{nek}_MFP_{samp}_{kernel}_likelihood.pkl'
                 test_perf_extern = load_and_predict(gp_model,gp_likelihood, testX,testy, kernel=kernel)
             
                 for i, df in enumerate(list([test_perf_extern])): 
