@@ -16,7 +16,7 @@ if __name__ =="__main__":
     datapath = '.../'
 
     feats = ['MOE','MFP']
-    samps = ['Orig','UNDER', 'SMOTE']
+    samps = ['ORIG','UNDER', 'SMOTE']
     kernel_type = ['RBF','matern' ]
 
     train_results = []
@@ -27,7 +27,7 @@ if __name__ =="__main__":
                 ]
 
 
-    orig_datapath = '../datasets/Orig/'
+    orig_datapath = '../datasets/ORIG/'
     random_state= 42
     test_fold = 1
     rng = np.random.default_rng(seed=42) # Create a Generator object with a seed 
@@ -44,7 +44,7 @@ if __name__ =="__main__":
     for i, num in enumerate(list(numbers)):
         for nek in neks: 
             for feat in feats: 
-                split_df = pd.read_csv(f'{orig_datapath}{nek}_{feat}_Orig.csv')
+                split_df = pd.read_csv(f'{orig_datapath}{nek}_{feat}_ORIG.csv')
                 train=split_df[split_df['subset']=='train']  # take only the training data (80%)
                 folded_train_df = create_kfolds(train, num_splits=5, random_state=random_state) # 5 fold split
                 for fold in [1, 2, 3, 4,5]: # then use these 5 folds for train/validation 
@@ -56,7 +56,7 @@ if __name__ =="__main__":
                             sampled_df=over_sampling(data_path=None, filename=None, df=folded_train_df, random_state=random_state) 
                         elif samp == 'UNDER': 
                             sampled_df = under_sampling(data_path=None,filename=None, df=folded_train_df,random_state=random_state)  
-                        elif samp == 'Orig': 
+                        elif samp == 'ORIG': 
                             sampled_df =folded_train_df
                             
                         id_cols = ['NEK', 'compound_id','base_rdkit_smiles','subset', 'active', "fold"] 

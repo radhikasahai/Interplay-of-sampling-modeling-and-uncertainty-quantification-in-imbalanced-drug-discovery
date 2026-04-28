@@ -13,8 +13,8 @@ if __name__ =="__main__":
     final_cols=['NEK','model','strategy','feat_type','model_spec', 'cm','recall', '1-specificity','specificity', 'accuracy', 'precision', 
                 'f1', 'ROC_AUC', 'MCC', 'balanced_accuracy', 'set']
     feats = ['MOE', 'MFP']
-    samps = ['Orig','UNDER', 'SMOTE']
-    orig_datapath = '../datasets/Orig/'
+    samps = ['ORIG','UNDER', 'SMOTE']
+    orig_datapath = '../datasets/ORIG/'
     random_state= 42
     test_fold = 1
     datapath = '../datasets/'
@@ -47,7 +47,7 @@ if __name__ =="__main__":
                 elif samp == 'UNDER': 
                     rf_type_dict= rf_type_dict_SMOTE_UNDER
                     trainX, train_y, testX, test_y=get_arrays(df=data_df,nonfeat_cols=nonfeat_cols)
-                elif samp == 'Orig': 
+                elif samp == 'ORIG': 
                     rf_type_dict = rf_type_dict_orig
                     trainX, train_y, testX, test_y=get_arrays(df=data_df,nonfeat_cols=nonfeat_cols)
                     
@@ -82,8 +82,8 @@ if __name__ =="__main__":
     
 
 all_test_results =  pd.DataFrame(all_test_results,columns=final_cols)
-all_test_results.to_csv('.../results/all_RF_prod_holdout_results.csv', index=False)                 
+all_test_results.to_csv('.../results/all_RF_prod_holdout_results.csv', index=False)                  
 all_train_results =  pd.DataFrame(all_test_results,columns=final_cols)
-all_train_results.to_csv('.../results/all_RF_prod_train_results.csv', index=False)                 
+all_train_results.to_csv('.../results/all_RF_prod_train_results.csv', index=False)
 
              
