@@ -53,8 +53,7 @@ def load_and_predict(model_path, likelihood_path, testX, testy, kernel='matern')
 if __name__=='__main__': 
     gp_results = '../results/'
     datapath = '../datasets/0_external/'
-    neks = ['NEK9_inhibition']
-    # neks = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 'NEK5_binding','NEK9_binding','NEK9_inhibition']
+    neks = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 'NEK5_binding','NEK9_binding','NEK9_inhibition']
     samps = ['ORIG','UNDER', 'SMOTE']
     kernel_type = ['RBF','matern' ]
     final_cols = []
@@ -76,7 +75,8 @@ if __name__=='__main__':
                 
                 nonfeat_cols =['NEK','compound_id','base_rdkit_smiles','subset','active']
                 holdout_train_extern_test_df = pd.concat([train_df, extern_df])
-                trainX, trainy, testX, testy = make_torch_tens_float(df=extern_df, nonfeat_cols=nonfeat_cols)
+                trainX, trainy, testX, testy = make_torch_tens_float(df=holdout_train_extern_test_df, nonfeat_cols=nonfeat_cols)
+                print(trainX.shape, trainy.shape)
                 train_perf, test_perf, model, likelihood= save_results(trainX, trainy, testX, testy, root_name, kernel, n_iterations=300, n_samples=100)   
                 with open(f'{gp_results}{root_name}_{kernel}.pkl', 'wb') as f: 
                     pickle.dump(model,f)

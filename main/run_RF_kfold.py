@@ -14,7 +14,7 @@ if __name__ =="__main__":
     final_cols=['NEK','model','strategy','feat_type','model_spec', 'cm','recall', '1-specificity','specificity', 'accuracy', 'precision', 
                 'f1', 'ROC_AUC', 'MCC', 'balanced_accuracy', 'fold', 'iteration', 'set']
     feats = ['MOE', 'MFP']
-    orig_datapath = '../datasets/Orig/'
+    orig_datapath = '../datasets/ORIG/'
     random_state= 42
     test_fold = 1
     rng = np.random.default_rng(seed=42) # Create a Generator object with a seed 
@@ -46,13 +46,13 @@ if __name__ =="__main__":
                 for fold in [1, 2, 3, 4,5]: # then use these 5 folds for train/validation 
                     # kfold_df=label_subsets(folded_train_df, fold, 'test') 
                     folded_train_df["subset"] = folded_train_df["fold"].apply(lambda x: "test" if x == fold else "train")
-                    for samp in ["Orig",'UNDER', 'SMOTE']:
+                    for samp in ["ORIG",'UNDER', 'SMOTE']:
                         if samp == "SMOTE":
                             rf_type_dict= rf_type_dict_SMOTE_UNDER
                             sampled_df=over_sampling(data_path=None, filename=None, df=folded_train_df, random_state=random_state) 
                         elif samp == 'UNDER': 
                             sampled_df = under_sampling(data_path=None,filename=None, df=folded_train_df,random_state=random_state)  
-                        elif samp == 'Orig': 
+                        elif samp == 'ORIG': 
                             rf_type_dict = rf_type_dict_orig
                             sampled_df =folded_train_df
                             
