@@ -14,7 +14,7 @@ from gpytorch.means import ConstantMean
 from gpytorch.kernels import ScaleKernel, RBFKernel, MaternKernel
 from sklearn.metrics import precision_score, recall_score, roc_auc_score, matthews_corrcoef,accuracy_score, balanced_accuracy_score, confusion_matrix, f1_score, roc_curve,auc
 
-from RF_functions import calculate_metrics
+from RF_functions import *
 
 class DirichletGPModel(ExactGP):
     """
@@ -65,7 +65,7 @@ class Trainer:
         self.n_iterations = 2 if smoke_test else iterations
         self.optimizer = torch.optim.Adam(model.parameters(), lr=0.1)
         self.loss_fn = gpytorch.mlls.ExactMarginalLogLikelihood(self.likelihood, self.model)
-        
+    @timing
     def train(self, train_x, train_y): 
         self.model.train()
         self.likelihood.train()
@@ -83,6 +83,7 @@ class Trainer:
                 ))
              
             self.optimizer.step() 
+    
     def predict(self, input): 
         """
         Make predictions using the GP model.

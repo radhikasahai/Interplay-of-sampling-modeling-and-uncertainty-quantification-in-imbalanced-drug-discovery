@@ -3,6 +3,7 @@ from create_datasets import *
 from RF_functions import *
 import pickle
 import pandas as pd
+
 def load_and_predict(model_path, likelihood_path, testX, testy, kernel='matern'):
     """
     Get pickled model+likelihood and run predictions new datasets
@@ -22,11 +23,11 @@ def load_and_predict(model_path, likelihood_path, testX, testy, kernel='matern')
 
     trainer = Trainer(model, likelihood, iterations=300)
     test_dist, test_observed_pred, test_pred_means, test_pred = trainer.predict(testX)
-    print("observed_pred mean:", test_observed_pred.mean.shape)
+    # print("observed_pred mean:", test_observed_pred.mean.shape)
     test_results = trainer.gp_results(testX, testy)
 
     test_pred_samples = test_dist.sample(torch.Size((100,))).exp()
-    print("samples shape:", test_pred_samples.shape)
+    # print("samples shape:", test_pred_samples.shape)
 
     test_probabilities = (test_pred_samples / test_pred_samples.sum(-2, keepdim=True)).mean(0)
     test_prob_stds = (test_pred_samples / test_pred_samples.sum(-2, keepdim=True)).std(0)
@@ -68,6 +69,7 @@ if __name__=='__main__':
             train_df = og_df[og_df['subset']=='train']
             for kernel in kernel_type:
                 root_name = f'{nek}_MFP_{samp}'
+                print(root_name)
                 new_path = datapath
                 
                 extern_df = pd.read_csv(f'{new_path}{nek}_MFP_external.csv')
@@ -76,7 +78,9 @@ if __name__=='__main__':
                 nonfeat_cols =['NEK','compound_id','base_rdkit_smiles','subset','active']
           
                 holdout_train_extern_test_df = pd.concat([train_df, extern_df])
-                holdout_train_extern_test_df = holdout_train_extern_test_df.drop(columns=['pct_binding'])
+                if 'pct_binding' in holdout_train_extern_test_df.columns: 
+                    holdout_train_extern_test_df = holdout_train_extern_test_df.drop(columns=['pct_binding'])
+
 
 
                 trainX, trainy, testX, testy = make_torch_tens_float(df=holdout_train_extern_test_df, nonfeat_cols=nonfeat_cols)
@@ -95,7 +99,7 @@ if __name__=='__main__':
                 gp_model = f'{gp_results}{nek}_MFP_{samp}_{kernel}.pkl'
                 gp_likelihood = f'{gp_results}{nek}_MFP_{samp}_{kernel}_likelihood.pkl'
                 test_perf_extern = load_and_predict(gp_model,gp_likelihood, testX,testy, kernel=kernel)
-            
+                
                 for i, df in enumerate(list([test_perf_extern])): 
                     df['NEK'] = nek
                     df['feat_type']='MFP' 
@@ -107,6 +111,7 @@ if __name__=='__main__':
                     if i == 1: 
                         result_row = df.iloc[0][final_cols].values.flatten()
                         df.to_csv(f'{gp_results}{root_name}_GP_{kernel}_external.csv', index=False)
-                        test_results.append(result_row)   
+                        test_results.append(result_row) 
+                    print()  
     all_test =  pd.DataFrame(test_results,columns=final_cols)
     all_test.to_csv(f'{gp_results}all_GP_external_results.csv', index=False)      
