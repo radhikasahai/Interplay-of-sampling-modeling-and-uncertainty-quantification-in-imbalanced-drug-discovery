@@ -55,6 +55,7 @@ if __name__=='__main__':
     gp_results = '../results/'
     datapath = '../datasets/0_external/'
     neks = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 'NEK5_binding','NEK9_binding','NEK9_inhibition']
+   
     samps = ['ORIG','UNDER', 'SMOTE']
     kernel_type = ['RBF','matern' ]
     final_cols = []
@@ -77,16 +78,22 @@ if __name__=='__main__':
                 
                 nonfeat_cols =['NEK','compound_id','base_rdkit_smiles','subset','active']
           
+           
                 holdout_train_extern_test_df = pd.concat([train_df, extern_df])
-                if 'pct_binding' in holdout_train_extern_test_df.columns: 
-                    holdout_train_extern_test_df = holdout_train_extern_test_df.drop(columns=['pct_binding'])
+                cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in holdout_train_extern_test_df.columns]
+                holdout_train_extern_test_df = holdout_train_extern_test_df.drop(columns=cols_to_drop)
 
+           
 
+                print(holdout_train_extern_test_df.isnull().values.any())
+                print(holdout_train_extern_test_df.isnull().any())
 
                 trainX, trainy, testX, testy = make_torch_tens_float(df=holdout_train_extern_test_df, nonfeat_cols=nonfeat_cols)
-                # print(trainX.shape, trainy.shape)
-                # print(torch.isnan(trainX).any())
-                # print(torch.isnan(testX).any())
+                print(trainX.shape, trainy.shape)
+                print(torch.isnan(trainX).any())
+                print(torch.isnan(testX).any())
+                
+              
                 # print(holdout_train_extern_test_df.isnull().values.any())
                 # print(holdout_train_extern_test_df.isnull().any())   
 
