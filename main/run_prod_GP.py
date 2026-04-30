@@ -26,7 +26,8 @@ if __name__=='__main__':
                    
                     data_df = pd.read_csv(f'{new_path}{root_name}.csv')
                     nonfeat_cols =['NEK','compound_id','base_rdkit_smiles','subset','active']
-
+                    cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in data_df.columns]
+                    data_df = data_df.drop(columns=cols_to_drop)
                     trainX, trainy, testX, testy = make_torch_tens_float(df=data_df, nonfeat_cols=nonfeat_cols)
                     train_perf, test_perf, model, likelihood= save_results(trainX, trainy, testX, testy, root_name, kernel, n_iterations=300, n_samples=100)   
                     with open(f'{gp_results}{root_name}_{kernel}.pkl', 'wb') as f: 

@@ -23,11 +23,9 @@ def load_and_predict(model_path, likelihood_path, testX, testy, kernel='matern')
 
     trainer = Trainer(model, likelihood, iterations=300)
     test_dist, test_observed_pred, test_pred_means, test_pred = trainer.predict(testX)
-    # print("observed_pred mean:", test_observed_pred.mean.shape)
     test_results = trainer.gp_results(testX, testy)
 
     test_pred_samples = test_dist.sample(torch.Size((100,))).exp()
-    # print("samples shape:", test_pred_samples.shape)
 
     test_probabilities = (test_pred_samples / test_pred_samples.sum(-2, keepdim=True)).mean(0)
     test_prob_stds = (test_pred_samples / test_pred_samples.sum(-2, keepdim=True)).std(0)
@@ -76,49 +74,30 @@ if __name__=='__main__':
                 extern_df = pd.read_csv(f'{new_path}{nek}_MFP_external.csv')
                 extern_df['subset']='test'
                 
-                nonfeat_cols =['NEK','compound_id','base_rdkit_smiles','subset','active']
-          
-           
+                
                 holdout_train_extern_test_df = pd.concat([train_df, extern_df])
                 cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in holdout_train_extern_test_df.columns]
                 holdout_train_extern_test_df = holdout_train_extern_test_df.drop(columns=cols_to_drop)
 
-           
-
-                print(holdout_train_extern_test_df.isnull().values.any())
-                print(holdout_train_extern_test_df.isnull().any())
-
+                nonfeat_cols =['NEK','compound_id','base_rdkit_smiles','subset','active']
                 trainX, trainy, testX, testy = make_torch_tens_float(df=holdout_train_extern_test_df, nonfeat_cols=nonfeat_cols)
-                print(trainX.shape, trainy.shape)
-                print(torch.isnan(trainX).any())
-                print(torch.isnan(testX).any())
-                
-              
-                # print(holdout_train_extern_test_df.isnull().values.any())
-                # print(holdout_train_extern_test_df.isnull().any())   
 
-                train_perf, test_perf, model, likelihood= save_results(trainX, trainy, testX, testy, root_name, kernel, n_iterations=300, n_samples=100)   
-                with open(f'{gp_results}{root_name}_{kernel}.pkl', 'wb') as f: 
-                    pickle.dump(model,f)
-                with open(f'{gp_results}{root_name}_{kernel}_likelihood.pkl', 'wb') as f: 
-                    pickle.dump(likelihood,f)
 
                 gp_model = f'{gp_results}{nek}_MFP_{samp}_{kernel}.pkl'
                 gp_likelihood = f'{gp_results}{nek}_MFP_{samp}_{kernel}_likelihood.pkl'
                 test_perf_extern = load_and_predict(gp_model,gp_likelihood, testX,testy, kernel=kernel)
                 
-                for i, df in enumerate(list([test_perf_extern])): 
-                    df['NEK'] = nek
-                    df['feat_type']='MFP' 
-                    df['strategy']=samp
-                    df['modeling_type']='GP'
-                    df['model_spec']=kernel
-                    df['model'] =f'{root_name}_{kernel}'
-                    df['set'] = 'external'
-                    if i == 1: 
-                        result_row = df.iloc[0][final_cols].values.flatten()
-                        df.to_csv(f'{gp_results}{root_name}_GP_{kernel}_external.csv', index=False)
-                        test_results.append(result_row) 
-                    print()  
+                test_perf_extern['NEK'] = nek
+                test_perf_extern['feat_type']='MFP' 
+                test_perf_extern['strategy']=samp
+                test_perf_extern['modeling_type']='GP'
+                test_perf_extern['model_spec']=kernel
+                test_perf_extern['model'] =f'{root_name}_{kernel}'
+                test_perf_extern['set'] = 'external'
+             
+                result_row = test_perf_extern.iloc[0][final_cols].values.flatten()
+                test_perf_extern.to_csv(f'{gp_results}{root_name}_GP_{kernel}_external.csv', index=False)
+                test_results.append(result_row) 
+                print()  
     all_test =  pd.DataFrame(test_results,columns=final_cols)
     all_test.to_csv(f'{gp_results}all_GP_external_results.csv', index=False)      
