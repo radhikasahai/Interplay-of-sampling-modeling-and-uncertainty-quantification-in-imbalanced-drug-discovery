@@ -66,4 +66,4 @@ if __name__ =="__main__":
 
                    
 all_test_results =  pd.DataFrame(all_test_results,columns=final_cols)
-all_test_results.to_csv('../results/all_RF_prod_external_results.csv', index=False)                  
+all_test_results.to_csv('../results/all_RF_external_results.csv', index=False)                  
