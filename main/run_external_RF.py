@@ -8,7 +8,6 @@ if __name__ =="__main__":
             'NEK5_binding','NEK9_binding','NEK9_inhibition']
     final_cols=['NEK','model','strategy','feat_type','model_spec', 'cm','recall', '1-specificity','specificity', 'accuracy', 'precision', 
                 'f1', 'ROC_AUC', 'MCC', 'balanced_accuracy', 'set', 'modeling_type']
-    feats = ['MOE', 'MFP']
     samps = ['ORIG','UNDER', 'SMOTE']
     orig_datapath = '../datasets/0_external/'
     random_state= 42
@@ -31,38 +30,38 @@ if __name__ =="__main__":
     all_test_results = []
     all_train_results = []
     for nek in neks: 
-        for feat in feats: 
-            for samp in samps:
-                root_name = f'{nek}_{feat}_{samp}'
-                new_path = f'../datasets/{samp}/'
-                data_df = pd.read_csv(f'{new_path}{root_name}.csv')
-                nonfeat_cols =['NEK','compound_id','base_rdkit_smiles','subset','active']
-                if samp == "SMOTE":
-                    rf_type_dict= rf_type_dict_SMOTE_UNDER
-                    trainX, train_y, testX, test_y=get_arrays(df=data_df,nonfeat_cols=nonfeat_cols)
-                elif samp == 'UNDER': 
-                    rf_type_dict= rf_type_dict_SMOTE_UNDER
-                    trainX, train_y, testX, test_y=get_arrays(df=data_df,nonfeat_cols=nonfeat_cols)
-                elif samp == 'ORIG': 
-                    rf_type_dict = rf_type_dict_orig
-                    trainX, train_y, testX, test_y=get_arrays(df=data_df,nonfeat_cols=nonfeat_cols)
-                    
-             
-                for rf_name, rf_model in rf_type_dict.items(): 
-                    print(f'{nek} {feat} {samp} {rf_name}')
-                    rf_model, train_results,test_results = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False) 
-                    with open(f"{pickled_model_path}{nek}_{feat}_{samp}_{rf_name}_prod.pkl", "wb") as f:
-                        pickle.dump(rf_model, f)
-                    
-                    test_results['model'] = f'{nek}_{feat}_{samp}_{rf_name}'
-                    test_results['NEK'] =nek
-                    test_results['feat_type'] = feat
-                    test_results['strategy'] = samp
-                    test_results['modeling_type']='RF'
-                    test_results['model_spec'] = rf_name
-                    test_results['set']='external'
-                    test_result_row = test_results.iloc[0][final_cols].values.flatten()
-                    all_test_results.append(test_result_row)
+        
+        for samp in samps:
+            root_name = f'{nek}_MFP_{samp}'
+            new_path = f'../datasets/{samp}/'
+            data_df = pd.read_csv(f'{new_path}{root_name}.csv')
+            nonfeat_cols =['NEK','compound_id','base_rdkit_smiles','subset','active']
+            if samp == "SMOTE":
+                rf_type_dict= rf_type_dict_SMOTE_UNDER
+                trainX, train_y, testX, test_y=get_arrays(df=data_df,nonfeat_cols=nonfeat_cols)
+            elif samp == 'UNDER': 
+                rf_type_dict= rf_type_dict_SMOTE_UNDER
+                trainX, train_y, testX, test_y=get_arrays(df=data_df,nonfeat_cols=nonfeat_cols)
+            elif samp == 'ORIG': 
+                rf_type_dict = rf_type_dict_orig
+                trainX, train_y, testX, test_y=get_arrays(df=data_df,nonfeat_cols=nonfeat_cols)
+                
+            
+            for rf_name, rf_model in rf_type_dict.items(): 
+                print(f'{nek} MFP {samp} {rf_name}')
+                rf_model, train_results,test_results = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False) 
+                with open(f"{pickled_model_path}{nek}_MFP_{samp}_{rf_name}_prod.pkl", "wb") as f:
+                    pickle.dump(rf_model, f)
+                
+                test_results['model'] = f'{nek}_MFP_{samp}_{rf_name}'
+                test_results['NEK'] =nek
+                test_results['feat_type'] = 'MFP'
+                test_results['strategy'] = samp
+                test_results['modeling_type']='RF'
+                test_results['model_spec'] = rf_name
+                test_results['set']='external'
+                test_result_row = test_results.iloc[0][final_cols].values.flatten()
+                all_test_results.append(test_result_row)
 
                    
 all_test_results =  pd.DataFrame(all_test_results,columns=final_cols)
