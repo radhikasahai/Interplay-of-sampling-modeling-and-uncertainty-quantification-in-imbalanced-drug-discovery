@@ -7,7 +7,7 @@ if __name__ =="__main__":
     neks = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 
             'NEK5_binding','NEK9_binding','NEK9_inhibition']
     final_cols=['NEK','model','strategy','feat_type','model_spec', 'cm','recall', '1-specificity','specificity', 'accuracy', 'precision', 
-                'f1', 'ROC_AUC', 'MCC', 'balanced_accuracy', 'set']
+                'f1', 'ROC_AUC', 'MCC', 'balanced_accuracy', 'set', 'modeling_type']
     feats = ['MOE', 'MFP']
     samps = ['ORIG','UNDER', 'SMOTE']
     orig_datapath = '../datasets/0_external/'
