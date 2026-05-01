@@ -11,7 +11,7 @@ from gpytorch.means import ConstantMean
 from gpytorch.kernels import ScaleKernel, RBFKernel, MaternKernel
 from sklearn.metrics import precision_score, recall_score, roc_auc_score, matthews_corrcoef,accuracy_score, balanced_accuracy_score, confusion_matrix, f1_score
 
-from RF_functions import calculate_metrics
+from model_utils import calculate_metrics, build_perf_df, specificity_score
 
 
 class DirichletGPModel(ExactGP):
@@ -133,8 +133,8 @@ class Trainer:
         precision = precision_score(y_true, y_pred)
         recall = recall_score(y_true, y_pred)
         tp, tn, fp, fn = calculate_metrics(y_true, y_pred) 
-       
-        specificity = tn / (tn + fp) 
+
+        specificity = specificity_score(tn, fp)
         cm = confusion_matrix(y_true, y_pred)
         cm_flattened = cm.flatten().tolist()
         f1 = f1_score(y_true,y_pred)
@@ -145,8 +145,9 @@ class Trainer:
             roc_auc = None
         mcc = matthews_corrcoef(y_true,y_pred)
         bal_acc = balanced_accuracy_score(y_true,y_pred)
-        spec_minus_1 = 1-specificity
-        print(f'accuracy: {accuracy:.4f}, precision: {precision:.4f}, recall: {recall:.4f}, specificity: {specificity:.4f}, cm: {cm}')
+        spec_minus_1 = (1 - specificity) if specificity is not None else None
+        spec_str = f"{specificity:.4f}" if specificity is not None else "None"
+        print(f'accuracy: {accuracy:.4f}, precision: {precision:.4f}, recall: {recall:.4f}, specificity: {spec_str}, cm: {cm}')
         return {'accuracy': accuracy, 'precision': precision,  'recall':recall, 'specificity':specificity, '1-specificity':spec_minus_1,
                 'f1':f1,'ROC_AUC': roc_auc,'MCC': mcc,'balanced_accuracy': bal_acc,'cm': str(cm_flattened),
                 'TN': tn, 'FN': fn, 'FP': fp, 'TP': tp }
@@ -186,7 +187,6 @@ def make_torch_tens_float(df=None, nonfeat_cols=None):
     
     return trainX, trainy, testX, testy
 
-
 def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=256):
     """
     Train a Dirichlet Gaussian Process model and save the training and test performance results.
@@ -207,16 +207,16 @@ def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=
         train_perf_df (pd.DataFrame): DataFrame containing performance metrics and predictions for the training data.
         test_perf_df (pd.DataFrame): DataFrame containing performance metrics and predictions for the test data.
     """
+
     likelihood = DirichletClassificationLikelihood(trainy.long(), learn_additional_noise=True)
     model = DirichletGPModel(trainX, likelihood.transformed_targets, likelihood, num_classes=likelihood.num_classes, kernal=kernal)
-
     trainer = Trainer(model, likelihood, n_iterations)
-    trainer.train(trainX) 
+    trainer.train(trainX)
   
     train_dist, train_observed_pred, train_pred_means, _  = trainer.predict(trainX)
-    train_results = trainer.gp_results(trainX, trainy)
+    train_metrics = trainer.gp_results(trainX, trainy)
     test_dist, test_observed_pred, test_pred_means, _  = trainer.predict(testX)
-    test_results = trainer.gp_results(testX, testy)
+    test_metrics = trainer.gp_results(testX, testy)
     
     train_pred_samples = train_dist.sample(torch.Size((n_samples,))).exp()
     train_probabilities = (train_pred_samples / train_pred_samples.sum(-2, keepdim=True)).mean(0)
@@ -226,37 +226,25 @@ def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=
     test_probabilities = (test_pred_samples / test_pred_samples.sum(-2, keepdim=True)).mean(0)
     test_prob_stds = (test_pred_samples / test_pred_samples.sum(-2, keepdim=True)).std(0)
 
-    train_perf_df = pd.DataFrame()
-    test_perf_df = pd.DataFrame()
-    train_perf_df['mean_pred_class0'] = train_observed_pred.mean.numpy()[0,]
-    train_perf_df['mean_pred_class1'] = train_observed_pred.mean.numpy()[1,]
-    train_perf_df['true_label'] = trainy
-    train_perf_df['prediction'] = train_pred_means.max(0)[1]
-    train_perf_df['var_pred_class0']=train_observed_pred.variance.numpy()[0,]
-    train_perf_df['var_pred_class1']=train_observed_pred.variance.numpy()[1,]
-    train_perf_df['pred_prob_class0'] = train_probabilities.numpy()[0,]
-    train_perf_df['pred_prob_class1'] = train_probabilities.numpy()[1,]
-    train_perf_df['pred_prob_std_class0'] = train_prob_stds.numpy()[0,]
-    train_perf_df['pred_prob_std_class1'] = train_prob_stds.numpy()[1,]
-    train_perf_df['subset'] = 'train' 
-   
-    for k, val in train_results.items(): 
-        train_perf_df[k] = val
-    
-    test_perf_df['mean_pred_class0'] = test_observed_pred.mean.numpy()[0,]
-    test_perf_df['mean_pred_class1'] = test_observed_pred.mean.numpy()[1,]
-    test_perf_df['true_label'] = testy
-    test_perf_df['prediction'] = test_pred_means.max(0)[1]
-    test_perf_df['var_pred_class0']=test_observed_pred.variance.numpy()[0,]
-    test_perf_df['var_pred_class1']=test_observed_pred.variance.numpy()[1,]
-    test_perf_df['pred_prob_class0'] = test_probabilities.numpy()[0,]
-    test_perf_df['pred_prob_class1'] = test_probabilities.numpy()[1,]
-    test_perf_df['pred_prob_std_class0'] =test_prob_stds.numpy()[0,]
-    test_perf_df['pred_prob_std_class1'] = test_prob_stds.numpy()[1,]
-    test_perf_df['subset'] = 'test' 
+    train_perf_df = build_perf_df(
+        observed_pred=train_observed_pred,
+        pred_means=train_pred_means,
+        probabilities=train_probabilities,
+        prob_stds=train_prob_stds,
+        true_labels=trainy,
+        metrics=train_metrics,
+        subset='train',
+    )
 
-    for k, val in test_results.items():
-        test_perf_df[k] = val
+    test_perf_df = build_perf_df(
+        observed_pred=test_observed_pred,
+        pred_means=test_pred_means,
+        probabilities=test_probabilities,
+        prob_stds=test_prob_stds,
+        true_labels=testy,
+        metrics=test_metrics,
+        subset='test',
+    )
 
     return train_perf_df, test_perf_df, model, likelihood
 

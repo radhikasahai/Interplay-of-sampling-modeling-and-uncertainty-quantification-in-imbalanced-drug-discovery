@@ -28,7 +28,7 @@ if __name__=='__main__':
                     nonfeat_cols =['NEK','compound_id','base_rdkit_smiles','subset','active']
 
                     trainX, trainy, testX, testy = make_torch_tens_float(df=data_df, nonfeat_cols=nonfeat_cols)
-                    train_perf, test_perf, model, likelihood= gp_models(trainX, trainy, testX, testy, root_name, kernel, n_iterations=300, n_samples=100)   
+                    train_perf, test_perf, model, likelihood= gp_models(trainX, trainy, testX, testy, kernel, n_iterations=300, n_samples=256)   
                     with open(f'{gp_results}{root_name}_{kernel}.pkl', 'wb') as f: 
                         pickle.dump(model,f)
                     with open(f'{gp_results}{root_name}_{kernel}_likelihood.pkl', 'wb') as f: 

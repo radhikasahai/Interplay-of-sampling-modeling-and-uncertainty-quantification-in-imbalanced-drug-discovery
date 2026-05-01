@@ -68,7 +68,7 @@ if __name__ =="__main__":
                             root_name = f'{nek}_{feat}_{samp}_{fold}'
                             
                             print(f'{count}. {nek} {feat} {samp} {kernel} {fold} (it: {i})')
-                            _, test_perf, model, likelihood= gp_models(trainX, train_y, testX, test_y, root_name, kernel, n_iterations=300, n_samples=100)   
+                            _, test_perf, model, likelihood= gp_models(trainX, train_y, testX, test_y, kernel, n_iterations=300, n_samples=256)   
                             with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}.pkl"), 'wb') as f: 
                                 pickle.dump(model,f)
                             with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}_likelihood.pkl"), 'wb') as f: 

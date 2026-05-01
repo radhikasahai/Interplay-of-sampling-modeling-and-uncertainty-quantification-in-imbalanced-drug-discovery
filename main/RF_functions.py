@@ -1,10 +1,10 @@
 import pandas as pd
-import numpy as np
 from functools import wraps
 from time import time
 from sklearn.metrics import accuracy_score, balanced_accuracy_score,precision_score, f1_score, roc_auc_score, recall_score, confusion_matrix, matthews_corrcoef
 from sklearn.ensemble import RandomForestClassifier
 from imblearn.ensemble import BalancedRandomForestClassifier
+from model_utils import calculate_metrics, specificity_score, prediction_type
 
 def timing(f):
     @wraps(f)
@@ -15,30 +15,6 @@ def timing(f):
         print('func:%r  took: %2.4f sec' % (f.__name__,  te-ts))
         return result
     return wrap
-
-
-def calculate_metrics(y_true, y_pred): 
-    y_true = pd.Series(y_true) if not isinstance(y_true, pd.Series) else y_true
-    y_pred = pd.Series(y_pred) if not isinstance(y_pred, pd.Series) else y_pred
-    
-    tp = np.sum((y_true == 1) & (y_pred == 1))
-    tn = np.sum((y_true == 0) & (y_pred == 0))
-    fp = np.sum((y_true == 0) & (y_pred == 1))
-    fn = np.sum((y_true == 1) & (y_pred == 0))
-    
-    return tp, tn, fp, fn   
-
-
-def specificity_score(tn, fp):
-    val = (tn/(tn+fp))
-    return val
-
-
-def prediction_type(true_labels, y_pred): 
-    return np.where((true_labels == 0) & (y_pred == 0), 'TN',
-             np.where((true_labels == 0) & (y_pred == 1), 'FP',
-                      np.where((true_labels == 1) & (y_pred == 0), 'FN',
-                               np.where((true_labels == 1) & (y_pred == 1), 'TP', 'error'))))     
 
 
 def rf_results(model, x_input, true_labels, printout=False): 
@@ -95,7 +71,7 @@ def rf_results(model, x_input, true_labels, printout=False):
 
     try: 
         specificity = specificity_score(tn, fp)
-        spec_minus_1 = 1-specificity
+        spec_minus_1 = (1 - specificity) if specificity is not None else None
     except ValueError:
         specificity = None
         spec_minus_1 = None
