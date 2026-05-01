@@ -22,7 +22,7 @@ if __name__ =="__main__":
     test_fold = 1
 
     rng = np.random.default_rng(seed=42) # Create a Generator object with a seed 
-    numbers = rng.integers(low=0, high=1e6, size=1)  # Generate random numbers
+    numbers = rng.integers(low=0, high=1_000_000, size=1)  # Generate random numbers
     print(numbers)
     
     pickled_model_path = str(repo_root / "models_akp/")
@@ -63,17 +63,20 @@ if __name__ =="__main__":
                     fold_df.loc[:, "subset"] = fold_df["fold"].apply(lambda x: "test" if x == fold else "train")
                     # for samp in ["Orig",'UNDER', 'SMOTE']:
                     for samp in ["Orig"]: # for testing
+                        rf_type_dict = rf_type_dict_orig
                         if samp == "SMOTE":
                             rf_type_dict= rf_type_dict_SMOTE_UNDER
-                            sampled_df=over_sampling(data_path=None, filename=None, df=fold_df, random_state=random_state) 
+                            sampled_df=over_sampling(df=fold_df, random_state=random_state) 
                         elif samp == 'UNDER': 
-                            sampled_df = under_sampling(data_path=None,filename=None, df=fold_df,random_state=random_state)  
+                            sampled_df = under_sampling(df=fold_df,random_state=random_state)  
                         elif samp == 'Orig': 
                             rf_type_dict = rf_type_dict_orig
                             sampled_df = fold_df
+                        else:
+                            raise ValueError(f"Unsupported sampling strategy: {samp}")
                          
                         print(sampled_df['subset'].value_counts())
-                        trainX, train_y, testX, test_y=get_arrays(file_path=None, root_name=None, df=sampled_df,nonfeat_cols=id_cols)
+                        trainX, train_y, testX, test_y=get_arrays(df=sampled_df,nonfeat_cols=id_cols)
                         
                         for rf_name, rf_model in rf_type_dict.items(): 
                             count+=1
