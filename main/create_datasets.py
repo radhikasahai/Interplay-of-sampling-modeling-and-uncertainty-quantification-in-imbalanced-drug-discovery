@@ -31,7 +31,7 @@ from rdkit.Chem import rdFingerprintGenerator
 
 def remove_duplicates(df=None, file_path="../datasets/0_original_data/", filename="NEK2_binding_orig_with_MOE_descriptors.csv"):
     """remove duplicates basedon 'base_rdkit_smiles col
-    provide either (datapath+filename.csv) OR df to check
+    provide either (file_path+filename.csv) OR df to check
     returns df_cleaned: cleaned df with no duplicates"""
     if df is None:
         df = pd.read_csv(os.path.join(file_path, filename))
@@ -91,10 +91,10 @@ def smiles_to_fps(smiles_list, radius=2, nBits=2048):
     """Given a lsit of smiles strings (intended to be normalized, pka normalized
     return circular morgan fingerprint features 2048 bit vectors as features"""
     fps = []
+    fpgen = rdFingerprintGenerator.GetMorganGenerator(radius=radius, fpSize=nBits)
     for smi in smiles_list:
         mol = Chem.MolFromSmiles(smi)
         if mol is not None:
-            fpgen = rdFingerprintGenerator.GetMorganGenerator(radius=radius, fpSize=nBits)
             # fp = rdkit.Chem.rdFingerprintGenerator.GetMorganGenerator(mol, radius, nBits=nBits)
             # arr = np.zeros((1,), dtype=np.int8)
             # Chem.DataStructs.ConvertToNumpyArray(fp, arr)
@@ -103,8 +103,8 @@ def smiles_to_fps(smiles_list, radius=2, nBits=2048):
     return np.array(fps)
 
 
-def create_mfp(df, file_path="../datasets/1_deduplicated/", filename="NEK2_binding_assay.csv", mfp_radius=2, nBits=2048):
-    if file_path is not None:
+def create_mfp(df=None, file_path="../datasets/1_deduplicated/", filename="NEK2_binding_assay.csv", mfp_radius=2, nBits=2048):
+    if df is None:
         df = pd.read_csv(os.path.join(file_path, filename))
 
     id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "active"]
@@ -175,8 +175,8 @@ def over_sampling(df=None, file_path="../datasets/1_deduplicated/", filename="NE
     trainy = train["active"]
     testy = test["active"]
     oversample = SMOTE(random_state=random_state)
-    print(trainX.isna().sum().sum())
-    print(trainy.isna().sum().sum())
+    print("NaNs in trainX:", trainX.isna().sum().sum())
+    print("NaNs in trainy:", trainy.isna().sum().sum())
     trainX_temp, trainy_temp = oversample.fit_resample(
         trainX.to_numpy(), trainy.to_numpy().reshape(-1)
     )
@@ -203,7 +203,7 @@ def over_sampling(df=None, file_path="../datasets/1_deduplicated/", filename="NE
     )
 #dont reset for the test (just do it outside)
 # this is what we did in undersampling
-    print(train_resamp.columns[train_resamp.columns.duplicated()])
+    print("Duplicated columns in train_resamp:", train_resamp.columns[train_resamp.columns.duplicated()].tolist())
     test_df_final = pd.concat(
         [
             test_just_ids.reset_index(drop=True),
@@ -323,7 +323,7 @@ if __name__ =="__main__":
 
     # loop through each nek and feature type to create datasets
     for nek in neks: 
-        print(nek)
+        print("\n" + nek + "\n")
         # remove duplicates and create CSVs
         assay_moe_df = remove_duplicates(file_path=orig_datapath, filename=f'{nek}_orig_with_MOE_descriptors.csv', df=None)
         assay_moe_df.to_csv(os.path.join(dedup_path, f'{nek}_assay_MOE_descriptors.csv'),index=False)
@@ -334,7 +334,7 @@ if __name__ =="__main__":
         assay_df.to_csv(os.path.join(dedup_path, f'{nek}_assay.csv'),index=False)
 
         # create MFP features and CSVs
-        mfp_df = create_mfp(assay_df, mfp_radius=2, nBits=2048)
+        mfp_df = create_mfp(df=assay_df, mfp_radius=2, nBits=2048)
         mfp_df.to_csv(os.path.join(dedup_path, f'{nek}_assay_MFP_descriptors.csv'),index=False)
 
         # perform 80/20 split on assay data
