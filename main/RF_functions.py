@@ -1,10 +1,9 @@
 import pandas as pd
 from functools import wraps
 from time import time
-from sklearn.metrics import accuracy_score, balanced_accuracy_score,precision_score, f1_score, roc_auc_score, recall_score, confusion_matrix, matthews_corrcoef
 from sklearn.ensemble import RandomForestClassifier
 from imblearn.ensemble import BalancedRandomForestClassifier
-from model_utils import calculate_metrics, specificity_score, prediction_type
+from model_utils import calculate_binary_classification_metrics, prediction_type
 
 def timing(f):
     @wraps(f)
@@ -29,68 +28,25 @@ def rf_results(model, x_input, true_labels, printout=False):
     prob = model.predict_proba(x_input)
     pred_type= prediction_type(true_labels, pred)
 
-    try:
-        tp, tn, fp, fn = calculate_metrics(true_labels, pred)
-    except ValueError:
-        tp, tn, fp, fn = None, None, None, None
-
-    try:
-        acc = accuracy_score(true_labels, pred)
-    except ValueError:
-        acc = None
-
-    try:
-        precision = precision_score(true_labels, pred)
-    except ValueError:
-        precision = None
-
-    try:
-        recall = recall_score(true_labels, pred)
-    except ValueError:
-        recall = None
-
-    try:
-        f1 = f1_score(true_labels, pred)
-    except ValueError:
-        f1 = None
-
-    try:
-        roc_auc = roc_auc_score(true_labels, prob[:,1])
-    except ValueError:
-        roc_auc = None
-
-    try:
-        mcc = matthews_corrcoef(true_labels, pred)
-    except ValueError:
-        mcc = None
-
-    try:
-        bal_acc = balanced_accuracy_score(true_labels, pred)
-    except ValueError:
-        bal_acc = None
-
-    try: 
-        specificity = specificity_score(tn, fp)
-        spec_minus_1 = (1 - specificity) if specificity is not None else None
-    except ValueError:
-        specificity = None
-        spec_minus_1 = None
+    metrics = calculate_binary_classification_metrics(true_labels, pred, auc_input=prob[:, 1])
 
     if printout: 
-        print(f'accuracy: {acc:.3f}, precision: {precision:.3f}, recall: {recall:.3f}, specificity: {specificity:.3f}')
+        spec = metrics['specificity']
+        acc = metrics['accuracy']
+        precision = metrics['precision']
+        recall = metrics['recall']
+        cm = metrics['cm']
+        spec_str = f"{spec:.4f}" if spec is not None else "None"
+        acc_str = f"{acc:.4f}" if acc is not None else "None"
+        precision_str = f"{precision:.4f}" if precision is not None else "None"
+        recall_str = f"{recall:.4f}" if recall is not None else "None"
+        print(
+            f"accuracy: {acc_str}, precision: {precision_str}, "
+            f"recall: {recall_str}, specificity: {spec_str}, cm: {cm}"
+        )
 
-    results_dict = {
-        'accuracy': acc,
-        'precision': precision,
-        'recall': recall,
-        'specificity':specificity,
-        '1-specificity':spec_minus_1,
-        'f1': f1, 
-        'ROC_AUC': roc_auc,
-        'MCC': mcc,
-        'balanced_accuracy': bal_acc,
-        'cm': [[tn, fp, fn, tp]]
-    }
+    results_dict = dict(metrics)
+    results_dict['cm'] = [metrics['cm']]
 
     pred_dict = {
         'true_label': true_labels,

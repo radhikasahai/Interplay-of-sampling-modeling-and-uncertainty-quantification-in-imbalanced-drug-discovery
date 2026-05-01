@@ -1,5 +1,14 @@
 import numpy as np
 import pandas as pd
+from sklearn.metrics import (
+    accuracy_score,
+    balanced_accuracy_score,
+    f1_score,
+    matthews_corrcoef,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 
 
 def to_numpy(x):
@@ -69,4 +78,41 @@ def build_perf_df(observed_pred, pred_means, probabilities, prob_stds, true_labe
             "pred_prob_std_class1": prob_stds_np[1, :],
         }
     )
-    return perf_df.assign(subset=subset, **metrics)
+    return perf_df.assign(subset=subset)
+
+
+def _safe_metric(metric_fn, *args):
+    try:
+        return metric_fn(*args)
+    except ValueError:
+        return None
+
+
+def calculate_binary_classification_metrics(y_true, y_pred, auc_input=None, include_counts=False):
+    """Calculate a consistent set of binary classification metrics from labels and a score input."""
+    y_true_np = to_numpy(y_true).reshape(-1)
+    y_pred_np = to_numpy(y_pred).reshape(-1)
+
+    tp, tn, fp, fn = calculate_metrics(y_true_np, y_pred_np)
+    specificity = specificity_score(tn, fp)
+    spec_minus_1 = (1 - specificity) if specificity is not None else None
+    auc_values = y_pred_np if auc_input is None else to_numpy(auc_input).reshape(-1)
+    cm_flat = [int(tn), int(fp), int(fn), int(tp)]
+
+    metrics = {
+        "accuracy": _safe_metric(accuracy_score, y_true_np, y_pred_np),
+        "precision": _safe_metric(precision_score, y_true_np, y_pred_np),
+        "recall": _safe_metric(recall_score, y_true_np, y_pred_np),
+        "specificity": specificity,
+        "1-specificity": spec_minus_1,
+        "f1": _safe_metric(f1_score, y_true_np, y_pred_np),
+        "ROC_AUC": _safe_metric(roc_auc_score, y_true_np, auc_values),
+        "MCC": _safe_metric(matthews_corrcoef, y_true_np, y_pred_np),
+        "balanced_accuracy": _safe_metric(balanced_accuracy_score, y_true_np, y_pred_np),
+        "cm": cm_flat,
+    }
+
+    if include_counts:
+        metrics.update({"TN": tn, "FN": fn, "FP": fp, "TP": tp})
+
+    return metrics

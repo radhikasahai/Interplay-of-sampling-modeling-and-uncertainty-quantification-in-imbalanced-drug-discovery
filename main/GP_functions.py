@@ -9,9 +9,8 @@ from gpytorch.models import ExactGP
 from gpytorch.likelihoods import DirichletClassificationLikelihood
 from gpytorch.means import ConstantMean
 from gpytorch.kernels import ScaleKernel, RBFKernel, MaternKernel
-from sklearn.metrics import precision_score, recall_score, roc_auc_score, matthews_corrcoef,accuracy_score, balanced_accuracy_score, confusion_matrix, f1_score
 
-from model_utils import calculate_metrics, build_perf_df, specificity_score
+from model_utils import build_perf_df, calculate_binary_classification_metrics
 
 
 class DirichletGPModel(ExactGP):
@@ -114,7 +113,7 @@ class Trainer:
         return dist, observed_pred, pred_means, class_pred
     
 
-    def gp_results(self, x_input, y_true): 
+    def gp_results(self, x_input, y_true, printout=True): 
         """
         Calculate evaluation metrics and print results.
 
@@ -125,32 +124,38 @@ class Trainer:
         Returns:
             dict: A dictionary containing evaluation metrics and confusion matrix components.
         """
-        dist, _, pred_means, class_pred = self.predict(x_input)
+        _, _, pred_means, class_pred = self.predict(x_input)
         y_pred = class_pred.detach().cpu().numpy()
         if isinstance(y_true, torch.Tensor):
             y_true = y_true.detach().cpu().numpy().reshape(-1)
-        accuracy = accuracy_score(y_true, y_pred)
-        precision = precision_score(y_true, y_pred)
-        recall = recall_score(y_true, y_pred)
-        tp, tn, fp, fn = calculate_metrics(y_true, y_pred) 
-
-        specificity = specificity_score(tn, fp)
-        cm = confusion_matrix(y_true, y_pred)
-        cm_flattened = cm.flatten().tolist()
-        f1 = f1_score(y_true,y_pred)
         class1_score = pred_means[1].detach().cpu().numpy()
-        try:
-            roc_auc = roc_auc_score(y_true, class1_score)
-        except ValueError:
-            roc_auc = None
-        mcc = matthews_corrcoef(y_true,y_pred)
-        bal_acc = balanced_accuracy_score(y_true,y_pred)
-        spec_minus_1 = (1 - specificity) if specificity is not None else None
-        spec_str = f"{specificity:.4f}" if specificity is not None else "None"
-        print(f'accuracy: {accuracy:.4f}, precision: {precision:.4f}, recall: {recall:.4f}, specificity: {spec_str}, cm: {cm}')
-        return {'accuracy': accuracy, 'precision': precision,  'recall':recall, 'specificity':specificity, '1-specificity':spec_minus_1,
-                'f1':f1,'ROC_AUC': roc_auc,'MCC': mcc,'balanced_accuracy': bal_acc,'cm': str(cm_flattened),
-                'TN': tn, 'FN': fn, 'FP': fp, 'TP': tp }
+        
+        metrics = calculate_binary_classification_metrics(
+            y_true,
+            y_pred,
+            auc_input=class1_score,
+            include_counts=True,
+        )
+        
+        if printout:
+            spec = metrics['specificity']
+            acc = metrics['accuracy']
+            precision = metrics['precision']
+            recall = metrics['recall']
+            cm = metrics['cm']
+            spec_str = f"{spec:.4f}" if spec is not None else "None"
+            acc_str = f"{acc:.4f}" if acc is not None else "None"
+            precision_str = f"{precision:.4f}" if precision is not None else "None"
+            recall_str = f"{recall:.4f}" if recall is not None else "None"
+            print(
+                f"accuracy: {acc_str}, precision: {precision_str}, recall: {recall_str}, "
+                f"specificity: {spec_str}, cm: {cm}"
+            )
+        
+        results_dict = dict(metrics)
+        results_dict['cm'] = [metrics['cm']]
+        
+        return results_dict
 
 
 def make_torch_tens_float(df=None, nonfeat_cols=None): 
