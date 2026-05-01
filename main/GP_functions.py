@@ -1,12 +1,7 @@
-import math
 import warnings
 import torch
-import numpy as np
 import pandas as pd
-import seaborn as sns
 import os
-import shutil
-import sklearn
 
 import gpytorch
 from gpytorch.utils.warnings import GPInputWarning
@@ -14,9 +9,10 @@ from gpytorch.models import ExactGP
 from gpytorch.likelihoods import DirichletClassificationLikelihood
 from gpytorch.means import ConstantMean
 from gpytorch.kernels import ScaleKernel, RBFKernel, MaternKernel
-from sklearn.metrics import precision_score, recall_score, roc_auc_score, matthews_corrcoef,accuracy_score, balanced_accuracy_score, confusion_matrix, f1_score, roc_curve,auc
+from sklearn.metrics import precision_score, recall_score, roc_auc_score, matthews_corrcoef,accuracy_score, balanced_accuracy_score, confusion_matrix, f1_score
 
 from RF_functions import calculate_metrics
+
 
 class DirichletGPModel(ExactGP):
     """
@@ -33,6 +29,7 @@ class DirichletGPModel(ExactGP):
         likelihood (gpytorch.likelihoods.Likelihood): The likelihood function.
         num_classes (int): The number of classes for the classification task.
     """
+
     def __init__(self, train_x, train_y, likelihood, num_classes,kernal):
         super(DirichletGPModel, self).__init__(train_x, train_y, likelihood)
         self.mean_module = ConstantMean(batch_shape=torch.Size((num_classes,)))
@@ -45,9 +42,10 @@ class DirichletGPModel(ExactGP):
             RBFKernel(batch_shape=torch.Size((num_classes,))),
             batch_shape=torch.Size((num_classes,)),)
 
-        else: 
-            print('invalid')
+        else:
+            raise ValueError(f"Invalid kernel type: {kernal}. Supported kernels are 'matern' and 'RBF'.") 
         
+
     def forward(self, x):
         """
         Forward pass through the GP model.
@@ -59,7 +57,10 @@ class DirichletGPModel(ExactGP):
         mean_x = self.mean_module(x)
         covar_x = self.covar_module(x)
         return gpytorch.distributions.MultivariateNormal(mean_x, covar_x)
-class Trainer: 
+    
+
+class Trainer:
+    
     def __init__(self,model, likelihood, iterations): 
         self.model = model
         self.likelihood = likelihood 
@@ -68,10 +69,10 @@ class Trainer:
         self.optimizer = torch.optim.Adam(model.parameters(), lr=0.1)
         self.loss_fn = gpytorch.mlls.ExactMarginalLogLikelihood(self.likelihood, self.model)
         
-    def train(self, train_x, train_y): 
+
+    def train(self, train_x): 
         self.model.train()
         self.likelihood.train()
-        predictions = [] 
         for i in range(self.n_iterations): 
             self.optimizer.zero_grad()
             output = self.model(train_x)
@@ -83,8 +84,9 @@ class Trainer:
                     self.model.covar_module.base_kernel.lengthscale.mean().item(),
                     self.model.likelihood.second_noise_covar.noise.mean().item()
                 ))
-             
             self.optimizer.step() 
+
+
     def predict(self, input): 
         """
         Make predictions using the GP model.
@@ -171,29 +173,31 @@ class Trainer:
                 'f1':f1,'ROC_AUC': roc_auc,'MCC': mcc,'balanced_accuracy': bal_acc,'cm': str(cm_flattened),
                 'TN': tn, 'FN': fn, 'FP': fp, 'TP': tp }
 
-def make_torch_tens_float(filepath=None, filename=None, df=None, nonfeat_cols=None): 
-    if filename is not None: 
-        trainX_df = pd.read_csv(filepath+filename+'_trainX.csv')
-        trainy_df = pd.read_csv(filepath+filename+'_train_y.csv')
-        testX_df = pd.read_csv(filepath+filename+'_testX.csv')
-        testy_df = pd.read_csv(filepath+filename+'_test_y.csv')
-    else: 
-        
-        #train_df = df[df['subset']]=='train'# this will return a string or list i think
-        train_df = df[df['subset'] == 'train']
-        print(df.head())
-        #test_df = df[df['subset']]=='test'
-        test_df = df[df['subset'] == 'test']
-        trainX_df = train_df.drop(columns=nonfeat_cols)
-        testX_df = test_df.drop(columns=nonfeat_cols)
-        trainy_df = train_df['active']
-        testy_df = test_df['active']
 
+def make_torch_tens_float(df=None, nonfeat_cols=None): 
+    '''Convert a pandas DataFrame into PyTorch tensors for training and testing.
 
+    Args:
+        df (pd.DataFrame): The input DataFrame containing the data.
+        nonfeat_cols (list): A list of column names that are not features (e.g., identifiers, labels).  
+
+    Returns:
+        trainX (torch.Tensor): The training data features as a PyTorch tensor.
+        trainy (torch.Tensor): The training data labels as a PyTorch tensor.
+        testX (torch.Tensor): The test data features as a PyTorch tensor.
+        testy (torch.Tensor): The test data labels as a PyTorch tensor.
+    '''
+    
+    train_df = df[df['subset'] == 'train']
+    test_df = df[df['subset'] == 'test']
+    
+    trainX_df = train_df.drop(columns=nonfeat_cols)
+    testX_df = test_df.drop(columns=nonfeat_cols)
+    trainy_df = train_df['active']
+    testy_df = test_df['active']
 
     train_x_temp = trainX_df.to_numpy().astype("double") # double 
     test_x_temp = testX_df.to_numpy().astype("double") #double 
-    
     train_y_temp = trainy_df.to_numpy().flatten().astype("double") #double 
     test_y_temp = testy_df.to_numpy().flatten().astype("double") #double 
    
@@ -201,9 +205,11 @@ def make_torch_tens_float(filepath=None, filename=None, df=None, nonfeat_cols=No
     trainy = torch.as_tensor(train_y_temp, dtype=torch.float32)
     testX = torch.as_tensor(test_x_temp, dtype=torch.float32)
     testy = torch.as_tensor(test_y_temp, dtype=torch.float32)
+    
     return trainX, trainy, testX, testy
 
-def save_results(trainX, trainy, testX, testy, root_name, kernal, n_iterations=300, n_samples=100):
+
+def save_results(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=100):
     """
     Train a Dirichlet Gaussian Process model and save the training and test performance results.
 
@@ -215,7 +221,7 @@ def save_results(trainX, trainy, testX, testy, root_name, kernal, n_iterations=3
         trainy (torch.Tensor): The training data labels.
         testX (torch.Tensor): The test data features.
         testy (torch.Tensor): The test data labels.
-        root_name (str): The root name used for labeling the model in the results.
+        kernal (str): The kernel function to use for the Gaussian Process.
         n_iterations (int, optional): The number of training iterations. Default is 300.
         n_samples (int, optional): The number of samples for prediction. Default is 100.
 
@@ -225,31 +231,25 @@ def save_results(trainX, trainy, testX, testy, root_name, kernal, n_iterations=3
     """
     likelihood = DirichletClassificationLikelihood(trainy.long(), learn_additional_noise=True)
     model = DirichletGPModel(trainX, likelihood.transformed_targets, likelihood, num_classes=likelihood.num_classes, kernal=kernal)
-    # n_iterations = 300
+
     trainer = Trainer(model, likelihood, n_iterations)
-    trainer.train(trainX, trainy) 
+    trainer.train(trainX) 
   
-    train_dist, train_observed_pred, train_pred_means, train_pred  = trainer.predict(trainX)
+    train_dist, train_observed_pred, train_pred_means, _  = trainer.predict(trainX)
     train_results = trainer.gp_results(trainX, trainy)
-    test_dist, test_observed_pred, test_pred_means, test_pred  = trainer.predict(testX)
+    test_dist, test_observed_pred, test_pred_means, _  = trainer.predict(testX)
     test_results = trainer.gp_results(testX, testy)
-    
-    train_observed_pred.mean.numpy()
-    train_pred_variance2D = train_observed_pred.variance.numpy()
-    test_observed_pred.mean.numpy()
-    test_pred_variance2D=test_observed_pred.variance.numpy()
     
     train_pred_samples = train_dist.sample(torch.Size((256,))).exp()
     train_probabilities = (train_pred_samples / train_pred_samples.sum(-2, keepdim=True)).mean(0)
 
     train_prob_stds = (train_pred_samples / train_pred_samples.sum(-2, keepdim=True)).std(0)
 
-    test_pred_samples = test_dist.sample(torch.Size((100,))).exp()
+    test_pred_samples = test_dist.sample(torch.Size((n_samples,))).exp()
 
     test_probabilities = (test_pred_samples / test_pred_samples.sum(-2, keepdim=True)).mean(0)
     test_prob_stds = (test_pred_samples / test_pred_samples.sum(-2, keepdim=True)).std(0)
 
- 
     train_perf_df = pd.DataFrame()
     test_perf_df = pd.DataFrame()
     train_perf_df['mean_pred_class0'] = train_observed_pred.mean.numpy()[0,]
@@ -264,11 +264,8 @@ def save_results(trainX, trainy, testX, testy, root_name, kernal, n_iterations=3
     train_perf_df['pred_prob_std_class1'] = train_prob_stds.numpy()[1,]
     train_perf_df['subset'] = 'train' 
    
-
-
     for k, val in train_results.items(): 
         train_perf_df[k] = val
-    
     
     test_perf_df['mean_pred_class0'] = test_observed_pred.mean.numpy()[0,]
     test_perf_df['mean_pred_class1'] = test_observed_pred.mean.numpy()[1,]
@@ -282,11 +279,9 @@ def save_results(trainX, trainy, testX, testy, root_name, kernal, n_iterations=3
     test_perf_df['pred_prob_std_class1'] = test_prob_stds.numpy()[1,]
     test_perf_df['subset'] = 'test' 
 
-   
     for k, val in test_results.items():
         test_perf_df[k] = val
 
-   
     return train_perf_df, test_perf_df, model, likelihood
 
            
