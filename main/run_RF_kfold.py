@@ -22,7 +22,8 @@ if __name__ =="__main__":
     test_fold = 1
 
     rng = np.random.default_rng(seed=42) # Create a Generator object with a seed 
-    numbers = rng.integers(low=0, high=1_000_000, size=1)  # Generate random numbers
+    numbers = rng.integers(low=0, high=1_000_000, size=10)  # Generate random numbers
+    # numbers = rng.integers(low=0, high=1_000_000, size=1)  # for testing
     print(numbers)
     
     pickled_model_path = str(repo_root / "models/")
