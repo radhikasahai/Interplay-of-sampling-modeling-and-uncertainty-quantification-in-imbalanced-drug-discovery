@@ -107,7 +107,7 @@ class Trainer:
             # In this workflow we intentionally score the training inputs after fitting.
             warnings.simplefilter("ignore", GPInputWarning)
             dist = self.model(input)     # output distribution
-            pred_means = dist.loc          # means of distributino 
+            pred_means = dist.loc          # means of distribution
             observed_pred = self.likelihood(dist)    # likelihood predictions mean and var
             class_pred = dist.loc.max(0)[1]
             
@@ -125,10 +125,10 @@ class Trainer:
         Returns:
             dict: A dictionary containing evaluation metrics and confusion matrix components.
         """
-        dist, _, _, class_pred = self.predict(x_input)
-        y_pred = class_pred.numpy()
+        dist, _, pred_means, class_pred = self.predict(x_input)
+        y_pred = class_pred.detach().cpu().numpy()
         if isinstance(y_true, torch.Tensor):
-            y_true = y_true.numpy().reshape(-1)
+            y_true = y_true.detach().cpu().numpy().reshape(-1)
         accuracy = accuracy_score(y_true, y_pred)
         precision = precision_score(y_true, y_pred)
         recall = recall_score(y_true, y_pred)
@@ -138,7 +138,11 @@ class Trainer:
         cm = confusion_matrix(y_true, y_pred)
         cm_flattened = cm.flatten().tolist()
         f1 = f1_score(y_true,y_pred)
-        roc_auc = roc_auc_score(y_true,y_pred)
+        class1_score = pred_means[1].detach().cpu().numpy()
+        try:
+            roc_auc = roc_auc_score(y_true, class1_score)
+        except ValueError:
+            roc_auc = None
         mcc = matthews_corrcoef(y_true,y_pred)
         bal_acc = balanced_accuracy_score(y_true,y_pred)
         spec_minus_1 = 1-specificity
