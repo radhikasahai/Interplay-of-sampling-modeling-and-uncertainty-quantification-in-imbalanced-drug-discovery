@@ -114,49 +114,23 @@ class Trainer:
         return dist, observed_pred, pred_means, class_pred
     
 
-    def evaluate(self, x_input, y_true): 
-        """
-        Evaluate the GP model.
-
-        Args:
-            x_input (torch.Tensor): The input data features.
-            y_true (torch.Tensor): The true labels for the input data.
-        
-        Returns:
-            y_pred (numpy.ndarray): The predicted class labels.
-        """
-        self.model.eval()
-        with torch.no_grad(), warnings.catch_warnings():
-            warnings.simplefilter("ignore", GPInputWarning)
-            y_pred = self.model(x_input).loc.max(0)[1].numpy()
-        
-        return y_pred
-    
-
-    def gp_results(self, x_input, y_true, plot_title=None): 
+    def gp_results(self, x_input, y_true): 
         """
         Calculate evaluation metrics and print results.
 
         Args:
             x_input (torch.Tensor): The input data features.
             y_true (torch.Tensor or numpy.ndarray): The true labels for the input data.
-            plot_title (str, optional): The title for the confusion matrix plot.
         
         Returns:
             dict: A dictionary containing evaluation metrics and confusion matrix components.
         """
-        y_pred = self.evaluate(x_input, y_true) 
+        dist, _, _, class_pred = self.predict(x_input)
+        y_pred = class_pred.numpy()
         if isinstance(y_true, torch.Tensor):
             y_true = y_true.numpy().reshape(-1)
-        # plot_confusion_matrix(y_true, y_pred, ['0','1'], title=plot_title)
         accuracy = accuracy_score(y_true, y_pred)
         precision = precision_score(y_true, y_pred)
-        self.model.eval()
-        with torch.no_grad(), warnings.catch_warnings():
-            warnings.simplefilter("ignore", GPInputWarning)
-            dist = self.model(x_input)     # get predicted distributions
-        pred_means = dist.loc          # means for predicted dist  
-
         recall = recall_score(y_true, y_pred)
         tp, tn, fp, fn = calculate_metrics(y_true, y_pred) 
        
