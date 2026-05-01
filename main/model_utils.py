@@ -78,7 +78,19 @@ def build_perf_df(observed_pred, pred_means, probabilities, prob_stds, true_labe
             "pred_prob_std_class1": prob_stds_np[1, :],
         }
     )
-    return perf_df.assign(subset=subset)
+    perf_df = perf_df.assign(subset=subset)
+
+    for key, value in metrics.items():
+        if key == "cm":
+            # Keep full confusion-matrix list in each row cell, not expanded across rows.
+            cm_value = value
+            if isinstance(value, list) and len(value) == 1 and isinstance(value[0], list):
+                cm_value = value[0]
+            perf_df[key] = [cm_value] * len(perf_df)
+        else:
+            perf_df[key] = value
+
+    return perf_df
 
 
 def _safe_metric(metric_fn, *args):

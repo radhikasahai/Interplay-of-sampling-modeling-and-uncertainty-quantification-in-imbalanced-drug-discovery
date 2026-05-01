@@ -171,6 +171,8 @@ def make_torch_tens_float(df=None, nonfeat_cols=None):
         testX (torch.Tensor): The test data features as a PyTorch tensor.
         testy (torch.Tensor): The test data labels as a PyTorch tensor.
     '''
+    if df is None or nonfeat_cols is None:
+        raise ValueError("Both 'df' and 'nonfeat_cols' must be provided.")
     
     train_df = df[df['subset'] == 'train']
     test_df = df[df['subset'] == 'test']
