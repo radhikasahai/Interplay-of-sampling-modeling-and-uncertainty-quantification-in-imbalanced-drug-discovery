@@ -187,7 +187,7 @@ def make_torch_tens_float(df=None, nonfeat_cols=None):
     return trainX, trainy, testX, testy
 
 
-def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=100):
+def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=256):
     """
     Train a Dirichlet Gaussian Process model and save the training and test performance results.
 
@@ -201,7 +201,7 @@ def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=
         testy (torch.Tensor): The test data labels.
         kernal (str): The kernel function to use for the Gaussian Process.
         n_iterations (int, optional): The number of training iterations. Default is 300.
-        n_samples (int, optional): The number of samples for prediction. Default is 100.
+        n_samples (int, optional): The number of Monte Carlo samples for prediction. Default is 256.
 
     Returns:
         train_perf_df (pd.DataFrame): DataFrame containing performance metrics and predictions for the training data.
@@ -218,13 +218,11 @@ def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=
     test_dist, test_observed_pred, test_pred_means, _  = trainer.predict(testX)
     test_results = trainer.gp_results(testX, testy)
     
-    train_pred_samples = train_dist.sample(torch.Size((256,))).exp()
+    train_pred_samples = train_dist.sample(torch.Size((n_samples,))).exp()
     train_probabilities = (train_pred_samples / train_pred_samples.sum(-2, keepdim=True)).mean(0)
-
     train_prob_stds = (train_pred_samples / train_pred_samples.sum(-2, keepdim=True)).std(0)
 
     test_pred_samples = test_dist.sample(torch.Size((n_samples,))).exp()
-
     test_probabilities = (test_pred_samples / test_pred_samples.sum(-2, keepdim=True)).mean(0)
     test_prob_stds = (test_pred_samples / test_pred_samples.sum(-2, keepdim=True)).std(0)
 
