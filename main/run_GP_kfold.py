@@ -26,7 +26,7 @@ if __name__ =="__main__":
     kernel_type = ['RBF','matern' ]
 
     rng = np.random.default_rng(seed=42) # Create a Generator object with a seed 
-    numbers = rng.integers(low=0, high=1e6, size=1)  # Generate random numbers
+    numbers = rng.integers(low=0, high=1_000_000, size=1)  # Generate random numbers
     print(numbers)
 
     pickled_model_path = str(repo_root / "models_akp/")
@@ -38,7 +38,8 @@ if __name__ =="__main__":
 
     all_validation_results=[]
     count=0
-    for i, num in enumerate(list(numbers)):
+    # for i, num in enumerate(list(numbers)):
+    for i, num in enumerate([1]): # for testing
         # for nek in neks: 
         for nek in ['NEK2_binding']: # for testing
             # for feat in feats: 
@@ -54,11 +55,13 @@ if __name__ =="__main__":
                     # for samp in samps:
                     for samp in ['Orig']: # for testing
                         if samp == "SMOTE":
-                            sampled_df=over_sampling(data_path=None, filename=None, df=folded_train_df, random_state=random_state) 
+                            sampled_df=over_sampling(df=fold_df, random_state=random_state) 
                         elif samp == 'UNDER': 
-                            sampled_df = under_sampling(data_path=None,filename=None, df=folded_train_df,random_state=random_state)  
+                            sampled_df = under_sampling(df=fold_df,random_state=random_state)  
                         elif samp == 'Orig': 
                             sampled_df =fold_df
+                        else:
+                            raise ValueError(f"Unsupported sampling strategy: {samp}")
                         
                         print(sampled_df['subset'].value_counts())    
                         trainX, train_y, testX, test_y = make_torch_tens_float(df = sampled_df, nonfeat_cols = id_cols)
@@ -68,25 +71,26 @@ if __name__ =="__main__":
                             root_name = f'{nek}_{feat}_{samp}_{fold}'
                             
                             print(f'{count}. {nek} {feat} {samp} {kernel} {fold} (it: {i})')
-                            _, test_perf, model, likelihood= gp_models(trainX, train_y, testX, test_y, kernel, n_iterations=300, n_samples=256)   
+                            _, test_results, model, likelihood= gp_models(trainX, train_y, testX, test_y, kernel, n_iterations=300, n_samples=256)   
                             with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}.pkl"), 'wb') as f: 
                                 pickle.dump(model,f)
                             with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}_likelihood.pkl"), 'wb') as f: 
                                 pickle.dump(likelihood,f)
 
-                            test_perf['NEK'] = nek
-                            test_perf['model'] = f'{nek}_{feat}_{samp}_{fold}_{kernel}_it{i}'
-                            test_perf['feat_type'] = feat
-                            test_perf['strategy'] = samp
-                            test_perf['model_spec'] = kernel
-                            test_perf['fold'] = fold
-                            test_perf['iteration'] = i  
-                            test_perf['modeling_type'] = 'GP'
-                            test_perf['set'] = 'foldvalidation'                                     
+                            validation_results = test_results.loc[[0]].copy()
+                            validation_results['NEK'] = nek
+                            validation_results['model'] = f'{nek}_{feat}_{samp}_{fold}_{kernel}_it{i}'
+                            validation_results['feat_type'] = feat
+                            validation_results['strategy'] = samp
+                            validation_results['model_spec'] = kernel
+                            validation_results['fold'] = fold
+                            validation_results['iteration'] = i  
+                            validation_results['modeling_type'] = 'GP'
+                            validation_results['set'] = 'foldvalidation'
                             # Keep first result row as a one-row DataFrame for clean concat later.
-                            all_validation_results.append(test_perf.loc[[0], final_cols])
+                            all_validation_results.append(validation_results[final_cols])
 
-    all_validation_results =  pd.concat(all_validation_results, ignore_index=True)
+    all_validation_results = pd.concat(all_validation_results, ignore_index=True)
     all_validation_results = all_validation_results.reindex(columns=final_cols)
     all_validation_results.to_csv(os.path.join(results_path, "all_GP_kfold_val_results.csv"), index=False)                 
            
