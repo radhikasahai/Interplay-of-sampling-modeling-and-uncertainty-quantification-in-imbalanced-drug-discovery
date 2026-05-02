@@ -1,10 +1,28 @@
 import pandas as pd
+import numpy as np
 from functools import wraps
 from time import time
 from sklearn import metrics
 from sklearn.ensemble import RandomForestClassifier
 from imblearn.ensemble import BalancedRandomForestClassifier
 from model_utils import *
+
+
+def _rf_tree_prob_std(model, x_input, target_class=1):
+    """Estimate per-sample RF uncertainty as std of tree-level class probabilities."""
+    tree_probs = []
+    for estimator in model.estimators_:
+        est_prob = estimator.predict_proba(x_input)
+        est_classes = estimator.classes_
+        if target_class in est_classes:
+            class_idx = int(np.where(est_classes == target_class)[0][0])
+            tree_probs.append(est_prob[:, class_idx])
+        else:
+            # If a bootstrap sample had no positives, treat class-1 prob as 0 for that tree.
+            tree_probs.append(np.zeros(x_input.shape[0], dtype=float))
+
+    tree_prob_matrix = np.vstack(tree_probs)
+    return tree_prob_matrix.std(axis=0)
 
 
 def rf_results(model, x_input, y_true, printout=False): 
@@ -17,6 +35,7 @@ def rf_results(model, x_input, y_true, printout=False):
     """
     y_pred = model.predict(x_input)
     prob = model.predict_proba(x_input)
+    prob_std_class1 = _rf_tree_prob_std(model, x_input, target_class=1)
     pred_type= prediction_type(y_true, y_pred)
 
     metrics_dict = calculate_binary_classification_metrics(
@@ -34,6 +53,7 @@ def rf_results(model, x_input, y_true, printout=False):
         'prediction': y_pred,
         'pred_prob_class0': prob[:, 0],
         'pred_prob_class1': prob[:, 1],
+        'pred_prob_std_class1': prob_std_class1,
         'prediction_type': pred_type
     }
   
