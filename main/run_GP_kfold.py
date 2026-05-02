@@ -100,6 +100,7 @@ if __name__ =="__main__":
                                 n_iterations=300,
                                 n_samples=256,
                                 compute_uq=False,
+                                random_state=random_state,
                             )
                             with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}.pkl"), 'wb') as f: 
                                 pickle.dump(model,f)

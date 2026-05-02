@@ -209,7 +209,7 @@ def make_torch_tens_float(df=None, nonfeat_cols=None):
     return trainX, trainy, testX, testy
 
 @timing
-def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=256, compute_uq=True, printout=False):
+def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=256, compute_uq=True, printout=False, random_state=42):
     """
     Train a Dirichlet Gaussian Process model and save the training and test performance results.
 
@@ -234,6 +234,9 @@ def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=
         train_preds (dict): Per-sample predictions and probabilities for the training set.
         test_preds (dict): Per-sample predictions and probabilities for the test set.
     """
+
+    torch.manual_seed(random_state)
+    np.random.seed(random_state)
 
     likelihood = DirichletClassificationLikelihood(trainy.long(), learn_additional_noise=True)
     model = DirichletGPModel(trainX, likelihood.transformed_targets, likelihood, num_classes=likelihood.num_classes, kernal=kernal)
