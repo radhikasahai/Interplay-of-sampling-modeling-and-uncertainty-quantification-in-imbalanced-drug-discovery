@@ -85,13 +85,14 @@ class Trainer:
             self.optimizer.step() 
 
 
-    def predict(self, input, n_samples=256): 
+    def predict(self, input, n_samples=256, compute_uq=True): 
         """
         Make predictions using the GP model.
 
         Args:
             input (torch.Tensor): The input data for making predictions.
             n_samples (int): Number of Monte Carlo samples for probability estimation.
+            compute_uq (bool): Whether to run MC sampling for UQ outputs.
         
         Returns:
             observed_pred (gpytorch.distributions.MultivariateNormal): The predicted distribution considering the likelihood.
@@ -110,15 +111,20 @@ class Trainer:
             pred_means = dist.loc          # means of distribution
             observed_pred = self.likelihood(dist)    # likelihood predictions mean and var
             class_pred = dist.loc.max(0)[1]
-            samples = dist.sample(torch.Size((n_samples,))).exp()
-            normalized = samples / samples.sum(-2, keepdim=True)
-            probabilities = normalized.mean(0)
-            prob_stds = normalized.std(0)
+            if compute_uq:
+                samples = dist.sample(torch.Size((n_samples,))).exp()
+                normalized = samples / samples.sum(-2, keepdim=True)
+                probabilities = normalized.mean(0)
+                prob_stds = normalized.std(0)
+            else:
+                mean_probs = observed_pred.mean.clamp_min(1e-12)
+                probabilities = mean_probs / mean_probs.sum(dim=0, keepdim=True)
+                prob_stds = torch.full_like(probabilities, float("nan"))
             
         return observed_pred, pred_means, class_pred, probabilities, prob_stds
     
 
-    def gp_results(self, x_input, y_true, n_samples=256, printout=True): 
+    def gp_results(self, x_input, y_true, n_samples=256, compute_uq=True, printout=True): 
         """
         Calculate evaluation metrics and print results.
 
@@ -126,11 +132,16 @@ class Trainer:
             x_input (torch.Tensor): The input data features.
             y_true (torch.Tensor or numpy.ndarray): The true labels for the input data.
             n_samples (int): Number of Monte Carlo samples for probability estimation.
+            compute_uq (bool): Whether to run MC sampling for UQ outputs.
         
         Returns:
             dict: A dictionary containing evaluation metrics and confusion matrix components.
         """
-        observed_pred, pred_means, class_pred, probabilities, prob_stds = self.predict(x_input, n_samples=n_samples)
+        observed_pred, pred_means, class_pred, probabilities, prob_stds = self.predict(
+            x_input,
+            n_samples=n_samples,
+            compute_uq=compute_uq,
+        )
         y_pred = class_pred.detach().cpu().numpy()
         if isinstance(y_true, torch.Tensor):
             y_true = y_true.detach().cpu().numpy().reshape(-1)
@@ -198,7 +209,7 @@ def make_torch_tens_float(df=None, nonfeat_cols=None):
     return trainX, trainy, testX, testy
 
 @timing
-def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=256):
+def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=256, compute_uq=True):
     """
     Train a Dirichlet Gaussian Process model and save the training and test performance results.
 
@@ -213,6 +224,7 @@ def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=
         kernal (str): The kernel function to use for the Gaussian Process.
         n_iterations (int, optional): The number of training iterations. Default is 300.
         n_samples (int, optional): The number of Monte Carlo samples for prediction. Default is 256.
+        compute_uq (bool, optional): Whether to run MC sampling for UQ outputs. Default is True.
 
     Returns:
         model: fitted DirichletGPModel.
@@ -228,7 +240,17 @@ def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=
     trainer = Trainer(model, likelihood, n_iterations)
     trainer.train(trainX)
   
-    train_metrics, train_preds = trainer.gp_results(trainX, trainy, n_samples=n_samples)
-    test_metrics, test_preds = trainer.gp_results(testX, testy, n_samples=n_samples)
+    train_metrics, train_preds = trainer.gp_results(
+        trainX,
+        trainy,
+        n_samples=n_samples,
+        compute_uq=compute_uq,
+    )
+    test_metrics, test_preds = trainer.gp_results(
+        testX,
+        testy,
+        n_samples=n_samples,
+        compute_uq=compute_uq,
+    )
 
     return model, likelihood, train_metrics, test_metrics, train_preds, test_preds

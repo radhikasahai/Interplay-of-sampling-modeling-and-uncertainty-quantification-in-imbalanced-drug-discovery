@@ -42,7 +42,16 @@ if __name__=='__main__':
                     print(f'{count}. {nek} {feat} {samp} {kernel}')
 
                     trainX, trainy, testX, testy = make_torch_tens_float(df=data_df, nonfeat_cols=id_cols)
-                    model, likelihood, train_metrics, test_metrics, train_preds, test_preds = gp_models(trainX, trainy, testX, testy, kernel, n_iterations=300, n_samples=256)   
+                    model, likelihood, train_metrics, test_metrics, train_preds, test_preds = gp_models(
+                        trainX,
+                        trainy,
+                        testX,
+                        testy,
+                        kernel,
+                        n_iterations=300,
+                        n_samples=256,
+                        compute_uq=True,
+                    )
 
                     with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}.pkl"), 'wb') as f: 
                         pickle.dump(model,f)
