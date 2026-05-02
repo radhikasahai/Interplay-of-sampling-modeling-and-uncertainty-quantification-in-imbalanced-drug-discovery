@@ -1,11 +1,7 @@
-import pandas as pd
 import numpy as np
-from functools import wraps
-from time import time
-from sklearn import metrics
 from sklearn.ensemble import RandomForestClassifier
 from imblearn.ensemble import BalancedRandomForestClassifier
-from model_utils import *
+from model_utils import timing, prediction_type, print_metrics, calculate_binary_classification_metrics
 
 
 def _rf_tree_prob_std(model, x_input, target_class=1):
