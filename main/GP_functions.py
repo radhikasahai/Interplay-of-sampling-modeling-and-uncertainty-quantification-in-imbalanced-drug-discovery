@@ -209,7 +209,7 @@ def make_torch_tens_float(df=None, nonfeat_cols=None):
     return trainX, trainy, testX, testy
 
 @timing
-def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=256, compute_uq=True):
+def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=256, compute_uq=True, printout=False):
     """
     Train a Dirichlet Gaussian Process model and save the training and test performance results.
 
@@ -240,17 +240,7 @@ def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=
     trainer = Trainer(model, likelihood, n_iterations)
     trainer.train(trainX)
   
-    train_metrics, train_preds = trainer.gp_results(
-        trainX,
-        trainy,
-        n_samples=n_samples,
-        compute_uq=compute_uq,
-    )
-    test_metrics, test_preds = trainer.gp_results(
-        testX,
-        testy,
-        n_samples=n_samples,
-        compute_uq=compute_uq,
-    )
+    train_metrics, train_preds = trainer.gp_results(trainX, trainy, n_samples=n_samples, compute_uq=compute_uq, printout=printout)
+    test_metrics, test_preds = trainer.gp_results(testX, testy, n_samples=n_samples, compute_uq=compute_uq, printout=printout)
 
     return model, likelihood, train_metrics, test_metrics, train_preds, test_preds

@@ -70,10 +70,9 @@ def rf_models(model, train_x, train_y, test_x, test_y, printout=False, compute_u
     compute_uq: boolean, whether to compute per-sample tree-dispersion uncertainty
     @returns: model and dictionaries of train and test results 
     """
-    model.fit(train_x,train_y )
-    train_results, train_preds = rf_results(model, train_x, train_y, compute_uq=compute_uq)
-    test_results, test_preds = rf_results(model, test_x, test_y, compute_uq=compute_uq)
-    if printout: 
-        print(f"acc: {train_results['accuracy']:.3f}, precision: {train_results['precision']:.3f}, recall: {train_results['recall']:.3f}, spec: {train_results['specificity']:.3f}")
-        print(f"acc: {test_results['accuracy']:.3f}, precision: {test_results['precision']:.3f}, recall: {test_results['recall']:.3f}, spec: {test_results['specificity']:.3f}")
-    return model, train_results, test_results, train_preds, test_preds
+    model.fit(train_x,train_y)
+
+    train_metrics, train_preds = rf_results(model, train_x, train_y, compute_uq=compute_uq, printout=printout)
+    test_metrics, test_preds = rf_results(model, test_x, test_y, compute_uq=compute_uq, printout=printout)
+    
+    return model, train_metrics, test_metrics, train_preds, test_preds
