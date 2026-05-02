@@ -10,8 +10,7 @@ from gpytorch.likelihoods import DirichletClassificationLikelihood
 from gpytorch.means import ConstantMean
 from gpytorch.kernels import ScaleKernel, RBFKernel, MaternKernel
 
-from model_utils import build_perf_df, calculate_binary_classification_metrics
-
+from model_utils import *
 
 class DirichletGPModel(ExactGP):
     """
@@ -86,18 +85,20 @@ class Trainer:
             self.optimizer.step() 
 
 
-    def predict(self, input): 
+    def predict(self, input, n_samples=256): 
         """
         Make predictions using the GP model.
 
         Args:
             input (torch.Tensor): The input data for making predictions.
+            n_samples (int): Number of Monte Carlo samples for probability estimation.
         
         Returns:
-            dist (gpytorch.distributions.MultivariateNormal): The distribution representing the GP posterior.
             observed_pred (gpytorch.distributions.MultivariateNormal): The predicted distribution considering the likelihood.
             pred_means (torch.Tensor): The means of the predicted distributions.
             class_pred (torch.Tensor): The predicted class labels.
+            probabilities (torch.Tensor): MC-averaged class probabilities, shape [num_classes, n_points].
+            prob_stds (torch.Tensor): Std of MC class probabilities, shape [num_classes, n_points].
         """
         self.model.eval()
         self.likelihood.eval()
@@ -109,53 +110,55 @@ class Trainer:
             pred_means = dist.loc          # means of distribution
             observed_pred = self.likelihood(dist)    # likelihood predictions mean and var
             class_pred = dist.loc.max(0)[1]
+            samples = dist.sample(torch.Size((n_samples,))).exp()
+            normalized = samples / samples.sum(-2, keepdim=True)
+            probabilities = normalized.mean(0)
+            prob_stds = normalized.std(0)
             
-        return dist, observed_pred, pred_means, class_pred
+        return observed_pred, pred_means, class_pred, probabilities, prob_stds
     
 
-    def gp_results(self, x_input, y_true, printout=True): 
+    def gp_results(self, x_input, y_true, n_samples=256, printout=True): 
         """
         Calculate evaluation metrics and print results.
 
         Args:
             x_input (torch.Tensor): The input data features.
             y_true (torch.Tensor or numpy.ndarray): The true labels for the input data.
+            n_samples (int): Number of Monte Carlo samples for probability estimation.
         
         Returns:
             dict: A dictionary containing evaluation metrics and confusion matrix components.
         """
-        _, _, pred_means, class_pred = self.predict(x_input)
+        observed_pred, pred_means, class_pred, probabilities, prob_stds = self.predict(x_input, n_samples=n_samples)
         y_pred = class_pred.detach().cpu().numpy()
         if isinstance(y_true, torch.Tensor):
             y_true = y_true.detach().cpu().numpy().reshape(-1)
-        class1_score = pred_means[1].detach().cpu().numpy()
-        
-        metrics = calculate_binary_classification_metrics(
+        probs_np = to_numpy(probabilities)
+        prob_stds_np = to_numpy(prob_stds)
+        pred_prob_class1 = probs_np[1, :]
+        pred_type = prediction_type(y_true, y_pred)
+
+        metrics_dict = calculate_binary_classification_metrics(
             y_true,
             y_pred,
-            auc_input=class1_score,
+            auc_input=pred_prob_class1,
             include_counts=True,
         )
         
         if printout:
-            spec = metrics['specificity']
-            acc = metrics['accuracy']
-            precision = metrics['precision']
-            recall = metrics['recall']
-            cm = metrics['cm']
-            spec_str = f"{spec:.4f}" if spec is not None else "None"
-            acc_str = f"{acc:.4f}" if acc is not None else "None"
-            precision_str = f"{precision:.4f}" if precision is not None else "None"
-            recall_str = f"{recall:.4f}" if recall is not None else "None"
-            print(
-                f"accuracy: {acc_str}, precision: {precision_str}, recall: {recall_str}, "
-                f"specificity: {spec_str}, cm: {cm}"
-            )
+            print_metrics(metrics_dict)
         
-        results_dict = dict(metrics)
-        results_dict['cm'] = [metrics['cm']]
+        pred_dict = {
+            'true_label': y_true,
+            'prediction': y_pred,
+            'pred_prob_class0': probs_np[0, :],
+            'pred_prob_class1': pred_prob_class1,
+            'pred_prob_std_class1': prob_stds_np[1, :],
+            'prediction_type': pred_type
+        }
         
-        return results_dict
+        return metrics_dict, pred_dict
 
 
 def make_torch_tens_float(df=None, nonfeat_cols=None): 
@@ -194,6 +197,7 @@ def make_torch_tens_float(df=None, nonfeat_cols=None):
     
     return trainX, trainy, testX, testy
 
+@timing
 def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=256):
     """
     Train a Dirichlet Gaussian Process model and save the training and test performance results.
@@ -211,8 +215,12 @@ def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=
         n_samples (int, optional): The number of Monte Carlo samples for prediction. Default is 256.
 
     Returns:
-        train_perf_df (pd.DataFrame): DataFrame containing performance metrics and predictions for the training data.
-        test_perf_df (pd.DataFrame): DataFrame containing performance metrics and predictions for the test data.
+        model: fitted DirichletGPModel.
+        likelihood: fitted DirichletClassificationLikelihood.
+        train_metrics (dict): Scalar performance metrics for the training set.
+        test_metrics (dict): Scalar performance metrics for the test set.
+        train_preds (dict): Per-sample predictions and probabilities for the training set.
+        test_preds (dict): Per-sample predictions and probabilities for the test set.
     """
 
     likelihood = DirichletClassificationLikelihood(trainy.long(), learn_additional_noise=True)
@@ -220,41 +228,7 @@ def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=
     trainer = Trainer(model, likelihood, n_iterations)
     trainer.train(trainX)
   
-    train_dist, train_observed_pred, train_pred_means, _  = trainer.predict(trainX)
-    train_metrics = trainer.gp_results(trainX, trainy)
-    test_dist, test_observed_pred, test_pred_means, _  = trainer.predict(testX)
-    test_metrics = trainer.gp_results(testX, testy)
-    
-    train_pred_samples = train_dist.sample(torch.Size((n_samples,))).exp()
-    train_probabilities = (train_pred_samples / train_pred_samples.sum(-2, keepdim=True)).mean(0)
-    train_prob_stds = (train_pred_samples / train_pred_samples.sum(-2, keepdim=True)).std(0)
+    train_metrics, train_preds = trainer.gp_results(trainX, trainy, n_samples=n_samples)
+    test_metrics, test_preds = trainer.gp_results(testX, testy, n_samples=n_samples)
 
-    test_pred_samples = test_dist.sample(torch.Size((n_samples,))).exp()
-    test_probabilities = (test_pred_samples / test_pred_samples.sum(-2, keepdim=True)).mean(0)
-    test_prob_stds = (test_pred_samples / test_pred_samples.sum(-2, keepdim=True)).std(0)
-
-    train_perf_df = build_perf_df(
-        observed_pred=train_observed_pred,
-        pred_means=train_pred_means,
-        probabilities=train_probabilities,
-        prob_stds=train_prob_stds,
-        true_labels=trainy,
-        metrics=train_metrics,
-        subset='train',
-    )
-
-    test_perf_df = build_perf_df(
-        observed_pred=test_observed_pred,
-        pred_means=test_pred_means,
-        probabilities=test_probabilities,
-        prob_stds=test_prob_stds,
-        true_labels=testy,
-        metrics=test_metrics,
-        subset='test',
-    )
-
-    return train_perf_df, test_perf_df, model, likelihood
-
-           
-                        
-                                          
+    return model, likelihood, train_metrics, test_metrics, train_preds, test_preds
