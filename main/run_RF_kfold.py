@@ -86,7 +86,7 @@ if __name__ =="__main__":
                             root_name = f'{nek}_{feat}_{samp}_{fold}'
     
                             print(f'{count}. {nek} {feat} {samp} {rf_name} {fold} (it: {i})')
-                            rf_model, _, test_results, _, _ = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False) 
+                            rf_model, _, test_results, _, _ = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False, compute_uq=False) 
                             
                             with open(os.path.join(pickled_model_path, f"{root_name}_{rf_name}.pkl"), "wb") as f:
                                 pickle.dump(rf_model, f)

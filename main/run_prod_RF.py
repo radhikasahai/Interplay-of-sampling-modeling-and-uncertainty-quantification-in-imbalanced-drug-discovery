@@ -64,7 +64,7 @@ if __name__ =="__main__":
                     count += 1
                     print(f'{count}. {nek} {feat} {samp} {rf_name}')
 
-                    rf_model, train_results, test_results, train_preds, test_preds = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False)
+                    rf_model, train_results, test_results, train_preds, test_preds = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False, compute_uq=True)
 
                     with open(os.path.join(pickled_model_path, f"{root_name}_{rf_name}.pkl"), "wb") as f:
                         pickle.dump(rf_model, f)

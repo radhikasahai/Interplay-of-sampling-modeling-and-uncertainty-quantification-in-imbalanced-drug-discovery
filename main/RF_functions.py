@@ -25,17 +25,21 @@ def _rf_tree_prob_std(model, x_input, target_class=1):
     return tree_prob_matrix.std(axis=0)
 
 
-def rf_results(model, x_input, y_true, printout=False): 
+def rf_results(model, x_input, y_true, printout=False, compute_uq=True): 
     """Make predictions and get probabilities
     @params
     model: fitted model (fitted to train set)
     x_data, y_true: NumPy arrays containing the data and true labels for either train or test set
     printout: boolean, whether to print performance metrics
+    compute_uq: boolean, whether to compute per-sample tree-dispersion uncertainty
     @returns dictionary of predicted results and performance metrics
     """
     y_pred = model.predict(x_input)
     prob = model.predict_proba(x_input)
-    prob_std_class1 = _rf_tree_prob_std(model, x_input, target_class=1)
+    if compute_uq:
+        prob_std_class1 = _rf_tree_prob_std(model, x_input, target_class=1)
+    else:
+        prob_std_class1 = np.full(prob.shape[0], np.nan, dtype=float)
     pred_type= prediction_type(y_true, y_pred)
 
     metrics_dict = calculate_binary_classification_metrics(
@@ -61,17 +65,18 @@ def rf_results(model, x_input, y_true, printout=False):
     
 
 @timing
-def rf_models(model, train_x, train_y, test_x, test_y, printout=False):
+def rf_models(model, train_x, train_y, test_x, test_y, printout=False, compute_uq=True):
     """Fit a RF model, make predictions, get probabilities
     @params: 
     model: RF model object (not yet fitted)
     x_data,y_data: np arrays
     printout: boolean, whether to print performance metrics
+    compute_uq: boolean, whether to compute per-sample tree-dispersion uncertainty
     @returns: model and dictionaries of train and test results 
     """
     model.fit(train_x,train_y )
-    train_results, train_preds = rf_results(model, train_x,train_y )
-    test_results, test_preds = rf_results(model, test_x, test_y)
+    train_results, train_preds = rf_results(model, train_x, train_y, compute_uq=compute_uq)
+    test_results, test_preds = rf_results(model, test_x, test_y, compute_uq=compute_uq)
     if printout: 
         print(f"acc: {train_results['accuracy']:.3f}, precision: {train_results['precision']:.3f}, recall: {train_results['recall']:.3f}, spec: {train_results['specificity']:.3f}")
         print(f"acc: {test_results['accuracy']:.3f}, precision: {test_results['precision']:.3f}, recall: {test_results['recall']:.3f}, spec: {test_results['specificity']:.3f}")
