@@ -74,13 +74,13 @@ if __name__ =="__main__":
                             root_name = f'{nek}_{feat}_{samp}_{fold}'
                             
                             print(f'{count}. {nek} {feat} {samp} {kernel} {fold} (it: {i})')
-                            _, test_results, model, likelihood= gp_models(trainX, train_y, testX, test_y, kernel, n_iterations=300, n_samples=256)   
+                            model, likelihood, _, test_metrics, _, test_preds = gp_models(trainX, train_y, testX, test_y, kernel, n_iterations=300, n_samples=256)   
                             with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}.pkl"), 'wb') as f: 
                                 pickle.dump(model,f)
                             with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}_likelihood.pkl"), 'wb') as f: 
                                 pickle.dump(likelihood,f)
 
-                            validation_results = test_results.loc[[0]].copy()
+                            validation_results = pd.DataFrame(test_metrics, index=[0])
                             validation_results['NEK'] = nek
                             validation_results['model'] = f'{nek}_{feat}_{samp}_{fold}_{kernel}_it{i}'
                             validation_results['feat_type'] = feat
