@@ -5,8 +5,7 @@
 
 # # Ignore pickled files everywhere except models and results
 *.pkl
-!models/*.pkl
-!results/*.pkl
+models/*.pkl
 
 # # Ignore Python cache
 __pycache__/
