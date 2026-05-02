@@ -11,6 +11,17 @@ from sklearn.metrics import (
 )
 
 
+def timing(f):
+    @wraps(f)
+    def wrap(*args, **kw):
+        ts = time()
+        result = f(*args, **kw)
+        te = time()
+        print('func:%r  took: %2.4f sec' % (f.__name__,  te-ts))
+        return result
+    return wrap
+
+
 def to_numpy(x):
     """Convert tensors/series/arrays to a NumPy array for downstream tabular operations."""
     if hasattr(x, "detach") and hasattr(x, "cpu"):
@@ -55,44 +66,6 @@ def prediction_type(true_labels, y_pred):
     )
 
 
-def build_perf_df(observed_pred, pred_means, probabilities, prob_stds, true_labels, metrics, subset):
-    """Build a per-sample performance DataFrame and append scalar metric columns."""
-    mean_np = to_numpy(observed_pred.mean)
-    var_np = to_numpy(observed_pred.variance)
-    probs_np = to_numpy(probabilities)
-    prob_stds_np = to_numpy(prob_stds)
-    true_np = to_numpy(true_labels).reshape(-1)
-    pred_np = to_numpy(pred_means.max(0)[1])
-
-    perf_df = pd.DataFrame(
-        {
-            "mean_pred_class0": mean_np[0, :],
-            "mean_pred_class1": mean_np[1, :],
-            "true_label": true_np,
-            "prediction": pred_np,
-            "var_pred_class0": var_np[0, :],
-            "var_pred_class1": var_np[1, :],
-            "pred_prob_class0": probs_np[0, :],
-            "pred_prob_class1": probs_np[1, :],
-            "pred_prob_std_class0": prob_stds_np[0, :],
-            "pred_prob_std_class1": prob_stds_np[1, :],
-        }
-    )
-    perf_df = perf_df.assign(subset=subset)
-
-    for key, value in metrics.items():
-        if key == "cm":
-            # Keep full confusion-matrix list in each row cell, not expanded across rows.
-            cm_value = value
-            if isinstance(value, list) and len(value) == 1 and isinstance(value[0], list):
-                cm_value = value[0]
-            perf_df[key] = [cm_value] * len(perf_df)
-        else:
-            perf_df[key] = value
-
-    return perf_df
-
-
 def _safe_metric(metric_fn, *args):
     try:
         return metric_fn(*args)
@@ -121,10 +94,26 @@ def calculate_binary_classification_metrics(y_true, y_pred, auc_input=None, incl
         "ROC_AUC": _safe_metric(roc_auc_score, y_true_np, auc_values),
         "MCC": _safe_metric(matthews_corrcoef, y_true_np, y_pred_np),
         "balanced_accuracy": _safe_metric(balanced_accuracy_score, y_true_np, y_pred_np),
-        "cm": cm_flat,
+        "cm": [cm_flat],
     }
 
     if include_counts:
         metrics.update({"TN": tn, "FN": fn, "FP": fp, "TP": tp})
 
     return metrics
+
+
+def print_metrics(metrics):
+    spec = metrics['specificity']
+    acc = metrics['accuracy']
+    precision = metrics['precision']
+    recall = metrics['recall']
+    cm = metrics['cm'][0]
+    spec_str = f"{spec:.4f}" if spec is not None else "None"
+    acc_str = f"{acc:.4f}" if acc is not None else "None"
+    precision_str = f"{precision:.4f}" if precision is not None else "None"
+    recall_str = f"{recall:.4f}" if recall is not None else "None"
+    print(
+        f"accuracy: {acc_str}, precision: {precision_str}, "
+        f"recall: {recall_str}, specificity: {spec_str}, cm: {cm}"
+    )
