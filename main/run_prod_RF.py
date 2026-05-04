@@ -112,7 +112,7 @@ if __name__ == '__main__':
                     train_results['model_spec'] = rf_name
                     train_results['modeling_type'] = 'RF'
                     train_results['set'] = 'holdout'
-                    all_train_results.append(train_results.loc[[0], final_cols])
+                    all_train_results.append(train_results[final_cols])
 
                     test_results = pd.DataFrame(test_metrics, index=[0])
                     test_results['model'] = f'{root_name}_{rf_name}'
@@ -122,7 +122,7 @@ if __name__ == '__main__':
                     test_results['model_spec'] = rf_name
                     test_results['modeling_type'] = 'RF'
                     test_results['set'] = 'holdout'
-                    all_test_results.append(test_results.loc[[0], final_cols])
+                    all_test_results.append(test_results[final_cols])
 
                     pd.DataFrame(train_preds).to_csv(os.path.join(results_path, f"{root_name}_{rf_name}_holdout_train.csv"),index=False,)
                     pd.DataFrame(test_preds).to_csv(os.path.join(results_path, f"{root_name}_{rf_name}_holdout.csv"),index=False,)

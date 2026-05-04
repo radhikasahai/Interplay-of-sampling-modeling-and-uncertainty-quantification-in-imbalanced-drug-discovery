@@ -94,8 +94,7 @@ if __name__ == '__main__':
                     train_results['model_spec'] = kernel
                     train_results['modeling_type'] = 'GP'
                     train_results['set'] = 'holdout'
-                    train_result_row = train_results.iloc[0][final_cols].to_list()
-                    all_train_results.append(train_result_row)
+                    all_train_results.append(train_results[final_cols])
 
                     test_results = pd.DataFrame(test_metrics, index=[0])
                     test_results['NEK'] = nek
@@ -105,8 +104,7 @@ if __name__ == '__main__':
                     test_results['model_spec'] = kernel
                     test_results['modeling_type'] = 'GP'
                     test_results['set'] = 'holdout'
-                    test_result_row = test_results.iloc[0][final_cols].to_list()
-                    all_test_results.append(test_result_row)
+                    all_test_results.append(test_results[final_cols])
 
                     pd.DataFrame(train_preds).to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_holdout_train.csv"), index=False)
                     pd.DataFrame(test_preds).to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_holdout.csv"), index=False)
