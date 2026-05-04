@@ -1,27 +1,51 @@
-from create_datasets import *
-from GP_functions import *
+from GP_functions import make_torch_tens_float, gp_models
+from pathlib import Path
+import argparse
+import os
 import pickle
 import pandas as pd
+from time import time
 
-if __name__=='__main__': 
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--test", action="store_true")
+    args = parser.parse_args()
+
+    start_time = time()
     repo_root = Path(__file__).resolve().parents[1]
     datasets_root = repo_root / "datasets"
-    id_cols = ['NEK','compound_id','base_rdkit_smiles','subset','active']
-    neks = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 'NEK5_binding','NEK9_binding','NEK9_inhibition']
-    feats = ['MOE','MFP']
-    samps = ['Orig','UNDER', 'SMOTE']
-    kernel_type = ['RBF','matern' ]
-    random_state= 42
-    final_cols=['NEK','model','strategy','feat_type','model_spec', 'cm','recall', 'specificity','1-specificity', 'accuracy', 'precision', 
-                    'f1', 'ROC_AUC', 'MCC', 'balanced_accuracy','modeling_type', 'set']
 
-    # pickled_model_path = str(repo_root / "models/")
-    pickled_model_path = str(repo_root / "models_akp/") # for testing
+    id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'subset', 'active']
+    final_cols = [
+        'NEK', 'model', 'strategy', 'feat_type', 'model_spec', 'cm', 'recall',
+        '1-specificity', 'specificity', 'accuracy', 'precision', 'f1',
+        'ROC_AUC', 'MCC', 'balanced_accuracy', 'modeling_type', 'set'
+    ]
+
+    random_state = 42
+
+    if args.test:
+        pickled_model_path = str(repo_root / "models_test")
+        results_path = str(repo_root / "results_test")
+        neks = ['NEK2_binding']
+        feats = ['MFP']
+        samps = ['Orig']
+        kernel_type = ['RBF']
+    else:
+        pickled_model_path = str(repo_root / "models")
+        results_path = str(repo_root / "results")
+        neks = [
+            'NEK2_binding', 'NEK2_inhibition', 'NEK3_binding',
+            'NEK5_binding', 'NEK9_binding', 'NEK9_inhibition'
+        ]
+        feats = ['MOE', 'MFP']
+        samps = ['Orig', 'UNDER', 'SMOTE']
+        kernel_type = ['RBF', 'matern']
+
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)
 
-    # results_path = str(repo_root / "results/")
-    results_path = str(repo_root / "results_akp/") # for testing
     if not os.path.exists(results_path):
         os.makedirs(results_path)
 
@@ -33,12 +57,14 @@ if __name__=='__main__':
         for feat in feats:
             for samp in samps:
                 for kernel in kernel_type:
-                    root_name = f'{nek}_{feat}_{samp}'
-                    samp_dir = 'ORIG' if samp == 'Orig' else samp
-                    data_path = datasets_root / samp_dir / f"{root_name}.csv"
-                    data_df = pd.read_csv(data_path)
-
                     count += 1
+                    root_name = f'{nek}_{feat}_{samp}'
+
+                    samp_dir = 'ORIG' if samp == 'Orig' else samp
+                    data_path = os.path.join(datasets_root, samp_dir, f"{root_name}.csv")
+                    data_df = pd.read_csv(data_path)
+                    print(data_df['subset'].value_counts())
+
                     print(f'{count}. {nek} {feat} {samp} {kernel}')
 
                     trainX, trainy, testX, testy = make_torch_tens_float(df=data_df, nonfeat_cols=id_cols)
@@ -85,7 +111,11 @@ if __name__=='__main__':
                     pd.DataFrame(train_preds).to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_holdout_train.csv"), index=False)
                     pd.DataFrame(test_preds).to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_holdout.csv"), index=False)
 
-    all_test_results = pd.DataFrame(all_test_results, columns=final_cols)
-    all_train_results = pd.DataFrame(all_train_results, columns=final_cols)
-    all_test_results.to_csv(os.path.join(results_path, "all_GP_prod_holdout_results.csv"), index=False)   
+    all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
+    all_train_results = pd.concat(all_train_results, ignore_index=True).reindex(columns=final_cols)
+    all_test_results.to_csv(os.path.join(results_path, "all_GP_prod_holdout_results.csv"), index=False)
     all_train_results.to_csv(os.path.join(results_path, "all_GP_prod_train_results.csv"), index=False)
+
+    end_time = time()
+    elapsed_time = end_time - start_time
+    print(f"Total execution time: {elapsed_time:.2f} seconds")
