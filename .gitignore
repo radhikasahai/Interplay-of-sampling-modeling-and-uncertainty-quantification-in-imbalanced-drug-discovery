@@ -1,11 +1,11 @@
 # # Ignore generated CSVs everywhere except original input data and results
 *.csv
 !datasets/0_original_data/*.csv
-!results/*.csv
+!paper_results/*.csv
 
 # # Ignore pickled files everywhere except models and results
 *.pkl
-models/*.pkl
+!paper_models/*.pkl
 
 # # Ignore Python cache
 __pycache__/
