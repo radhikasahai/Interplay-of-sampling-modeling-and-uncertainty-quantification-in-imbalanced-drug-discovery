@@ -71,12 +71,12 @@ class Trainer:
     def train(self, train_x): 
         self.model.train()
         self.likelihood.train()
-        for i in range(self.n_iterations): 
+        for i in range(self.n_iterations+1): 
             self.optimizer.zero_grad()
             output = self.model(train_x)
             loss = -self.loss_fn(output, self.likelihood.transformed_targets).sum()
             loss.backward()
-            if (i%10==0): 
+            if (i%100==0): 
                 print('Iter %d/%d - Loss: %.3f   lengthscale: %.3f   noise: %.3f' % (
                     i + 1, self.n_iterations, loss.item(),
                     self.model.covar_module.base_kernel.lengthscale.mean().item(),
