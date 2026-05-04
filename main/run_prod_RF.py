@@ -84,7 +84,6 @@ if __name__ == '__main__':
                 samp_dir = 'ORIG' if samp == 'Orig' else samp
                 data_path = datasets_root / samp_dir / f"{root_name}.csv"
                 data_df = pd.read_csv(data_path)
-                print(data_df['subset'].value_counts())
 
                 if samp == 'Orig':
                     rf_type_dict = rf_type_dict_orig
@@ -97,7 +96,9 @@ if __name__ == '__main__':
 
                 for rf_name, rf_model in rf_type_dict.items():
                     count += 1
+                    
                     print(f'{count}. {nek} {feat} {samp} {rf_name}')
+                    print(data_df['subset'].value_counts())
 
                     rf_model, train_metrics, test_metrics, train_preds, test_preds = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False, compute_uq=True)
 

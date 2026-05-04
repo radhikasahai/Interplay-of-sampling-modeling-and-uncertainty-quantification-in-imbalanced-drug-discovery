@@ -97,7 +97,6 @@ if __name__ =="__main__":
                         else:
                             raise ValueError(f"Unsupported sampling strategy: {samp}")
                          
-                        print(sampled_df['subset'].value_counts())
                         trainX, train_y, testX, test_y=get_arrays(df=sampled_df,nonfeat_cols=id_cols)
                         
                         for rf_name, rf_model in rf_type_dict.items(): 
@@ -105,6 +104,8 @@ if __name__ =="__main__":
                             root_name = f'{nek}_{feat}_{samp}_{fold}'
     
                             print(f'{count}. {nek} {feat} {samp} {rf_name} {fold} (it: {i})')
+                            print(sampled_df['subset'].value_counts())
+
                             rf_model, _, test_results, _, _ = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False, compute_uq=False) 
                             
                             with open(os.path.join(pickled_model_path, f"{root_name}_{rf_name}.pkl"), "wb") as f:

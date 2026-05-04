@@ -83,7 +83,6 @@ if __name__ =="__main__":
                         else:
                             raise ValueError(f"Unsupported sampling strategy: {samp}")
                         
-                        print(sampled_df['subset'].value_counts())    
                         trainX, train_y, testX, test_y = make_torch_tens_float(df = sampled_df, nonfeat_cols = id_cols)
                         
                         for kernel in kernel_type: 
@@ -91,6 +90,8 @@ if __name__ =="__main__":
                             root_name = f'{nek}_{feat}_{samp}_{fold}'
                             
                             print(f'{count}. {nek} {feat} {samp} {kernel} {fold} (it: {i})')
+                            print(sampled_df['subset'].value_counts())    
+
                             model, likelihood, _, test_metrics, _, test_preds = gp_models(
                                 trainX,
                                 train_y,

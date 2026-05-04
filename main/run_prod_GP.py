@@ -63,9 +63,9 @@ if __name__ == '__main__':
                     samp_dir = 'ORIG' if samp == 'Orig' else samp
                     data_path = os.path.join(datasets_root, samp_dir, f"{root_name}.csv")
                     data_df = pd.read_csv(data_path)
-                    print(data_df['subset'].value_counts())
 
                     print(f'{count}. {nek} {feat} {samp} {kernel}')
+                    print(data_df['subset'].value_counts())
 
                     trainX, trainy, testX, testy = make_torch_tens_float(df=data_df, nonfeat_cols=id_cols)
                     model, likelihood, train_metrics, test_metrics, train_preds, test_preds = gp_models(
