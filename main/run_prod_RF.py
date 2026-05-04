@@ -124,8 +124,8 @@ if __name__ == '__main__':
                     test_results['set'] = 'holdout'
                     all_test_results.append(test_results[final_cols])
 
-                    pd.DataFrame(train_preds).to_csv(os.path.join(results_path, f"{root_name}_{rf_name}_holdout_train.csv"),index=False,)
-                    pd.DataFrame(test_preds).to_csv(os.path.join(results_path, f"{root_name}_{rf_name}_holdout.csv"),index=False,)
+                    pd.DataFrame(train_preds).to_csv(os.path.join(results_path, f"{root_name}_{rf_name}_prod_train_preds.csv"),index=False,)
+                    pd.DataFrame(test_preds).to_csv(os.path.join(results_path, f"{root_name}_{rf_name}_prod_holdout_preds.csv"),index=False,)
 
     all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
     all_train_results = pd.concat(all_train_results, ignore_index=True).reindex(columns=final_cols)
