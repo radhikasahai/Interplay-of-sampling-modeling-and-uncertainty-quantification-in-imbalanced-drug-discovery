@@ -59,7 +59,7 @@ if __name__ == '__main__':
             sampling_strategy='all',
             random_state=random_state,
         ),
-        'Bstrp_Under_RF__BalWeight': BalancedRandomForestClassifier(
+        'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier(
             bootstrap=False,
             replacement=True,
             class_weight='balanced',
