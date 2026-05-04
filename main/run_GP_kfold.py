@@ -120,6 +120,15 @@ if __name__ =="__main__":
                             # Keep first result row as a one-row DataFrame for clean concat later.
                             all_validation_results.append(validation_results[final_cols])
 
+                            if count > 0 and count%100==0:
+                                print(f"Completed {count} models. Saving intermediate results...")
+                                intermediate_results = pd.concat(all_validation_results, ignore_index=True)
+                                current_intermediate_file = os.path.join(results_path, f"intermediate_GP_kfold_val_results_{count}.csv")
+                                for existing_file in Path(results_path).glob("intermediate_GP_kfold_val_results_*.csv"):
+                                    if str(existing_file) != current_intermediate_file:
+                                        existing_file.unlink()
+                                intermediate_results.to_csv(current_intermediate_file, index=False)
+
     all_validation_results = pd.concat(all_validation_results, ignore_index=True)
     all_validation_results = all_validation_results.reindex(columns=final_cols)
     all_validation_results.to_csv(os.path.join(results_path, "all_GP_kfold_val_results.csv"), index=False)                 
