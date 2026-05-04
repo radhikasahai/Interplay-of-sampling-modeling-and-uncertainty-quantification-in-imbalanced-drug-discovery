@@ -6,16 +6,17 @@ from model_utils import timing, prediction_type, print_metrics, calculate_binary
 
 def _rf_tree_prob_std(model, x_input, target_class=1):
     """Estimate per-sample RF uncertainty as std of tree-level class probabilities."""
+    x_values = x_input.to_numpy() if hasattr(x_input, "to_numpy") else x_input
     tree_probs = []
     for estimator in model.estimators_:
-        est_prob = estimator.predict_proba(x_input)
+        est_prob = estimator.predict_proba(x_values)
         est_classes = estimator.classes_
         if target_class in est_classes:
             class_idx = int(np.where(est_classes == target_class)[0][0])
             tree_probs.append(est_prob[:, class_idx])
         else:
             # If a bootstrap sample had no positives, treat class-1 prob as 0 for that tree.
-            tree_probs.append(np.zeros(x_input.shape[0], dtype=float))
+            tree_probs.append(np.zeros(x_values.shape[0], dtype=float))
 
     tree_prob_matrix = np.vstack(tree_probs)
     return tree_prob_matrix.std(axis=0)
