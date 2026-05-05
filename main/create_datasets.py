@@ -370,12 +370,12 @@ if __name__ =="__main__":
     # consolidate scaled datasets into one folder "ORIG" to go along with SMOTE and UNDER
     for nek in neks:
         mfp_src = os.path.join(scaled_path, f"{nek}_MFP_unscaled.csv")
-        mfp_dst = os.path.join(orig_path, f"{nek}_MFP_Orig.csv")
+        mfp_dst = os.path.join(orig_path, f"{nek}_MFP_ORIG.csv")
         if os.path.exists(mfp_src):
             shutil.copy2(mfp_src, mfp_dst)
 
         moe_src = os.path.join(scaled_path, f"{nek}_MOE_scaled.csv")
-        moe_dst = os.path.join(orig_path, f"{nek}_MOE_Orig.csv")
+        moe_dst = os.path.join(orig_path, f"{nek}_MOE_ORIG.csv")
         if os.path.exists(moe_src):
             shutil.copy2(moe_src, moe_dst)
     
@@ -392,5 +392,4 @@ if __name__ =="__main__":
 # 4. then sample: take 80:20 split and oversample with SMOTE and save df to csv, repeat for UNDER
 # 5. save all intermediate csvs or just main ones (save all trainX, trainy, testX, testy)
 # 4. then take 80% train data and split for kfold create_kfolds (diff function or after?)
-
 

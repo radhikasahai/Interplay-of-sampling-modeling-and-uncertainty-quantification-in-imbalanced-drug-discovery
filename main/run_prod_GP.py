@@ -9,7 +9,7 @@ if __name__=='__main__':
     id_cols = ['NEK','compound_id','base_rdkit_smiles','subset','active']
     neks = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 'NEK5_binding','NEK9_binding','NEK9_inhibition']
     feats = ['MOE','MFP']
-    samps = ['Orig','UNDER', 'SMOTE']
+    samps = ['ORIG','UNDER', 'SMOTE']
     kernel_type = ['RBF','matern' ]
     random_state= 42
     final_cols=['NEK','model','strategy','feat_type','model_spec', 'cm','recall', 'specificity','1-specificity', 'accuracy', 'precision', 
