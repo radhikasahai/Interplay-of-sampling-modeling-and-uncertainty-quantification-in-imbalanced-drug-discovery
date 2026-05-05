@@ -1,163 +1,78 @@
-import pandas as pd
 import numpy as np
-
-import sys
-from functools import wraps
-from time import time
-from imblearn.over_sampling import SMOTEN, ADASYN, SMOTE
-from sklearn.metrics import accuracy_score, balanced_accuracy_score,precision_score, f1_score, roc_auc_score, roc_curve, precision_recall_curve, auc, recall_score, confusion_matrix,matthews_corrcoef
-
-import imblearn as imb
-
-from sklearn.metrics import confusion_matrix
-import itertools
-from sklearn.metrics import accuracy_score, precision_score, f1_score, roc_auc_score, roc_curve, precision_recall_curve, auc, recall_score, confusion_matrix
-
 from sklearn.ensemble import RandomForestClassifier
 from imblearn.ensemble import BalancedRandomForestClassifier
-
-def timing(f):
-    @wraps(f)
-    def wrap(*args, **kw):
-        ts = time()
-        result = f(*args, **kw)
-        te = time()
-        print('func:%r  took: %2.4f sec' % (f.__name__,  te-ts))
-        return result
-    return wrap
-def calculate_metrics(y_true, y_pred): 
-    y_true = pd.Series(y_true) if not isinstance(y_true, pd.Series) else y_true
-    y_pred = pd.Series(y_pred) if not isinstance(y_pred, pd.Series) else y_pred
-    
-    tp = np.sum((y_true == 1) & (y_pred == 1))
-    tn = np.sum((y_true == 0) & (y_pred == 0))
-    fp = np.sum((y_true == 0) & (y_pred == 1))
-    fn = np.sum((y_true == 1) & (y_pred == 0))
-    
-    return tp, tn, fp, fn   
-
-def specificity_score(tn, fp):
-    val = (tn/(tn+fp))
-    return val
-def add_cm(df): 
-    true_labels = df['true_label'] 
-    predictions = df['prediction']
-    cm = confusion_matrix(true_labels, predictions )
-    cm_flattened = cm.flatten().tolist()
-    df['cm'] = [cm_flattened]* len(df)
-    return df
+from model_utils import timing, prediction_type, print_metrics, calculate_binary_classification_metrics
 
 
-def prediction_type(true_labels, y_pred): 
-    if (true_labels == 0 and y_pred == 0): 
-        return 'TN'
-    elif (true_labels == 0 and y_pred == 1): 
-        return 'FP'
-    elif (true_labels == 1 and y_pred ==0): 
-        return 'FN'
-    elif (true_labels == 1 and y_pred ==1): 
-        return 'TP'
-    else: 
-        return 'error'     
+def _rf_tree_prob_std(model, x_input, target_class=1):
+    """Estimate per-sample RF uncertainty as std of tree-level class probabilities."""
+    tree_probs = []
+    for estimator in model.estimators_:
+        est_prob = estimator.predict_proba(x_input)
+        est_classes = estimator.classes_
+        if target_class in est_classes:
+            class_idx = int(np.where(est_classes == target_class)[0][0])
+            tree_probs.append(est_prob[:, class_idx])
+        else:
+            # If a bootstrap sample had no positives, treat class-1 prob as 0 for that tree.
+            tree_probs.append(np.zeros(x_input.shape[0], dtype=float))
 
-def rf_results(model, x_input, true_labels, printout=False): 
-    """Make predictions adn get probabilities
+    tree_prob_matrix = np.vstack(tree_probs)
+    return tree_prob_matrix.std(axis=0)
+
+
+def rf_results(model, x_input, y_true, printout=False, compute_uq=True): 
+    """Make predictions and get probabilities
     @params
     model: fitted model (fitted to train set)
-    x_data, y_data: np arrays
+    x_data, y_true: NumPy arrays containing the data and true labels for either train or test set
+    printout: boolean, whether to print performance metrics
+    compute_uq: boolean, whether to compute per-sample tree-dispersion uncertainty
     @returns dictionary of predicted results and performance metrics
     """
-    pred = model.predict(x_input)
-    tp, tn, fp, fn = calculate_metrics(true_labels, pred)
-    acc = accuracy_score(true_labels, pred)
-    precision = precision_score(true_labels, pred)
-    recall = recall_score(true_labels, pred)
-    f1 = f1_score(true_labels, pred)
-    roc_auc = roc_auc_score(true_labels, pred)
-    specificity = specificity_score(tn, fp)
-    prob = model.predict_proba(x_input) 
-    mcc = matthews_corrcoef(true_labels, pred) 
-    bal_acc = balanced_accuracy_score(true_labels, pred)
-    spec_minus_1 = 1-specificity
+    y_pred = model.predict(x_input)
+    prob = model.predict_proba(x_input)
+    if compute_uq:
+        prob_std_class1 = _rf_tree_prob_std(model, x_input, target_class=1)
+    else:
+        prob_std_class1 = np.full(prob.shape[0], np.nan, dtype=float)
+    pred_type= prediction_type(y_true, y_pred)
 
-    try:
-        precision = precision_score(true_labels, pred)
-    except ValueError:
-        precision = None
+    metrics_dict = calculate_binary_classification_metrics(
+        y_true, 
+        y_pred, 
+        auc_input=prob[:, 1],
+        include_counts=True,
+        )
 
-    try:
-        recall = recall_score(true_labels, pred)
-    except ValueError:
-        recall = None
-
-    try:
-        f1 = f1_score(true_labels, pred)
-    except ValueError:
-        f1 = None
-
-    try:
-        roc_auc = roc_auc_score(true_labels, pred)
-    except ValueError:
-        roc_auc = None
-
-    try:
-        mcc = matthews_corrcoef(true_labels, pred)
-    except ValueError:
-        mcc = None
-
-    try:
-        bal_acc = balanced_accuracy_score(true_labels, pred)
-    except ValueError:
-        bal_acc = None
-    try: 
-        specificity = tn / (tn + fp)
-    except ValueError:
-        specificity = None
-            
     if printout: 
-        print(f'accuracy: {acc:.3f}, precision: {precision:.3f}, recall: {recall:.3f}, specificity: {specificity:.3f}')
+        print_metrics(metrics_dict)
 
-    results_dict = {
-        'prediction': pred,
-        'accuracy': acc,
-        'precision': precision,
-        'recall': recall,
-        'specificity':specificity,
-        '1-specificity':spec_minus_1,
-        'f1': f1, 'ROC_AUC': roc_auc,
-        'MCC': mcc,'balanced_accuracy': bal_acc,
-        'prob_class0': prob[:, 0],
-        'prob_class1': prob[:, 1], 
-        'true_label':true_labels
-
+    pred_dict = {
+        'true_label': y_true,
+        'prediction': y_pred,
+        'pred_prob_class0': prob[:, 0],
+        'pred_prob_class1': prob[:, 1],
+        'pred_prob_std_class1': prob_std_class1,
+        'prediction_type': pred_type
     }
-    results_df = pd.DataFrame(results_dict)
-    results_df = add_cm(results_df)
-    tp, tn, fp, fn = calculate_metrics(true_labels, results_df['prediction'])
-    results_df['TN'] = tn  
-    results_df['FN'] = fn
-    results_df['FP'] = fp 
-    results_df['TP'] = tp   
-    results_df['prediction_type'] = results_df.apply(lambda x: prediction_type(x['true_label'], x['prediction']), axis=1)  
-    return results_df 
-    # return {'prediction': pred,'accuracy' : acc, 'precision' :precision, 'recall' :recall, 
-    #         'specificity': specificity,'f1':f1,'ROC_AUC': roc_auc,
-    #         'MCC': mcc,'balanced_accuracy': bal_acc,'probability' :prob, '1-specificity':spec_minus_1 }
+  
+    return metrics_dict, pred_dict
+    
 
 @timing
-def rf_models(model, train_x,train_y , test_x, test_y,printout=False):
+def rf_models(model, train_x, train_y, test_x, test_y, printout=False, compute_uq=True):
     """Fit a RF model, make predictions, get probabilities
     @params: 
+    model: RF model object (not yet fitted)
     x_data,y_data: np arrays
+    printout: boolean, whether to print performance metrics
+    compute_uq: boolean, whether to compute per-sample tree-dispersion uncertainty
     @returns: model and dictionaries of train and test results 
     """
-    model.fit(train_x,train_y )
-    train_results = rf_results(model, train_x,train_y )
-    test_results = rf_results(model, test_x, test_y)
-    if printout: 
-        print(f"acc: {train_results['accuracy']:.3f}, precision: {train_results['precision']:.3f}, recall: {train_results['recall']:.3f}, spec: {train_results['specificity']:.3f}")
-        print(f"acc: {test_results['accuracy']:.3f}, precision: {test_results['precision']:.3f}, recall: {test_results['recall']:.3f}, spec: {test_results['specificity']:.3f}")
-    return model, train_results, test_results
+    model.fit(train_x,train_y)
 
-
-
+    train_metrics, train_preds = rf_results(model, train_x, train_y, compute_uq=compute_uq, printout=printout)
+    test_metrics, test_preds = rf_results(model, test_x, test_y, compute_uq=compute_uq, printout=printout)
+    
+    return model, train_metrics, test_metrics, train_preds, test_preds
