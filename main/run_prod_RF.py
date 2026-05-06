@@ -84,6 +84,8 @@ if __name__ == '__main__':
                 samp_dir = 'ORIG' if samp == 'Orig' else samp
                 data_path = datasets_root / samp_dir / f"{root_name}.csv"
                 data_df = pd.read_csv(data_path)
+                cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in data_df.columns]
+                data_df = data_df.drop(columns=cols_to_drop)
 
                 if samp == 'Orig':
                     rf_type_dict = rf_type_dict_orig
