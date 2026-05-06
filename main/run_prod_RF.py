@@ -42,7 +42,7 @@ if __name__ == '__main__':
             'NEK5_binding', 'NEK9_binding', 'NEK9_inhibition'
         ]
         feats = ['MOE', 'MFP']
-        samps = ['Orig', 'UNDER', 'SMOTE']
+        samps = ['ORIG', 'UNDER', 'SMOTE']
 
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)
@@ -87,7 +87,7 @@ if __name__ == '__main__':
                 cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in data_df.columns]
                 data_df = data_df.drop(columns=cols_to_drop)
 
-                if samp == 'Orig':
+                if samp == 'ORIG':
                     rf_type_dict = rf_type_dict_orig
                 elif samp in {'UNDER', 'SMOTE'}:
                     rf_type_dict = rf_type_dict_smote_under
