@@ -46,7 +46,7 @@ if __name__ =="__main__":
                 'NEK5_binding','NEK9_binding','NEK9_inhibition']
         feats = ['MOE','MFP']
         folds= [1,2,3,4,5]
-        samps = ['Orig', 'UNDER', 'SMOTE']
+        samps = ['ORIG', 'UNDER', 'SMOTE']
 
     rng = np.random.default_rng(seed=42) # Create a Generator object with a seed 
     numbers = rng.integers(low=0, high=1_000_000, size=size)  # Generate random numbers
@@ -77,6 +77,8 @@ if __name__ =="__main__":
         for nek in neks: 
             for feat in feats: 
                 split_df = pd.read_csv(os.path.join(orig_datapath, f"{nek}_{feat}_ORIG.csv"))
+                cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in split_df.columns]
+                split_df = split_df.drop(columns=cols_to_drop)
                 train = split_df.loc[split_df['subset'] == 'train'].copy()  # take only the training data (80%)
                 folded_train_df = create_kfolds(train.copy(), num_splits=5, random_state=random_state) # 5 fold split
                 
@@ -91,13 +93,12 @@ if __name__ =="__main__":
                             sampled_df=over_sampling(df=fold_df, random_state=random_state) 
                         elif samp == 'UNDER': 
                             sampled_df = under_sampling(df=fold_df,random_state=random_state)  
-                        elif samp == 'Orig': 
+                        elif samp == 'ORIG': 
                             rf_type_dict = rf_type_dict_orig
                             sampled_df = fold_df
                         else:
                             raise ValueError(f"Unsupported sampling strategy: {samp}")
                          
-                        print(sampled_df['subset'].value_counts())
                         trainX, train_y, testX, test_y=get_arrays(df=sampled_df,nonfeat_cols=id_cols)
                         
                         for rf_name, rf_model in rf_type_dict.items(): 
@@ -105,6 +106,8 @@ if __name__ =="__main__":
                             root_name = f'{nek}_{feat}_{samp}_{fold}'
     
                             print(f'{count}. {nek} {feat} {samp} {rf_name} {fold} (it: {i})')
+                            print(sampled_df['subset'].value_counts())
+
                             rf_model, _, test_results, _, _ = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False, compute_uq=False) 
                             
                             with open(os.path.join(pickled_model_path, f"{root_name}_{rf_name}.pkl"), "wb") as f:

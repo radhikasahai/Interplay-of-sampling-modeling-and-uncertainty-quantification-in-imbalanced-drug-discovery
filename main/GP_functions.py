@@ -1,10 +1,10 @@
 import warnings
 import torch
-import pandas as pd
 import os
 
 import gpytorch
 from gpytorch.utils.warnings import GPInputWarning
+from linear_operator.utils.warnings import NumericalWarning
 from gpytorch.models import ExactGP
 from gpytorch.likelihoods import DirichletClassificationLikelihood
 from gpytorch.means import ConstantMean
@@ -64,6 +64,7 @@ class Trainer:
         self.likelihood = likelihood 
         smoke_test = ('CI' in os.environ)
         self.n_iterations = 2 if smoke_test else iterations
+        self.cholesky_jitter = 1e-5
         self.optimizer = torch.optim.Adam(model.parameters(), lr=0.1)
         self.loss_fn = gpytorch.mlls.ExactMarginalLogLikelihood(self.likelihood, self.model)
         
@@ -73,8 +74,9 @@ class Trainer:
         self.likelihood.train()
         for i in range(self.n_iterations+1): 
             self.optimizer.zero_grad()
-            output = self.model(train_x)
-            loss = -self.loss_fn(output, self.likelihood.transformed_targets).sum()
+            with gpytorch.settings.cholesky_jitter(self.cholesky_jitter):
+                output = self.model(train_x)
+                loss = -self.loss_fn(output, self.likelihood.transformed_targets).sum()
             loss.backward()
             if (i%100==0): 
                 print('Iter %d/%d - Loss: %.3f   lengthscale: %.3f   noise: %.3f' % (
@@ -104,11 +106,11 @@ class Trainer:
         self.model.eval()
         self.likelihood.eval()
 
-        with gpytorch.settings.fast_pred_var(), torch.no_grad(), warnings.catch_warnings():
+        with gpytorch.settings.fast_pred_var(), gpytorch.settings.cholesky_jitter(self.cholesky_jitter), torch.no_grad(), warnings.catch_warnings():
             # In this workflow we intentionally score the training inputs after fitting.
             warnings.simplefilter("ignore", GPInputWarning)
+            warnings.simplefilter("ignore", NumericalWarning)
             dist = self.model(input)     # output distribution
-            pred_means = dist.loc          # means of distribution
             observed_pred = self.likelihood(dist)    # likelihood predictions mean and var
             class_pred = dist.loc.max(0)[1]
             if compute_uq:
@@ -121,7 +123,7 @@ class Trainer:
                 probabilities = mean_probs / mean_probs.sum(dim=0, keepdim=True)
                 prob_stds = torch.full_like(probabilities, float("nan"))
             
-        return observed_pred, pred_means, class_pred, probabilities, prob_stds
+        return class_pred, probabilities, prob_stds
     
 
     def gp_results(self, x_input, y_true, n_samples=256, compute_uq=True, printout=True): 
@@ -137,7 +139,7 @@ class Trainer:
         Returns:
             dict: A dictionary containing evaluation metrics and confusion matrix components.
         """
-        observed_pred, pred_means, class_pred, probabilities, prob_stds = self.predict(
+        class_pred, probabilities, prob_stds = self.predict(
             x_input,
             n_samples=n_samples,
             compute_uq=compute_uq,

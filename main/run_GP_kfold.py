@@ -34,11 +34,11 @@ if __name__ =="__main__":
         size=1
         pickled_model_path = str(repo_root / "models_test/")
         results_path = str(repo_root / "results_test/")
-        neks= ['NEK2_binding','NEK2_inhibition']
-        feats = ['MFP','MOE']
-        folds= [1,3]
-        samps = ['Orig','SMOTE','UNDER']
-        kernel_type = ['RBF']
+        neks= ['NEK2_binding', 'NEK2_inhibition']
+        feats = ['MFP']
+        folds= [1]
+        samps = ['ORIG', 'SMOTE']
+        kernel_type = ['matern']
     else:
         size=10
         pickled_model_path = str(repo_root / "models/")
@@ -47,7 +47,7 @@ if __name__ =="__main__":
                 'NEK5_binding','NEK9_binding','NEK9_inhibition']
         feats = ['MOE','MFP']
         folds= [1,2,3,4,5]
-        samps = ['Orig', 'UNDER', 'SMOTE']
+        samps = ['ORIG', 'UNDER', 'SMOTE']
         kernel_type = ['RBF','matern' ]
 
     rng = np.random.default_rng(seed=42) # Create a Generator object with a seed 
@@ -65,7 +65,9 @@ if __name__ =="__main__":
     for i, num in enumerate(list(numbers)):
         for nek in neks: 
             for feat in feats: 
-                split_df = pd.read_csv(os.path.join(orig_datapath, f"{nek}_{feat}_Orig.csv"))
+                split_df = pd.read_csv(os.path.join(orig_datapath, f"{nek}_{feat}_ORIG.csv"))
+                cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in split_df.columns]
+                split_df = split_df.drop(columns=cols_to_drop)
                 train = split_df.loc[split_df['subset'] == 'train'].copy()  # take only the training data (80%)
                 folded_train_df = create_kfolds(train.copy(), num_splits=5, random_state=random_state) # 5 fold split
                 
@@ -78,12 +80,11 @@ if __name__ =="__main__":
                             sampled_df=over_sampling(df=fold_df, random_state=random_state) 
                         elif samp == 'UNDER': 
                             sampled_df = under_sampling(df=fold_df,random_state=random_state)  
-                        elif samp == 'Orig': 
+                        elif samp == 'ORIG': 
                             sampled_df =fold_df
                         else:
                             raise ValueError(f"Unsupported sampling strategy: {samp}")
                         
-                        print(sampled_df['subset'].value_counts())    
                         trainX, train_y, testX, test_y = make_torch_tens_float(df = sampled_df, nonfeat_cols = id_cols)
                         
                         for kernel in kernel_type: 
@@ -91,6 +92,8 @@ if __name__ =="__main__":
                             root_name = f'{nek}_{feat}_{samp}_{fold}'
                             
                             print(f'{count}. {nek} {feat} {samp} {kernel} {fold} (it: {i})')
+                            print(sampled_df['subset'].value_counts())    
+
                             model, likelihood, _, test_metrics, _, test_preds = gp_models(
                                 trainX,
                                 train_y,
