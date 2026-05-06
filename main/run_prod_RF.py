@@ -15,8 +15,36 @@ if __name__ =="__main__":
     final_cols=['NEK','model','strategy','feat_type','model_spec', 'cm','recall', 'specificity', '1-specificity', 'accuracy', 'precision', 
                 'f1', 'ROC_AUC', 'MCC', 'balanced_accuracy','modeling_type', 'set']
 
+<<<<<<< Updated upstream
     # pickled_model_path = str(repo_root / "models/")
     pickled_model_path = str(repo_root / "models_akp/") # for testing
+=======
+    id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'subset', 'active']
+    final_cols = [
+        'NEK', 'model', 'strategy', 'feat_type', 'model_spec', 'cm', 'recall',
+        '1-specificity', 'specificity', 'accuracy', 'precision', 'f1',
+        'ROC_AUC', 'MCC', 'balanced_accuracy', 'modeling_type', 'set'
+    ]
+
+    random_state = 42
+
+    if args.test:
+        pickled_model_path = str(repo_root / "models_test")
+        results_path = str(repo_root / "results_test")
+        neks = ['NEK2_binding','NEK2_inhibition']
+        feats = ['MFP']
+        samps = ['SMOTE', 'ORIG','UNDER']
+    else:
+        pickled_model_path = str(repo_root / "models")
+        results_path = str(repo_root / "results")
+        neks = [
+            'NEK2_binding', 'NEK2_inhibition', 'NEK3_binding',
+            'NEK5_binding', 'NEK9_binding', 'NEK9_inhibition'
+        ]
+        feats = ['MOE', 'MFP']
+        samps = ['ORIG', 'UNDER', 'SMOTE']
+
+>>>>>>> Stashed changes
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)
 
