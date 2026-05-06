@@ -34,11 +34,11 @@ if __name__ =="__main__":
         size=1
         pickled_model_path = str(repo_root / "models_test/")
         results_path = str(repo_root / "results_test/")
-        neks= ['NEK2_binding']
+        neks= ['NEK2_binding', 'NEK2_inhibition']
         feats = ['MFP']
         folds= [1]
-        samps = ['ORIG']
-        kernel_type = ['RBF']
+        samps = ['ORIG', 'SMOTE']
+        kernel_type = ['matern']
     else:
         size=10
         pickled_model_path = str(repo_root / "models/")
