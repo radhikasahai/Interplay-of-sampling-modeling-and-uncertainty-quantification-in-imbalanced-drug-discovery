@@ -28,10 +28,10 @@ if __name__ == '__main__':
     if args.test:
         pickled_model_path = str(repo_root / "models_test")
         results_path = str(repo_root / "results_test")
-        neks = ['NEK2_binding']
+        neks = ['NEK2_binding','NEK5_binding', 'NEK2_inhibition']
         feats = ['MFP']
-        samps = ['Orig']
-        kernel_type = ['RBF']
+        samps = ['Orig', 'UNDER', "SMOTE"]
+        kernel_type = ['matern']
     else:
         pickled_model_path = str(repo_root / "models")
         results_path = str(repo_root / "results")
@@ -63,9 +63,13 @@ if __name__ == '__main__':
                     samp_dir = 'ORIG' if samp == 'Orig' else samp
                     data_path = os.path.join(datasets_root, samp_dir, f"{root_name}.csv")
                     data_df = pd.read_csv(data_path)
+                    cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in data_df.columns]
+                    data_df = data_df.drop(columns=cols_to_drop)
+
 
                     print(f'{count}. {nek} {feat} {samp} {kernel}')
-                    print(data_df['subset'].value_counts())
+                    # print(data_df['subset'].value_counts())
+
 
                     trainX, trainy, testX, testy = make_torch_tens_float(df=data_df, nonfeat_cols=id_cols)
                     model, likelihood, train_metrics, test_metrics, train_preds, test_preds = gp_models(
