@@ -31,13 +31,13 @@ if __name__ =="__main__":
 
     test = args.test
     if test:
-        size=1
+        size=2
         pickled_model_path = str(repo_root / "models_test/")
         results_path = str(repo_root / "results_test/")
-        neks= ['NEK2_binding']
+        neks= ['NEK5_binding','NEK9_inhibition' ]
         feats = ['MFP']
-        folds= [1]
-        samps = ['SMOTE']
+        folds= [1,2,3,4,5]
+        samps = ['UNDER','SMOTE','Orig']
     else:
         size=10
         pickled_model_path = str(repo_root / "models/")
