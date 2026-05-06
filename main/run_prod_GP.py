@@ -30,7 +30,7 @@ if __name__ == '__main__':
         results_path = str(repo_root / "results_test")
         neks = ['NEK2_binding','NEK5_binding', 'NEK2_inhibition']
         feats = ['MFP']
-        samps = ['Orig', 'UNDER', "SMOTE"]
+        samps = ['ORIG', 'UNDER', "SMOTE"]
         kernel_type = ['matern']
     else:
         pickled_model_path = str(repo_root / "models")
@@ -40,7 +40,7 @@ if __name__ == '__main__':
             'NEK5_binding', 'NEK9_binding', 'NEK9_inhibition'
         ]
         feats = ['MOE', 'MFP']
-        samps = ['Orig', 'UNDER', 'SMOTE']
+        samps = ['ORIG', 'UNDER', 'SMOTE']
         kernel_type = ['RBF', 'matern']
 
     if not os.path.exists(pickled_model_path):
