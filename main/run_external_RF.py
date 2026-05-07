@@ -1,68 +1,130 @@
-from create_datasets import *
-from RF_functions import *
-import sys 
+from create_datasets import get_arrays
+from RF_functions import rf_results
+from imblearn.ensemble import BalancedRandomForestClassifier
+from sklearn.ensemble import RandomForestClassifier
+from pathlib import Path
+import argparse
+import os
+import pickle
+import pandas as pd
+from time import time
 
 
-if __name__ =="__main__":
-    neks = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 
-            'NEK5_binding','NEK9_binding','NEK9_inhibition']
-    final_cols=['NEK','model','strategy','feat_type','model_spec', 'cm','recall', '1-specificity','specificity', 'accuracy', 'precision', 
-                'f1', 'ROC_AUC', 'MCC', 'balanced_accuracy', 'set', 'modeling_type']
-    samps = ['ORIG','UNDER', 'SMOTE']
-    orig_datapath = '../datasets/0_external/'
-    random_state= 42
-    test_fold = 1
-    datapath = '../datasets/'
-    pickled_model_path = '../models/'
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--test", action="store_true")
+    args = parser.parse_args()
+
+    start_time = time()
+    repo_root = Path(__file__).resolve().parents[1]
+    datasets_root = repo_root / "datasets"
+
+    id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'active']
+    final_cols = [
+        'NEK', 'model', 'strategy', 'feat_type', 'model_spec', 'cm', 'recall',
+        '1-specificity', 'specificity', 'accuracy', 'precision', 'f1',
+        'ROC_AUC', 'MCC', 'balanced_accuracy', 'modeling_type', 'set'
+    ]
+
+    random_state = 42
+
+    if args.test:
+        pickled_model_path = str(repo_root / "models_test")
+        results_path = str(repo_root / "results_test")
+        neks = ['NEK2_binding']
+        feats = ['MFP']
+        samps = ['SMOTE']
+    else:
+        pickled_model_path = str(repo_root / "models")
+        results_path = str(repo_root / "results")
+        neks = [
+            'NEK2_binding', 'NEK2_inhibition', 'NEK3_binding',
+            'NEK5_binding', 'NEK9_binding', 'NEK9_inhibition'
+        ]
+        feats = ['MOE', 'MFP']
+        samps = ['ORIG', 'UNDER', 'SMOTE']
+
+    if not os.path.exists(pickled_model_path):
+        os.makedirs(pickled_model_path)
+
+    if not os.path.exists(results_path):
+        os.makedirs(results_path)
+
     rf_type_dict_orig = {
-     'RF': RandomForestClassifier(bootstrap=True,random_state = random_state),
-     'RF_BalWeight':RandomForestClassifier(bootstrap=True,class_weight='balanced' ,random_state = random_state),
-    'Bstrp_Under_RF':BalancedRandomForestClassifier (bootstrap=False, replacement=True,  
-                    sampling_strategy = "all" ,  random_state =random_state),
-    'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier (bootstrap=False, replacement=True, 
-                    class_weight ="balanced", sampling_strategy ="all", random_state =random_state)}
-    
-    rf_type_dict_SMOTE_UNDER = {
-     'RF': RandomForestClassifier(bootstrap=True,random_state = random_state),
-     'RF_BalWeight':RandomForestClassifier(bootstrap=True,class_weight='balanced' ,random_state = random_state),}
+        'RF': RandomForestClassifier(bootstrap=True, random_state=random_state),
+        'RF_BalWeight': RandomForestClassifier(bootstrap=True, class_weight='balanced', random_state=random_state),
+        'Bstrp_Under_RF': BalancedRandomForestClassifier(
+            bootstrap=False,
+            replacement=True,
+            sampling_strategy='all',
+            random_state=random_state,
+        ),
+        'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier(
+            bootstrap=False,
+            replacement=True,
+            class_weight='balanced',
+            sampling_strategy='all',
+            random_state=random_state,
+        ),
+    }
 
-    
+    rf_type_dict_smote_under = {
+        'RF': RandomForestClassifier(bootstrap=True, random_state=random_state),
+        'RF_BalWeight': RandomForestClassifier(bootstrap=True, class_weight='balanced', random_state=random_state),
+    }
+
     all_test_results = []
     all_train_results = []
-    for nek in neks: 
-        
+    count = 0
+
+    for nek in neks:
         for samp in samps:
-            root_name = f'{nek}_MFP_{samp}'
-            new_path = f'../datasets/{samp}/'
-            data_df = pd.read_csv(f'{new_path}{root_name}.csv')
-            nonfeat_cols =['NEK','compound_id','base_rdkit_smiles','subset','active']
-            if samp == "SMOTE":
-                rf_type_dict= rf_type_dict_SMOTE_UNDER
-                trainX, train_y, testX, test_y=get_arrays(df=data_df,nonfeat_cols=nonfeat_cols)
-            elif samp == 'UNDER': 
-                rf_type_dict= rf_type_dict_SMOTE_UNDER
-                trainX, train_y, testX, test_y=get_arrays(df=data_df,nonfeat_cols=nonfeat_cols)
-            elif samp == 'ORIG': 
+            holdout_root_name = f'{nek}_MFP_{samp}'
+            holdout_train_df = pd.read_csv(datasets_root / samp / f'{holdout_root_name}.csv')
+            root_name = f'{nek}_MFP_external'
+            samp_dir = '0_external' 
+            data_path = datasets_root / samp_dir / f"{root_name}.csv"
+            data_df = pd.read_csv(data_path)
+            cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in data_df.columns]
+            nb_data_df = data_df.drop(columns=cols_to_drop)
+
+            if samp == 'ORIG':
                 rf_type_dict = rf_type_dict_orig
-                trainX, train_y, testX, test_y=get_arrays(df=data_df,nonfeat_cols=nonfeat_cols)
+            elif samp in {'UNDER', 'SMOTE'}:
+                rf_type_dict = rf_type_dict_smote_under
+            else:
+                raise ValueError(f"Unsupported sampling strategy: {samp}")
+
+            # trainX, train_y,_, _ = get_arrays(df=holdout_train_df, nonfeat_cols=id_cols)
+            test_y= nb_data_df["active"].to_numpy().reshape(-1)
+            testX= nb_data_df.drop(columns=id_cols)
+
+            for rf_name, rf_model in rf_type_dict.items():
+                count += 1
                 
-            
-            for rf_name, rf_model in rf_type_dict.items(): 
-                print(f'{nek} MFP {samp} {rf_name}')
-                rf_model, train_results,test_results = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False) 
-                with open(f"{pickled_model_path}{nek}_MFP_{samp}_{rf_name}_prod.pkl", "wb") as f:
-                    pickle.dump(rf_model, f)
-                
-                test_results['model'] = f'{nek}_MFP_{samp}_{rf_name}'
-                test_results['NEK'] =nek
+                print(f'{count}. {nek} MFP {samp} {rf_name}')
+                # print(nb_data_df['subset'].value_counts())
+
+                with open(os.path.join(pickled_model_path, f"{holdout_root_name}_{rf_name}.pkl"), 'rb') as f:
+                    model = pickle.load(f)
+                external_metrics, external_pred = rf_results(model, testX, test_y, printout=False, compute_uq=True)
+
+                test_results = pd.DataFrame(external_metrics, index=[0])
+                test_results['model'] = f'{holdout_root_name}_{rf_name}'
+                test_results['NEK'] = nek
                 test_results['feat_type'] = 'MFP'
                 test_results['strategy'] = samp
-                test_results['modeling_type']='RF'
                 test_results['model_spec'] = rf_name
-                test_results['set']='external'
-                test_result_row = test_results.iloc[0][final_cols].values.flatten()
-                all_test_results.append(test_result_row)
+                test_results['modeling_type'] = 'RF'
+                test_results['set'] = 'external'
+                all_test_results.append(test_results[final_cols])
 
-                   
-all_test_results =  pd.DataFrame(all_test_results,columns=final_cols)
-all_test_results.to_csv('../results/all_RF_external_results.csv', index=False)                  
+                pd.DataFrame(external_pred).to_csv(os.path.join(results_path, f"{holdout_root_name}_{rf_name}_prod_external_preds.csv"),index=False,)
+
+    all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
+    all_test_results.to_csv(os.path.join(results_path, "all_RF_prod_external_results.csv"), index=False)
+    
+
+    end_time = time()
+    elapsed_time = end_time - start_time
+    print(f"Total execution time: {elapsed_time:.2f} seconds")
