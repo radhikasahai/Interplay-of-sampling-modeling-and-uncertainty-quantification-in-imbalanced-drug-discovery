@@ -37,7 +37,7 @@ if __name__ =="__main__":
         neks= ['NEK5_binding','NEK9_inhibition' ]
         feats = ['MFP']
         folds= [1,2,3,4,5]
-        samps = ['UNDER','SMOTE','Orig']
+        samps = ['UNDER','SMOTE','ORIG']
     else:
         size=10
         pickled_model_path = str(repo_root / "models/")
