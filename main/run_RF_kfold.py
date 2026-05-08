@@ -92,6 +92,7 @@ if __name__ =="__main__":
                             rf_type_dict= rf_type_dict_SMOTE_UNDER
                             sampled_df=over_sampling(df=fold_df, random_state=random_state) 
                         elif samp == 'UNDER': 
+                            rf_type_dict= rf_type_dict_SMOTE_UNDER
                             sampled_df = under_sampling(df=fold_df,random_state=random_state)  
                         elif samp == 'ORIG': 
                             rf_type_dict = rf_type_dict_orig
