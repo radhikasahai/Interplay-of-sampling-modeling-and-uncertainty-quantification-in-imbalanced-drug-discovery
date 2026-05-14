@@ -67,7 +67,8 @@ def scale_data(df):
     if "fold" in df.columns:
         id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active", "fold"]
     feat_cols = [c for c in df.columns if c not in id_cols]
-
+    cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in df.columns]
+    df = df.drop(columns=cols_to_drop)
     train = df[df["subset"] == "train"]
     test = df[df["subset"] == "test"]
     #train_x and test_x are only the features
@@ -348,7 +349,8 @@ if __name__ =="__main__":
             
             # merge features with 80/20 split df 
             feat_split_df=df_80_20.merge(feat_df, how='left') # defaults to merge on all common columns, which are ['NEK', 'compound_id', 'base_rdkit_smiles', 'pct_binding/pct_inhibition', 'active']
-            
+            cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in feat_split_df.columns]
+            feat_split_df = feat_split_df.drop(columns=cols_to_drop)
             # scale (per-subset)
             if feat == 'MOE': 
                 # if scaling: # confirm method of scaling
