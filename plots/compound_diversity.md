@@ -34,18 +34,34 @@ Generate the SMOTE/UNDER/ORIG datasets first by running `main/create_datasets.py
 ## Command-line usage
 
 ```bash
-# Single NEK/assay analysis
+# Interactive display (figures pop up, nothing saved)
 python compound_diversity.py --nek NEK9 --assay inhibition --datasets_root ../datasets
 
+# Save figures as PNGs — auto-saves to results/{NEK}_{assay}/, no popup
+python compound_diversity.py --nek NEK9 --assay inhibition --datasets_root ../datasets --save
+
+# Save to a custom directory instead
+python compound_diversity.py --nek NEK9 --assay inhibition --datasets_root ../datasets --save_dir ../paper_results
+
 # Without external hold-out data
-python compound_diversity.py --nek NEK9 --assay inhibition --datasets_root ../datasets --no_external
+python compound_diversity.py --nek NEK9 --assay inhibition --datasets_root ../datasets --save --no_external
 
 # Supervenn overlap diagram across all datasets
-python compound_diversity.py --supervenn --datasets_root ../datasets
-
-# Save figures to a directory
-python compound_diversity.py --nek NEK9 --assay inhibition --datasets_root ../datasets --save_dir ../paper_results
+python compound_diversity.py --supervenn --datasets_root ../datasets --save
 ```
+
+### Saved figure filenames (`--save` / `--save_dir`)
+
+Default save folder: `results/{NEK}_{assay}/` (relative to the repo root, created automatically).
+
+| File | Content |
+|---|---|
+| `{NEK}_{assay}_tanimoto_dist.png` | Tanimoto NN distance distributions by subset |
+| `{NEK}_{assay}_umap_panels.png` | 4-panel UMAP |
+| `{NEK}_{assay}_pos_dist.png` | Positive-class distance histograms |
+| `{NEK}_{assay}_nn_dist.png` | NN distance histograms |
+| `{NEK}_{assay}_delta.png` | Class-alignment delta histograms |
+| `dataset_supervenn.png` | Supervenn (only with `--supervenn`) |
 
 ## Dependencies
 
