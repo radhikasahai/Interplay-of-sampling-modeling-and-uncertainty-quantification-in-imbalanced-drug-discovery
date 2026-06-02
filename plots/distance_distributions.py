@@ -3,10 +3,17 @@
 
 from sklearn.metrics import pairwise_distances
 from rdkit.DataStructs import ExplicitBitVect
+from rdkit.Chem import AllChem
+from rdkit import Chem
+from scipy.spatial.distance import squareform
 import logging
+import matplotlib.pyplot as plt
+import seaborn as sns
 import pandas as pd
 import dist_metrics
 import numpy as np
+import scipy as sp
+import sys
 
 
 # ---------------------------------------------

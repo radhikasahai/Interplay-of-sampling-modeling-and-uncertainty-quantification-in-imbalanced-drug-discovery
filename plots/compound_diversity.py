@@ -75,6 +75,13 @@ def load_combined_dataset(nek, assay, datasets_root, include_external=True):
                 df = df.drop(columns=[f'{act_col}_y']).rename(columns={keep: act_col})
             break
 
+    # Outer merge promotes integer ECFP columns to float64; restore int dtype.
+    # copy() defragments the highly-columnar DataFrame after the merge.
+    ecfp_present = [c for c in ECFP_COLS if c in df.columns]
+    if ecfp_present:
+        df[ecfp_present] = df[ecfp_present].fillna(0).astype(int)
+    df = df.copy()
+
     # UNDER indicator
     under_path = datasets_root / 'UNDER' / f'{nek}_{assay}_MFP_UNDER.csv'
     if under_path.exists():
