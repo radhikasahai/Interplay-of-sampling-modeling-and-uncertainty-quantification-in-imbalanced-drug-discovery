@@ -298,6 +298,5 @@ def plot_tani_dist_distr(df, smiles_col, df_name, radius=2, featurized=False, su
                       df_name, dist_metric, feat_type))
     else: 
         ax.set_title(f"{df_name}: Distribution of {dist_metric} distances\nbetween {feat_type} feature vectors from non-{ref_subset.upper()} subsets\nto their nearest neighbors in the {ref_subset.upper()} subset")
-    plt.show(); 
     return dists, fig, ax
 

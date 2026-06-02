@@ -732,7 +732,8 @@ def run_diversity_analysis(nek, assay, datasets_root,
                             include_external=True,
                             umap_random_state=42,
                             highlight_circles=None,
-                            save_dir=None):
+                            save_dir=None,
+                            show=True):
     """Run the full compound diversity analysis for one NEK/assay dataset.
 
     Generates:
@@ -749,7 +750,11 @@ def run_diversity_analysis(nek, assay, datasets_root,
     highlight_circles : list of dict, optional
         See :func:`plot_umap_panels`.
     save_dir : str or Path, optional
-        If given, saves figures as PNG files there.
+        If given, saves all figures as PNG files into this directory
+        (created if it does not exist).
+    show : bool
+        If True (default), call ``plt.show()`` after generating figures.
+        Set to False when saving non-interactively.
 
     Returns
     -------
@@ -758,6 +763,9 @@ def run_diversity_analysis(nek, assay, datasets_root,
     import distance_distributions as dd
 
     datasets_root = Path(datasets_root)
+    if save_dir is not None:
+        save_dir = Path(save_dir)
+        save_dir.mkdir(parents=True, exist_ok=True)
     title_prefix = f'{nek} {assay}'
     sns.set_palette(sns.color_palette(COLORS))
 
@@ -776,7 +784,7 @@ def run_diversity_analysis(nek, assay, datasets_root,
     if include_external and 'external' in df_plot['subset'].values:
         subsets_for_tani.append('external')
 
-    dd.plot_tani_dist_distr(
+    _, tani_fig, _ = dd.plot_tani_dist_distr(
         df_plot[df_plot['subset'].isin(subsets_for_tani)],
         'base_rdkit_smiles',
         title_prefix,
@@ -784,6 +792,8 @@ def run_diversity_analysis(nek, assay, datasets_root,
         subsets=True,
         featurized=True,
     )
+    if save_dir:
+        tani_fig.savefig(save_dir / f'{nek}_{assay}_tanimoto_dist.png', bbox_inches='tight')
 
     # UMAP panels
     log.info("Computing UMAP panels...")
@@ -826,10 +836,13 @@ def run_diversity_analysis(nek, assay, datasets_root,
     plt.tight_layout()
 
     if save_dir:
-        save_dir = Path(save_dir)
         fig_pos.savefig(save_dir / f'{nek}_{assay}_pos_dist.png', bbox_inches='tight')
         fig_nn.savefig(save_dir / f'{nek}_{assay}_nn_dist.png', bbox_inches='tight')
         fig_delta.savefig(save_dir / f'{nek}_{assay}_delta.png', bbox_inches='tight')
+        log.info("Figures saved to %s", save_dir)
+
+    if show:
+        plt.show()
 
     return {
         'df': df,
@@ -847,7 +860,10 @@ if __name__ == '__main__':
     parser.add_argument('--assay', default='inhibition')
     parser.add_argument('--datasets_root', default='../datasets')
     parser.add_argument('--no_external', action='store_true')
-    parser.add_argument('--save_dir', default=None)
+    parser.add_argument('--save', action='store_true',
+                        help='Save figures as PNGs to results/{nek}_{assay}/ (skips interactive display)')
+    parser.add_argument('--save_dir', default=None,
+                        help='Override save directory (implies --save)')
     parser.add_argument('--supervenn', action='store_true',
                         help='Generate supervenn diagram across all datasets')
     args = parser.parse_args()
@@ -855,21 +871,36 @@ if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO)
     sns.set_palette(sns.color_palette(COLORS))
 
+    # Resolve save directory
+    saving = args.save or (args.save_dir is not None)
+    if saving:
+        if args.save_dir:
+            save_dir = Path(args.save_dir)
+        else:
+            save_dir = Path(args.datasets_root).parent / 'results' / f'{args.nek}_{args.assay}'
+        save_dir.mkdir(parents=True, exist_ok=True)
+        log.info("Saving figures to %s", save_dir)
+    else:
+        save_dir = None
+    show = not saving
+
     if args.supervenn:
         fig, _, _ = plot_dataset_supervenn(
             args.datasets_root,
             external_dir=str(Path(args.datasets_root) / '0_external'),
         )
         plt.tight_layout()
-        if args.save_dir:
-            fig.savefig(Path(args.save_dir) / 'dataset_supervenn.png', bbox_inches='tight')
-        plt.show()
+        if save_dir:
+            fig.savefig(save_dir / 'dataset_supervenn.png', bbox_inches='tight')
+            log.info("Saved supervenn to %s", save_dir / 'dataset_supervenn.png')
+        if show:
+            plt.show()
     else:
         run_diversity_analysis(
             args.nek,
             args.assay,
             args.datasets_root,
             include_external=not args.no_external,
-            save_dir=args.save_dir,
+            save_dir=save_dir,
+            show=show,
         )
-        plt.show()
