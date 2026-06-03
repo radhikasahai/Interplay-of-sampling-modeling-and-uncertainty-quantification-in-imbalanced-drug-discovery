@@ -64,7 +64,9 @@ if __name__ =="__main__":
         'Bstrp_Under_RF':BalancedRandomForestClassifier (bootstrap=False, replacement=True,  
                     sampling_strategy = "all" ,  random_state =random_state),
         'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier (bootstrap=False, replacement=True, 
-                    class_weight ="balanced", sampling_strategy ="all", random_state =random_state)
+                    class_weight ="balanced", sampling_strategy ="all", random_state =random_state),
+        'noBstrp_Under_RF': BalancedRandomForestClassifier (bootstrap=False, replacement=False, 
+                     sampling_strategy ="all", random_state =random_state)
                     }
     
     rf_type_dict_SMOTE_UNDER = {
