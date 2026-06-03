@@ -295,7 +295,7 @@ if __name__ =="__main__":
             'NEK5_binding','NEK9_binding','NEK9_inhibition']
     feats = ['MOE', 'MFP']
     random_state= 42
-    test_fold = 3
+    test_fold = 1
     
     # make folders
     dedup_path=os.path.join(datapath, '1_deduplicated/')
@@ -385,13 +385,3 @@ if __name__ =="__main__":
     # shutil.rmtree(dedup_path)
     # shutil.rmtree(pickled_path)
     # shutil.rmtree(scaled_path)
-         
-# 1. check for duplicates remove_duplicates
-# 2. featurize full datasets (for MOE: use featurized data from drive given to us)
-#                            (for MFP, create 2048 bit vectors (confirm))
-# 3. then split 80:20 split_80_20
-# 4. scale the data and pickle
-# 4. then sample: take 80:20 split and oversample with SMOTE and save df to csv, repeat for UNDER
-# 5. save all intermediate csvs or just main ones (save all trainX, trainy, testX, testy)
-# 4. then take 80% train data and split for kfold create_kfolds (diff function or after?)
-

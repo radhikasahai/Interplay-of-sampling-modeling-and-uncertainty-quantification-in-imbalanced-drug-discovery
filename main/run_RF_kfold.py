@@ -31,10 +31,10 @@ if __name__ =="__main__":
 
     test = args.test
     if test:
-        size=2
+        size=3
         pickled_model_path = str(repo_root / "models_test/")
         results_path = str(repo_root / "results_test/")
-        neks= ['NEK5_binding','NEK9_inhibition' ]
+        neks= ['NEK2_binding', 'NEK9_inhibition' ]
         feats = ['MFP']
         folds= [1,2,3,4,5]
         samps = ['UNDER','SMOTE','ORIG']
@@ -64,7 +64,9 @@ if __name__ =="__main__":
         'Bstrp_Under_RF':BalancedRandomForestClassifier (bootstrap=False, replacement=True,  
                     sampling_strategy = "all" ,  random_state =random_state),
         'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier (bootstrap=False, replacement=True, 
-                    class_weight ="balanced", sampling_strategy ="all", random_state =random_state)
+                    class_weight ="balanced", sampling_strategy ="all", random_state =random_state),
+        'noBstrp_Under_RF': BalancedRandomForestClassifier (bootstrap=False, replacement=False, 
+                     sampling_strategy ="all", random_state =random_state)
                     }
     
     rf_type_dict_SMOTE_UNDER = {
@@ -80,7 +82,7 @@ if __name__ =="__main__":
                 cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in split_df.columns]
                 split_df = split_df.drop(columns=cols_to_drop)
                 train = split_df.loc[split_df['subset'] == 'train'].copy()  # take only the training data (80%)
-                folded_train_df = create_kfolds(train.copy(), num_splits=5, random_state=random_state) # 5 fold split
+                folded_train_df = create_kfolds(train.copy(), num_splits=5, random_state=num) # 5 fold split
                 
                 for fold in folds: # then use these 5 folds for train/validation 
                     fold_df = folded_train_df.copy()
