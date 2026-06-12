@@ -61,19 +61,20 @@ def load_combined_dataset(nek, assay, datasets_root, include_external=True):
     mfp = pd.read_csv(datasets_root / 'SMOTE' / f'{nek}_{assay}_MFP_SMOTE.csv')
 
     # MFP files store fingerprint bits as unnamed integer columns (0..2047)
-    mfp.columns = ['NEK', 'compound_id', 'base_rdkit_smiles', act_col, 'active', 'subset'] + ECFP_COLS
+    # mfp.columns = ['NEK', 'compound_id', 'base_rdkit_smiles', act_col, 'active', 'subset'] + ECFP_COLS
+    mfp.columns = ['NEK', 'compound_id', 'base_rdkit_smiles', 'active', 'subset'] + ECFP_COLS
 
     merge_cols = ['NEK', 'base_rdkit_smiles', 'compound_id', 'subset', 'active']
     df = moe.merge(mfp, how='outer', on=merge_cols)
 
     # Drop duplicated activity column introduced by the merge
-    for suffix in ('_x', '_y'):
-        dup = f'{act_col}{suffix}'
-        if dup in df.columns:
-            keep = f'{act_col}_x'
-            if keep in df.columns:
-                df = df.drop(columns=[f'{act_col}_y']).rename(columns={keep: act_col})
-            break
+    # for suffix in ('_x', '_y'):
+    #     dup = f'{act_col}{suffix}'
+    #     if dup in df.columns:
+    #         keep = f'{act_col}_x'
+    #         if keep in df.columns:
+    #             df = df.drop(columns=[f'{act_col}_y']).rename(columns={keep: act_col})
+    #         break
 
     # Outer merge promotes integer ECFP columns to float64; restore int dtype.
     # copy() defragments the highly-columnar DataFrame after the merge.
@@ -118,7 +119,7 @@ def _load_external(nek, assay, datasets_root):
     Returns None if external data files are absent or the NEK is not covered.
     """
     ext_dir = Path(datasets_root) / '0_external'
-    nanobret_path = ext_dir / 'nanobret_multitask.csv'
+    nanobret_path = ext_dir / 'nanobret_multitask_with_moe_descriptors.csv'
     nanobret_moe_path = ext_dir / 'nanobret_multitask_with_moe_descriptors.csv'
 
     if not nanobret_path.exists():
@@ -666,7 +667,7 @@ def plot_dataset_supervenn(datasets_root, nek_assay_combos=None,
     ext_smiles_all = set()
     if external_dir is not None:
         ext_dir = Path(external_dir)
-        nb_path = ext_dir / 'nanobret_multitask.csv'
+        nb_path = ext_dir / 'nanobret_multitask_with_moe_descriptors.csv'
         if nb_path.exists():
             nb = pd.read_csv(nb_path)
             if 'base_rdkit_smiles' in nb.columns:
@@ -675,7 +676,7 @@ def plot_dataset_supervenn(datasets_root, nek_assay_combos=None,
     # Collect per-dataset SMILES (train + test only, excluding SMOTE synthetics)
     all_dataset_smiles = set()
     for nek, assay in nek_assay_combos:
-        orig_path = datasets_root / 'ORIG' / f'{nek}_{assay}_MOE_Orig.csv'
+        orig_path = datasets_root / 'ORIG' / f'{nek}_{assay}_MOE_ORIG.csv'
         if not orig_path.exists():
             log.warning("ORIG dataset not found, skipping: %s", orig_path)
             continue
