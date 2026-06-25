@@ -85,7 +85,9 @@ if __name__ =="__main__":
                         else:
                             raise ValueError(f"Unsupported sampling strategy: {samp}")
                         
-                        trainX, train_y, testX, test_y = make_torch_tens_float(df = sampled_df, nonfeat_cols = id_cols)
+                        tensor_dict = make_torch_tens_float(df = sampled_df, subsets=['train', 'test'], nonfeat_cols = id_cols)
+                        trainX, train_y = tensor_dict['train']
+                        testX, test_y = tensor_dict['test']
                         
                         for kernel in kernel_type: 
                             count+=1

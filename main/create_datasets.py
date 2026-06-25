@@ -272,17 +272,18 @@ def under_sampling(df=None, file_path="../datasets/1_deduplicated/", filename="N
     return final_df[df.columns]
 
 
-def get_arrays(file_path="None", root_name=None, df=None, nonfeat_cols=None):
+def get_arrays(file_path="None", root_name=None, df=None, subsets=['train', 'test'], nonfeat_cols=None):
     if df is None:
         df = pd.read_csv(os.path.join(file_path, f"{root_name}.csv"))
-    
-    train = df[df["subset"] == "train"]
-    test = df[df["subset"] == "test"]
-    train_y = train["active"].to_numpy().reshape(-1)
-    test_y = test["active"].to_numpy().reshape(-1)
-    trainX = train.drop(columns=nonfeat_cols)
-    testX = test.drop(columns=nonfeat_cols)
-    return trainX, train_y, testX, test_y
+    array_dict = {}
+    for subset in subsets:
+        if subset not in df["subset"].unique():
+            raise ValueError(f"Subset '{subset}' not found in the DataFrame.")
+        X = df[df["subset"] == subset]
+        y = X["active"].to_numpy().reshape(-1)
+        X = X.drop(columns=nonfeat_cols)
+        array_dict[subset] = (X, y)
+    return array_dict
 
 
 if __name__ =="__main__":

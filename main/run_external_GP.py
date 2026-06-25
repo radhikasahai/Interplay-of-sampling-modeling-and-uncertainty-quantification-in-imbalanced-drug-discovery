@@ -1,3 +1,4 @@
+from create_datasets import get_arrays
 from GP_functions import *
 from pathlib import Path
 import argparse
@@ -81,17 +82,12 @@ if __name__ == '__main__':
             data_df = pd.read_csv(data_path)
             cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in data_df.columns]
             nb_data_df = data_df.drop(columns=cols_to_drop)
+            nb_data_df['subset'] = 'external'
 
             print(f'{count}. {nek} MFP {samp} matern')
-
-            testX_df = nb_data_df.drop(columns=id_cols)
-            testy_df = nb_data_df['active']
-            test_x_temp = testX_df.to_numpy().astype("double") #double 
-            test_y_temp = testy_df.to_numpy().flatten().astype("double") #double 
-            testX = torch.as_tensor(test_x_temp, dtype=torch.float32)
-            testy = torch.as_tensor(test_y_temp, dtype=torch.float32)
             
-               
+            tensor_dict = make_torch_tens_float(df=nb_data_df, subsets=['external'], nonfeat_cols=id_cols)
+            testX, testy = tensor_dict['external']
             external_metrics, external_pred = load_and_predict(f'{pickled_model_path}/{holdout_root_name}_matern.pkl',
                          f'{pickled_model_path}/{holdout_root_name}_matern_likelihood.pkl', testX, testy, kernel='matern')
         

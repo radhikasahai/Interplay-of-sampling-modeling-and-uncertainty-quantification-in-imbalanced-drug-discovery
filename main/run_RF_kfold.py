@@ -102,8 +102,10 @@ if __name__ =="__main__":
                         else:
                             raise ValueError(f"Unsupported sampling strategy: {samp}")
                          
-                        trainX, train_y, testX, test_y=get_arrays(df=sampled_df,nonfeat_cols=id_cols)
-                        
+                        array_dict=get_arrays(df=sampled_df,nonfeat_cols=id_cols)
+                        trainX, train_y = array_dict['train']
+                        testX, test_y = array_dict['test']
+
                         for rf_name, rf_model in rf_type_dict.items(): 
                             count+=1
                             root_name = f'{nek}_{feat}_{samp}_{fold}'

@@ -19,7 +19,7 @@ if __name__ == '__main__':
     repo_root = Path(__file__).resolve().parents[1]
     datasets_root = repo_root / "datasets"
 
-    id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'active']
+    id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'subset','active']
     final_cols = [
         'NEK', 'model', 'strategy', 'feat_type', 'model_spec', 'cm', 'recall',
         '1-specificity', 'specificity', 'accuracy', 'precision', 'f1',
@@ -87,6 +87,7 @@ if __name__ == '__main__':
             data_df = pd.read_csv(data_path)
             cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in data_df.columns]
             nb_data_df = data_df.drop(columns=cols_to_drop)
+            nb_data_df['subset'] = 'external'
 
             if samp == 'ORIG':
                 rf_type_dict = rf_type_dict_orig
@@ -95,9 +96,8 @@ if __name__ == '__main__':
             else:
                 raise ValueError(f"Unsupported sampling strategy: {samp}")
 
-            # trainX, train_y,_, _ = get_arrays(df=holdout_train_df, nonfeat_cols=id_cols)
-            test_y= nb_data_df["active"].to_numpy().reshape(-1)
-            testX= nb_data_df.drop(columns=id_cols)
+            array_dict = get_arrays(df=nb_data_df, subsets=['external'], nonfeat_cols=id_cols)  
+            testX, testy = array_dict['external']
 
             for rf_name, rf_model in rf_type_dict.items():
                 count += 1
@@ -107,7 +107,7 @@ if __name__ == '__main__':
 
                 with open(os.path.join(pickled_model_path, f"{holdout_root_name}_{rf_name}.pkl"), 'rb') as f:
                     model = pickle.load(f)
-                external_metrics, external_pred = rf_results(model, testX, test_y, printout=False, compute_uq=True)
+                external_metrics, external_pred = rf_results(model, testX, testy, printout=False, compute_uq=True)
 
                 test_results = pd.DataFrame(external_metrics, index=[0])
                 test_results['model'] = f'{holdout_root_name}_{rf_name}'

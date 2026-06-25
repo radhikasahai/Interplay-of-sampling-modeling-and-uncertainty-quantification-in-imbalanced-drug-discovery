@@ -20,6 +20,7 @@ if __name__ == '__main__':
     datasets_root = repo_root / "datasets"
 
     id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'subset', 'active']
+
     final_cols = [
         'NEK', 'model', 'strategy', 'feat_type', 'model_spec', 'cm', 'recall',
         '1-specificity', 'specificity', 'accuracy', 'precision', 'f1',
@@ -94,7 +95,9 @@ if __name__ == '__main__':
                 else:
                     raise ValueError(f"Unsupported sampling strategy: {samp}")
 
-                trainX, train_y, testX, test_y = get_arrays(df=data_df, nonfeat_cols=id_cols)
+                array_dict = get_arrays(df=data_df, subsets=['train', 'test'], nonfeat_cols=id_cols)
+                trainX, train_y = array_dict['train']
+                testX, test_y = array_dict['test']
 
                 for rf_name, rf_model in rf_type_dict.items():
                     count += 1

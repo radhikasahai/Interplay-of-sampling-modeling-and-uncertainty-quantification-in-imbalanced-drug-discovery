@@ -66,12 +66,12 @@ if __name__ == '__main__':
                     cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in data_df.columns]
                     data_df = data_df.drop(columns=cols_to_drop)
 
-
                     print(f'{count}. {nek} {feat} {samp} {kernel}')
-                    # print(data_df['subset'].value_counts())
 
+                    tensor_dict = make_torch_tens_float(df=data_df, subsets=['train', 'test'], nonfeat_cols=id_cols)
+                    trainX, trainy = tensor_dict['train']
+                    testX, testy = tensor_dict['test']
 
-                    trainX, trainy, testX, testy = make_torch_tens_float(df=data_df, nonfeat_cols=id_cols)
                     model, likelihood, train_metrics, test_metrics, train_preds, test_preds = gp_models(
                         trainX,
                         trainy,
