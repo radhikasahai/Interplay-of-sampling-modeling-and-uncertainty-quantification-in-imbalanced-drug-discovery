@@ -38,7 +38,7 @@ if __name__ == '__main__':
     repo_root = Path(__file__).resolve().parents[1]
     datasets_root = repo_root / "datasets"
 
-    id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'active']
+    id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'subset','active']
     final_cols = [
         'NEK', 'model', 'strategy', 'feat_type', 'model_spec', 'cm', 'recall',
         '1-specificity', 'specificity', 'accuracy', 'precision', 'f1',
@@ -102,11 +102,22 @@ if __name__ == '__main__':
             test_results['set'] = 'external'
             all_test_results.append(test_results[final_cols])
 
+            nb_data_df=nb_data_df[id_cols].reset_index(drop=True)
+            nb_data_df['model']=f'{holdout_root_name}_matern'
+            nb_data_df['feat_type']='MFP'
+            nb_data_df['strategy']=samp
+            nb_data_df['model_spec']='matern'
+            nb_data_df['modeling_type']='GP'
+            nb_data_df['set']='external'
+            test_preds = nb_data_df.join(pd.DataFrame(external_pred))
+            all_test_preds.append(test_preds)
          
-            pd.DataFrame(external_pred).to_csv(os.path.join(results_path, f"{holdout_root_name}_GP_matern_prod_external_preds.csv"), index=False)
+            test_preds.to_csv(os.path.join(results_path, f"{holdout_root_name}_GP_matern_prod_external_preds.csv"), index=False)
 
     all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
     all_test_results.to_csv(os.path.join(results_path, "all_GP_prod_external_results.csv"), index=False)
+    all_test_preds = pd.concat(all_test_preds, ignore_index=True)
+    all_test_preds.to_csv(os.path.join(results_path, "all_GP_prod_external_preds.csv"), index=False)
 
     end_time = time()
     elapsed_time = end_time - start_time

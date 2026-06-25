@@ -71,11 +71,12 @@ if __name__ == '__main__':
 
     rf_type_dict_smote_under = {
         'RF': RandomForestClassifier(bootstrap=True, random_state=random_state),
-        'RF_BalWeight': RandomForestClassifier(bootstrap=True, class_weight='balanced', random_state=random_state),
     }
 
     all_test_results = []
     all_train_results = []
+    all_test_preds = []
+    all_train_preds = []
     count = 0
 
     for nek in neks:
@@ -130,13 +131,37 @@ if __name__ == '__main__':
                     test_results['set'] = 'holdout'
                     all_test_results.append(test_results[final_cols])
 
-                    pd.DataFrame(train_preds).to_csv(os.path.join(results_path, f"{root_name}_{rf_name}_prod_train_preds.csv"),index=False,)
-                    pd.DataFrame(test_preds).to_csv(os.path.join(results_path, f"{root_name}_{rf_name}_prod_holdout_preds.csv"),index=False,)
+                    train_df=data_df[data_df['subset']=='train'].reset_index(drop=True)[id_cols]
+                    train_df['model']=f'{root_name}_{rf_name}'
+                    train_df['feat_type']=feat
+                    train_df['strategy']=samp
+                    train_df['model_spec']=rf_name
+                    train_df['modeling_type']='RF'
+                    train_df['set']='holdout'
+                    train_preds=train_df.join(pd.DataFrame(train_preds))
+                    all_train_preds.append(train_preds)
+                    
+                    test_df=data_df[data_df['subset']=='test'].reset_index(drop=True)[id_cols]
+                    test_df['model']=f'{root_name}_{rf_name}'
+                    test_df['feat_type']=feat
+                    test_df['strategy']=samp
+                    test_df['model_spec']=rf_name
+                    test_df['modeling_type']='RF'
+                    test_df['set']='holdout'
+                    test_preds=test_df.join(pd.DataFrame(test_preds))
+                    all_test_preds.append(test_preds)
+
+                    train_preds.to_csv(os.path.join(results_path, f"{root_name}_{rf_name}_prod_train_preds.csv"),index=False,)
+                    test_preds.to_csv(os.path.join(results_path, f"{root_name}_{rf_name}_prod_holdout_preds.csv"),index=False,)
 
     all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
     all_train_results = pd.concat(all_train_results, ignore_index=True).reindex(columns=final_cols)
+    all_test_preds = pd.concat(all_test_preds, ignore_index=True)
+    all_train_preds = pd.concat(all_train_preds, ignore_index=True)
     all_test_results.to_csv(os.path.join(results_path, "all_RF_prod_holdout_results.csv"), index=False)
     all_train_results.to_csv(os.path.join(results_path, "all_RF_prod_train_results.csv"), index=False)
+    all_test_preds.to_csv(os.path.join(results_path, "all_RF_prod_holdout_preds.csv"), index=False)
+    all_train_preds.to_csv(os.path.join(results_path, "all_RF_prod_train_preds.csv"), index=False)
 
     end_time = time()
     elapsed_time = end_time - start_time

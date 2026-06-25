@@ -70,11 +70,10 @@ if __name__ == '__main__':
 
     rf_type_dict_smote_under = {
         'RF': RandomForestClassifier(bootstrap=True, random_state=random_state),
-        'RF_BalWeight': RandomForestClassifier(bootstrap=True, class_weight='balanced', random_state=random_state),
     }
 
     all_test_results = []
-    all_train_results = []
+    all_test_preds = []
     count = 0
 
     for nek in neks:
@@ -119,11 +118,22 @@ if __name__ == '__main__':
                 test_results['set'] = 'external'
                 all_test_results.append(test_results[final_cols])
 
-                pd.DataFrame(external_pred).to_csv(os.path.join(results_path, f"{holdout_root_name}_{rf_name}_prod_external_preds.csv"),index=False,)
+                nb_data_df=nb_data_df[id_cols].reset_index(drop=True)
+                nb_data_df['model']=f'{holdout_root_name}_{rf_name}'
+                nb_data_df['feat_type']='MFP'
+                nb_data_df['strategy']=samp
+                nb_data_df['model_spec']=rf_name
+                nb_data_df['modeling_type']='RF'
+                nb_data_df['set']='external'
+                test_preds = nb_data_df.join(pd.DataFrame(external_pred))
+                all_test_preds.append(test_preds)
+
+                test_preds.to_csv(os.path.join(results_path, f"{holdout_root_name}_{rf_name}_prod_external_preds.csv"),index=False,)
 
     all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
     all_test_results.to_csv(os.path.join(results_path, "all_RF_prod_external_results.csv"), index=False)
-    
+    all_test_preds = pd.concat(all_test_preds, ignore_index=True)
+    all_test_preds.to_csv(os.path.join(results_path, "all_RF_prod_external_preds.csv"), index=False)
 
     end_time = time()
     elapsed_time = end_time - start_time
