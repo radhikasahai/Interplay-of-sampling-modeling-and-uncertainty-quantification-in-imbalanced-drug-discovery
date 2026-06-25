@@ -1,10 +1,15 @@
 from GP_functions import make_torch_tens_float, gp_models
+from create_datasets import get_arrays
 from pathlib import Path
 import argparse
 import os
 import pickle
 import pandas as pd
 from time import time
+
+import sys
+sys.path.append(str(Path(__file__).resolve().parents[1] / "plots"))
+from plots.distance_distributions import calc_AD_kmean_dist_new
 
 
 if __name__ == '__main__':
@@ -86,11 +91,16 @@ if __name__ == '__main__':
                         printout=False,
                         random_state=random_state,
                     )
-
                     with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}.pkl"), 'wb') as f: 
                         pickle.dump(model,f)
                     with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}_likelihood.pkl"), 'wb') as f: 
                         pickle.dump(likelihood,f)
+
+                    array_dict = get_arrays(df=data_df, subsets=['train', 'test'], nonfeat_cols=id_cols)
+                    trainX, _ = array_dict['train']
+                    testX, _ = array_dict['test']
+                    train_dist,_,_ = calc_AD_kmean_dist_new(trainX, trainX, k=7)
+                    test_dist, _,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
                 
                     train_results = pd.DataFrame(train_metrics, index=[0])
                     train_results['model'] = f'{root_name}_{kernel}'
@@ -119,6 +129,7 @@ if __name__ == '__main__':
                     train_df['model_spec']=kernel
                     train_df['modeling_type']='GP'
                     train_df['set']='holdout'
+                    train_df['ADdist'] = train_dist
                     train_preds=train_df.join(pd.DataFrame(train_preds))
                     all_train_preds.append(train_preds)
                     

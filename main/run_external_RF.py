@@ -9,6 +9,10 @@ import pickle
 import pandas as pd
 from time import time
 
+import sys
+sys.path.append(str(Path(__file__).resolve().parents[1] / "plots"))
+from plots.distance_distributions import calc_AD_kmean_dist_new
+
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
@@ -98,6 +102,10 @@ if __name__ == '__main__':
             array_dict = get_arrays(df=nb_data_df, subsets=['external'], nonfeat_cols=id_cols)  
             testX, testy = array_dict['external']
 
+            array_dict = get_arrays(df=holdout_train_df, subsets=['train'], nonfeat_cols=id_cols)
+            trainX, _ = array_dict['train']
+            test_dist,_,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
+
             for rf_name, rf_model in rf_type_dict.items():
                 count += 1
                 
@@ -125,6 +133,7 @@ if __name__ == '__main__':
                 nb_data_df['model_spec']=rf_name
                 nb_data_df['modeling_type']='RF'
                 nb_data_df['set']='external'
+                nb_data_df['ADdist'] = test_dist
                 test_preds = nb_data_df.join(pd.DataFrame(external_pred))
                 all_test_preds.append(test_preds)
 

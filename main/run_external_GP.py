@@ -6,6 +6,11 @@ import os
 import pickle
 import pandas as pd
 from time import time
+
+import sys
+sys.path.append(str(Path(__file__).resolve().parents[1] / "plots"))
+from plots.distance_distributions import calc_AD_kmean_dist_new
+
 def load_and_predict(model_path, likelihood_path, testX, testy, kernel='matern'):
     """
     Get pickled model+likelihood and run predictions new datasets
@@ -68,14 +73,15 @@ if __name__ == '__main__':
     if not os.path.exists(results_path):
         os.makedirs(results_path)
 
-    all_train_results = []
     all_test_results = []
+    all_test_preds = []
     count = 0
 
     for nek in neks:
         for samp in samps:
             count += 1
             holdout_root_name = f'{nek}_MFP_{samp}'
+            holdout_train_df = pd.read_csv(datasets_root / samp / f'{holdout_root_name}.csv')
             root_name = f'{nek}_MFP_external'
             samp_dir = '0_external'
             data_path = os.path.join(datasets_root, '0_external', f"{root_name}.csv")
@@ -90,7 +96,12 @@ if __name__ == '__main__':
             testX, testy = tensor_dict['external']
             external_metrics, external_pred = load_and_predict(f'{pickled_model_path}/{holdout_root_name}_matern.pkl',
                          f'{pickled_model_path}/{holdout_root_name}_matern_likelihood.pkl', testX, testy, kernel='matern')
-        
+
+            array_dict = get_arrays(df=holdout_train_df, subsets=['train'], nonfeat_cols=id_cols)
+            trainX, _ = array_dict['train']
+            array_dict = get_arrays(df=nb_data_df, subsets=['external'], nonfeat_cols=id_cols)
+            testX, _ = array_dict['external']
+            test_dist,_,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
 
             test_results = pd.DataFrame(external_metrics, index=[0])
             test_results['NEK'] = nek
@@ -109,6 +120,7 @@ if __name__ == '__main__':
             nb_data_df['model_spec']='matern'
             nb_data_df['modeling_type']='GP'
             nb_data_df['set']='external'
+            nb_data_df['ADdist'] = test_dist
             test_preds = nb_data_df.join(pd.DataFrame(external_pred))
             all_test_preds.append(test_preds)
          
