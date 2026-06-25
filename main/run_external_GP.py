@@ -9,7 +9,7 @@ from time import time
 
 import sys
 sys.path.append(str(Path(__file__).resolve().parents[1] / "plots"))
-from plots.distance_distributions import calc_AD_kmean_dist_new
+from distance_distributions import calc_AD_kmean_dist_new
 
 def load_and_predict(model_path, likelihood_path, testX, testy, kernel='matern'):
     """

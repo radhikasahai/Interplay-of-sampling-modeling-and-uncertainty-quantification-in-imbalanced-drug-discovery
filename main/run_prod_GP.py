@@ -9,7 +9,7 @@ from time import time
 
 import sys
 sys.path.append(str(Path(__file__).resolve().parents[1] / "plots"))
-from plots.distance_distributions import calc_AD_kmean_dist_new
+from distance_distributions import calc_AD_kmean_dist_new
 
 
 if __name__ == '__main__':
@@ -67,14 +67,13 @@ if __name__ == '__main__':
                     count += 1
                     root_name = f'{nek}_{feat}_{samp}'
 
-                    samp_dir = 'ORIG' if samp == 'Orig' else samp
-                    data_path = os.path.join(datasets_root, samp_dir, f"{root_name}.csv")
+                    data_path = os.path.join(datasets_root, samp, f"{root_name}.csv")
                     data_df = pd.read_csv(data_path)
                     cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in data_df.columns]
                     data_df = data_df.drop(columns=cols_to_drop)
+                    print(data_df.subset.value_counts())
 
                     print(f'{count}. {nek} {feat} {samp} {kernel}')
-
                     tensor_dict = make_torch_tens_float(df=data_df, subsets=['train', 'test'], nonfeat_cols=id_cols)
                     trainX, trainy = tensor_dict['train']
                     testX, testy = tensor_dict['test']

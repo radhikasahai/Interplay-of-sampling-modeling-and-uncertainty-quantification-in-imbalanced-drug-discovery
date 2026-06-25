@@ -205,9 +205,9 @@ def make_torch_tens_float(df=None, subsets=['train', 'test'], nonfeat_cols=None)
     for subset in subsets:
         if subset not in df['subset'].unique():
             raise ValueError(f"Subset '{subset}' not found in the DataFrame. Available subsets: {df['subset'].unique()}")
-        df=df[df['subset']==subset]
-        X_df = df.drop(columns=nonfeat_cols)
-        y_df = df['active']
+        temp_df=df[df['subset']==subset]
+        X_df = temp_df.drop(columns=nonfeat_cols)
+        y_df = temp_df['active']
         x_temp = X_df.to_numpy().astype("double") # double
         y_temp = y_df.to_numpy().flatten().astype("double") # double
         X_tensor = torch.as_tensor(x_temp, dtype=torch.float32)

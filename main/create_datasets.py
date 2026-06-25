@@ -279,9 +279,9 @@ def get_arrays(file_path="None", root_name=None, df=None, subsets=['train', 'tes
     for subset in subsets:
         if subset not in df["subset"].unique():
             raise ValueError(f"Subset '{subset}' not found in the DataFrame.")
-        X = df[df["subset"] == subset]
-        y = X["active"].to_numpy().reshape(-1)
-        X = X.drop(columns=nonfeat_cols)
+        temp_df = df[df["subset"] == subset]
+        y = temp_df["active"].to_numpy().reshape(-1)
+        X = temp_df.drop(columns=nonfeat_cols)
         array_dict[subset] = (X, y)
     return array_dict
 
