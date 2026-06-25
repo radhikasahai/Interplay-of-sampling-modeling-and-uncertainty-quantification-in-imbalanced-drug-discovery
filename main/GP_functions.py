@@ -102,6 +102,7 @@ class Trainer:
             class_pred (torch.Tensor): The predicted class labels.
             probabilities (torch.Tensor): MC-averaged class probabilities, shape [num_classes, n_points].
             prob_stds (torch.Tensor): Std of MC class probabilities, shape [num_classes, n_points].
+            entropy (torch.Tensor): The entropy of the predicted class probabilities, shape [n_points].
         """
         self.model.eval()
         self.likelihood.eval()
@@ -123,7 +124,11 @@ class Trainer:
                 probabilities = mean_probs / mean_probs.sum(dim=0, keepdim=True)
                 prob_stds = torch.full_like(probabilities, float("nan"))
             
-        return class_pred, probabilities, prob_stds
+            # predictive entropy
+            probs_safe= probabilities.clamp_min(1e-12)
+            entropy = -(probs_safe * probs_safe.log()).sum(dim=0)
+
+        return class_pred, probabilities, prob_stds, entropy
     
 
     def gp_results(self, x_input, y_true, n_samples=256, compute_uq=True, printout=True): 
@@ -135,11 +140,11 @@ class Trainer:
             y_true (torch.Tensor or numpy.ndarray): The true labels for the input data.
             n_samples (int): Number of Monte Carlo samples for probability estimation.
             compute_uq (bool): Whether to run MC sampling for UQ outputs.
-        
+            printout (bool): Whether to print the evaluation metrics.
         Returns:
             dict: A dictionary containing evaluation metrics and confusion matrix components.
         """
-        class_pred, probabilities, prob_stds = self.predict(
+        class_pred, probabilities, prob_stds, entropy = self.predict(
             x_input,
             n_samples=n_samples,
             compute_uq=compute_uq,
@@ -149,7 +154,12 @@ class Trainer:
             y_true = y_true.detach().cpu().numpy().reshape(-1)
         probs_np = to_numpy(probabilities)
         prob_stds_np = to_numpy(prob_stds)
+        entropy_np = to_numpy(entropy)
+
+        pred_prob_class0 = probs_np[0, :]
         pred_prob_class1 = probs_np[1, :]
+        pred_prob_std_class1 = prob_stds_np[1, :]
+
         pred_type = prediction_type(y_true, y_pred)
 
         metrics_dict = calculate_binary_classification_metrics(
@@ -165,9 +175,10 @@ class Trainer:
         pred_dict = {
             'true_label': y_true,
             'prediction': y_pred,
-            'pred_prob_class0': probs_np[0, :],
+            'pred_prob_class0': pred_prob_class0,
             'pred_prob_class1': pred_prob_class1,
-            'pred_prob_std_class1': prob_stds_np[1, :],
+            'pred_prob_std_class1': pred_prob_std_class1,
+            'pred_entropy': entropy_np,
             'prediction_type': pred_type
         }
         
