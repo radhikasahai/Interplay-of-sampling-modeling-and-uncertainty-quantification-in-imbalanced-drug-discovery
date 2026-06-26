@@ -122,9 +122,15 @@ class Trainer:
                 mean_probs = observed_pred.mean.clamp_min(1e-12)
                 probabilities = mean_probs / mean_probs.sum(dim=0, keepdim=True)
                 prob_stds = torch.full_like(probabilities, float("nan"))
-            
+            print(dist.loc.shape)
+            print(samples.size())
+            print(normalized.size())
+            print(probabilities.size())
+            print(prob_stds.size())
+
+           
         return class_pred, probabilities, prob_stds
-    
+     
 
     def gp_results(self, x_input, y_true, n_samples=256, compute_uq=True, printout=True): 
         """
@@ -170,6 +176,9 @@ class Trainer:
             'pred_prob_std_class1': prob_stds_np[1, :],
             'prediction_type': pred_type
         }
+      
+        print(probs_np.shape)
+        print(prob_stds_np.shape)
         
         return metrics_dict, pred_dict
 

@@ -85,10 +85,10 @@ if __name__ == '__main__':
                         random_state=random_state,
                     )
 
-                    with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}.pkl"), 'wb') as f: 
-                        pickle.dump(model,f)
-                    with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}_likelihood.pkl"), 'wb') as f: 
-                        pickle.dump(likelihood,f)
+                    # with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}.pkl"), 'wb') as f: 
+                    #     pickle.dump(model,f)
+                    # with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}_likelihood.pkl"), 'wb') as f: 
+                    #     pickle.dump(likelihood,f)
                 
                     train_results = pd.DataFrame(train_metrics, index=[0])
                     train_results['model'] = f'{root_name}_{kernel}'
@@ -110,13 +110,13 @@ if __name__ == '__main__':
                     test_results['set'] = 'holdout'
                     all_test_results.append(test_results[final_cols])
 
-                    pd.DataFrame(train_preds).to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_prod_train_preds.csv"), index=False)
-                    pd.DataFrame(test_preds).to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_prod_holdout_preds.csv"), index=False)
+                    #pd.DataFrame(train_preds).to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_prod_train_preds.csv"), index=False)
+                    #pd.DataFrame(test_preds).to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_prod_holdout_preds.csv"), index=False)
 
     all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
     all_train_results = pd.concat(all_train_results, ignore_index=True).reindex(columns=final_cols)
-    all_test_results.to_csv(os.path.join(results_path, "all_GP_prod_holdout_results.csv"), index=False)
-    all_train_results.to_csv(os.path.join(results_path, "all_GP_prod_train_results.csv"), index=False)
+    #all_test_results.to_csv(os.path.join(results_path, "all_GP_prod_holdout_results.csv"), index=False)
+    #all_train_results.to_csv(os.path.join(results_path, "all_GP_prod_train_results.csv"), index=False)
 
     end_time = time()
     elapsed_time = end_time - start_time
