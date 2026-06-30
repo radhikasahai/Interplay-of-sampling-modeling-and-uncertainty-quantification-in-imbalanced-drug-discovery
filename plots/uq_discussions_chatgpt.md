@@ -419,6 +419,228 @@ Instead:
 
 I think this is a substantially stronger and more novel story than the one you started with, and it's well aligned with a JCIM audience interested in practical uncertainty quantification for drug discovery.
 
+---
+# AD index
+"the AD dists are barely different - top row. but i guess for the most significant ones the ad dist for correct is actually higher than incorrect"
+
+I think that's exactly what's happening, and it's a good example of why you need to distinguish **statistical significance** from **predictive usefulness**.
+
+Looking at the top row, I agree with your visual assessment:
+
+* The AD distributions are **very similar** for correct and incorrect predictions.
+* The shifts are modest.
+* The overlap is enormous.
+
+That immediately tells me AD is unlikely to be a strong uncertainty metric by itself.
+
+Now compare that with the entropy row.
+
+For several models (ORIG RFs, SMOTE RFs, ORIG GP), the distributions are clearly shifted apart. That's exactly why they achieved ED-AUROCs around 0.8.
+
+---
+
+## The interesting part is the direction
+
+For UNDER_RF, UNDER_matern_GP and SMOTE_RF you noticed:
+
+> correct predictions seem to have slightly larger AD distances.
+
+That would explain everything.
+
+Remember your ED-AUROC assumes
+
+```text
+larger AD
+    ↓
+more likely incorrect
+```
+
+But if the opposite is true
+
+```text
+larger AD
+    ↓
+more likely correct
+```
+
+then
+
+ED-AUROC
+
+becomes
+
+```text
+0.35
+```
+
+instead of
+
+```text
+0.65
+```
+
+Exactly what you're observing.
+
+---
+
+## Why might that happen?
+
+I actually have a hypothesis.
+
+Your AD index measures
+
+```text
+distance to training chemistry
+```
+
+using Morgan fingerprints and Tanimoto.
+
+But the sampling strategies change **which chemistry the model learns well.**
+
+For example:
+
+Original model
+
+```text
+common chemistry
+
+↓
+
+easy
+```
+
+Novel chemistry
+
+↓
+
+hard
+
+Classical AD assumption holds.
+
+---
+
+SMOTE
+
+Synthetic minority compounds fill in sparse active regions.
+
+Now some compounds that were
+
+```text
+far away
+```
+
+from the original training distribution
+
+are actually easier for the classifier because the decision boundary has expanded.
+
+---
+
+UNDER
+
+Undersampling removes many majority compounds.
+
+Now the difficult compounds may actually be
+
+```text
+inside
+```
+
+the dense training region
+
+where active/inactive overlap exists,
+
+rather than outside it.
+
+So AD no longer tracks classification difficulty.
+
+---
+
+## I actually wouldn't emphasize the p-values
+
+I'd emphasize the **effect size**.
+
+For example:
+
+Suppose
+
+Median AD
+
+```text
+Correct
+
+1.62
+```
+
+Incorrect
+
+```text
+1.49
+```
+
+The p-value might be
+
+```text
+0.0001
+```
+
+because
+
+N=600.
+
+But biologically,
+
+that's tiny.
+
+---
+
+## My conclusion would be
+
+Something like:
+
+> Applicability-domain distance exhibited only modest differences between correct and incorrect predictions across models. Although statistically significant shifts were observed for several sampling strategies, the distributions remained highly overlapping, resulting in poor error-detection performance (ED-AUROC ≈ 0.3–0.6). In contrast, learned uncertainty metrics such as predictive entropy and posterior/ensemble probability dispersion produced substantially greater separation between correct and incorrect predictions.
+
+That says exactly what the figures show.
+
+---
+
+## One thing I would do
+
+I would almost stop looking at p-values.
+
+Instead compute:
+
+```python
+delta = np.median(correct) - np.median(incorrect)
+```
+
+or
+
+Cliff's delta.
+
+That tells you
+
+> how big
+
+the shift is.
+
+I suspect you'll find:
+
+```text
+Entropy
+
+large effect
+
+Prob std
+
+large effect
+
+AD
+
+tiny effect
+```
+
+which is really the story your figures are already telling. It explains why AD can sometimes be statistically significant while still being a poor uncertainty metric: the distributions are shifted only slightly and overlap heavily, so AD ranks prediction errors much worse than the learned uncertainty measures.
+
 
 # AD index analysis & activity cliff suggestion
 
@@ -627,33 +849,269 @@ Prediction errors are apparently driven more by the latter.
 That's actually a really coherent framework.
 
 ---
+# Active vs All compounds
 
-## One tiny coding suggestion
+"Comparing Active vs All compounds 
 
-You're overwriting `p`:
+we get a pretty different story in terms of UQ - for all compounds, the orig/smote datasets and models have better calibration between UQ and prediction correctness, while it seems to flip (soft-touch here because there's only 80 active compounds for this NEK5 dataset in the external test set) for the active-only subset: undersampling and bootstrap RF are the best calibrated. AD dist also becomes more prominent as a calibrator for active-only (neg vs pos AD dist only works for the full dataset it's weird for the active only set)"
 
-```python
-stat, p = mannwhitneyu(...)
-rho, p = spearmanr(...)
+I think this is actually one of the most interesting results you've shown me, and it's much more nuanced than "model X has the best UQ."
+
+The key point is that **you're changing the evaluation population**, and that changes what "good uncertainty" means.
+
+---
+
+# All compounds
+
+The question is:
+
+> Can uncertainty identify any prediction error?
+
+Since your datasets are highly imbalanced, this is dominated by:
+
+* TN vs FP
+* to a lesser extent TP vs FN
+
+Your ED-AUROC results consistently show:
+
+```
+Original ≈ SMOTE > UNDER
 ```
 
-So your printed `p` is only the Spearman p-value.
+That's a robust result.
 
-I'd do:
+---
 
-```python
-mw_stat, mw_p = mannwhitneyu(correct, incorrect, alternative="two-sided")
-rho, rho_p = spearmanr(temp.ADdist, temp.pred_prob_std_class1)
+# Active compounds only
 
-print(
-    f"{model}: "
-    f"MW p={mw_p:.3g}, "
-    f"ρ={rho:.3f}, "
-    f"ρ p={rho_p:.3g}, "
-    f"Δ={delta:.3f}"
-)
+Now you've removed every TN.
+
+The question becomes:
+
+> Can uncertainty identify missed actives (false negatives)?
+
+This is a fundamentally different problem.
+
+Now you're comparing only
+
+```
+TP
+vs
+FN
 ```
 
-That way you'll have the correct significance values for both tests.
+instead of
 
-Overall, I think you've now separated three distinct ideas—**novelty (AD)**, **model uncertainty**, and **prediction reliability**—instead of treating them as interchangeable. That's a much stronger conceptual foundation for the Results and Discussion sections.
+```
+TP + TN
+vs
+FP + FN
+```
+
+---
+
+# Why UNDER might suddenly look better
+
+This actually makes intuitive sense.
+
+Undersampling explicitly changes the minority-class decision boundary.
+
+Its main goal is:
+
+> Improve recall on actives.
+
+If it also assigns higher uncertainty to the remaining difficult actives, then it should perform better specifically on TP/FN discrimination.
+
+That doesn't contradict the poorer all-compound ED-AUROC.
+
+It simply means
+
+> undersampling may produce uncertainty that is more informative **within the minority class** while being less useful globally.
+
+That's a scientifically interesting distinction.
+
+---
+
+# AD is also telling a different story
+
+This surprised me too.
+
+For all compounds:
+
+AD is basically useless.
+
+For actives only:
+
+AD suddenly becomes informative.
+
+That actually has a plausible explanation.
+
+---
+
+For the whole dataset:
+
+Many inactive compounds are
+
+* structurally novel
+* but biologically easy
+
+So AD doesn't predict errors.
+
+---
+
+Within the active class:
+
+All compounds are already in the difficult region of chemical space.
+
+Now structural distance may actually matter.
+
+Activity cliffs.
+
+Sparse active chemistry.
+
+Generalization.
+
+So AD becomes much more relevant.
+
+---
+
+# I actually think this is the story
+
+Rather than
+
+> AD doesn't work.
+
+I'd say
+
+> The usefulness of applicability-domain analysis depends on the prediction task.
+
+Global prediction
+
+↓
+
+AD weak.
+
+Minority-class prediction
+
+↓
+
+AD more informative.
+
+---
+
+# One caution
+
+I would soften this substantially because of sample size.
+
+You said
+
+> about 80 actives
+
+That's not tiny, but it's much smaller than the full dataset.
+
+The ED-AUROC estimates will have much larger uncertainty.
+
+I'd probably say something like
+
+> On the active-only subset, undersampling and bootstrap RF models exhibited higher ED-AUROC values than observed in the full dataset. Although this trend should be interpreted cautiously because of the substantially smaller evaluation set, it suggests that uncertainty estimates produced by these models may be more informative for distinguishing true from missed actives.
+
+That feels appropriately cautious.
+
+---
+
+# I think you've actually uncovered two different notions of UQ quality
+
+## Global reliability
+
+Can I trust this prediction overall?
+
+Evaluated by
+
+```
+All compounds
+```
+
+This is the most statistically robust analysis.
+
+---
+
+## Minority-class reliability
+
+Can I trust predicted actives?
+
+Evaluated by
+
+```
+Active compounds
+```
+
+This is arguably the more relevant drug-discovery question.
+
+---
+
+Those aren't competing analyses.
+
+They're complementary.
+
+---
+
+# I would actually structure the Results this way
+
+### 1.
+
+Prediction performance
+
+* BA
+* MCC
+* Recall
+
+---
+
+### 2.
+
+Global UQ
+
+(All compounds)
+
+Main conclusion:
+
+```
+Original ≈ SMOTE > UNDER
+```
+
+---
+
+### 3.
+
+Minority-class UQ
+
+(Actives only)
+
+Main conclusion:
+
+```
+UNDER may provide more informative uncertainty for actives.
+```
+
+with the explicit caveat of the smaller sample size.
+
+---
+
+### 4.
+
+Applicability domain
+
+Main conclusion:
+
+> AD is a poor global predictor of prediction errors but may provide additional information for active compounds.
+
+---
+
+## One thing I'd recommend adding
+
+I would compute **bootstrap confidence intervals** for the active-only ED-AUROC (e.g., by resampling the active subset 1,000 times). With only ~80 actives, the point estimates alone are likely to be noisy. If the confidence intervals for the undersampled models overlap substantially with those of the original or SMOTE models, you can present the active-only findings as an intriguing trend rather than a definitive ranking. If the intervals remain clearly separated, the result becomes much stronger.
+
+Overall, I think your paper is evolving toward a richer conclusion:
+
+* **Global uncertainty quality** and **minority-class uncertainty quality** are not necessarily optimized by the same sampling strategy.
+* Evaluating only one of these could miss important behavior relevant to drug discovery, where identifying and prioritizing true actives is often the primary objective.
