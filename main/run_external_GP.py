@@ -1,3 +1,4 @@
+from create_datasets import get_arrays
 from GP_functions import *
 from pathlib import Path
 import argparse
@@ -5,6 +6,11 @@ import os
 import pickle
 import pandas as pd
 from time import time
+
+import sys
+sys.path.append(str(Path(__file__).resolve().parents[1] / "plots"))
+from distance_distributions import calc_AD_kmean_dist_new
+
 def load_and_predict(model_path, likelihood_path, testX, testy, kernel='matern'):
     """
     Get pickled model+likelihood and run predictions new datasets
@@ -37,7 +43,7 @@ if __name__ == '__main__':
     repo_root = Path(__file__).resolve().parents[1]
     datasets_root = repo_root / "datasets"
 
-    id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'active']
+    id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'subset','active']
     final_cols = [
         'NEK', 'model', 'strategy', 'feat_type', 'model_spec', 'cm', 'recall',
         '1-specificity', 'specificity', 'accuracy', 'precision', 'f1',
@@ -67,34 +73,35 @@ if __name__ == '__main__':
     if not os.path.exists(results_path):
         os.makedirs(results_path)
 
-    all_train_results = []
     all_test_results = []
+    all_test_preds = []
     count = 0
 
     for nek in neks:
         for samp in samps:
             count += 1
             holdout_root_name = f'{nek}_MFP_{samp}'
+            holdout_train_df = pd.read_csv(datasets_root / samp / f'{holdout_root_name}.csv')
             root_name = f'{nek}_MFP_external'
             samp_dir = '0_external'
             data_path = os.path.join(datasets_root, '0_external', f"{root_name}.csv")
             data_df = pd.read_csv(data_path)
             cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in data_df.columns]
             nb_data_df = data_df.drop(columns=cols_to_drop)
+            nb_data_df['subset'] = 'external'
 
             print(f'{count}. {nek} MFP {samp} matern')
-
-            testX_df = nb_data_df.drop(columns=id_cols)
-            testy_df = nb_data_df['active']
-            test_x_temp = testX_df.to_numpy().astype("double") #double 
-            test_y_temp = testy_df.to_numpy().flatten().astype("double") #double 
-            testX = torch.as_tensor(test_x_temp, dtype=torch.float32)
-            testy = torch.as_tensor(test_y_temp, dtype=torch.float32)
             
-               
+            tensor_dict = make_torch_tens_float(df=nb_data_df, subsets=['external'], nonfeat_cols=id_cols)
+            testX, testy = tensor_dict['external']
             external_metrics, external_pred = load_and_predict(f'{pickled_model_path}/{holdout_root_name}_matern.pkl',
                          f'{pickled_model_path}/{holdout_root_name}_matern_likelihood.pkl', testX, testy, kernel='matern')
-        
+
+            array_dict = get_arrays(df=holdout_train_df, subsets=['train'], nonfeat_cols=id_cols)
+            trainX, _ = array_dict['train']
+            array_dict = get_arrays(df=nb_data_df, subsets=['external'], nonfeat_cols=id_cols)
+            testX, _ = array_dict['external']
+            test_dist,_,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
 
             test_results = pd.DataFrame(external_metrics, index=[0])
             test_results['NEK'] = nek
@@ -106,11 +113,23 @@ if __name__ == '__main__':
             test_results['set'] = 'external'
             all_test_results.append(test_results[final_cols])
 
+            nb_data_df=nb_data_df[id_cols].reset_index(drop=True)
+            nb_data_df['model']=f'{holdout_root_name}_matern'
+            nb_data_df['feat_type']='MFP'
+            nb_data_df['strategy']=samp
+            nb_data_df['model_spec']='matern'
+            nb_data_df['modeling_type']='GP'
+            nb_data_df['set']='external'
+            nb_data_df['ADdist'] = test_dist
+            test_preds = nb_data_df.join(pd.DataFrame(external_pred))
+            all_test_preds.append(test_preds)
          
-            pd.DataFrame(external_pred).to_csv(os.path.join(results_path, f"{holdout_root_name}_GP_matern_prod_external_preds.csv"), index=False)
+            test_preds.to_csv(os.path.join(results_path, f"{holdout_root_name}_GP_matern_prod_external_preds.csv"), index=False)
 
     all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
     all_test_results.to_csv(os.path.join(results_path, "all_GP_prod_external_results.csv"), index=False)
+    all_test_preds = pd.concat(all_test_preds, ignore_index=True)
+    all_test_preds.to_csv(os.path.join(results_path, "all_GP_prod_external_preds.csv"), index=False)
 
     end_time = time()
     elapsed_time = end_time - start_time

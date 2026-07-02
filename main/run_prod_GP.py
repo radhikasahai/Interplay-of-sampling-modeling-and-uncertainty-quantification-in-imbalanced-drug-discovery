@@ -1,10 +1,15 @@
 from GP_functions import make_torch_tens_float, gp_models
+from create_datasets import get_arrays
 from pathlib import Path
 import argparse
 import os
 import pickle
 import pandas as pd
 from time import time
+
+import sys
+sys.path.append(str(Path(__file__).resolve().parents[1] / "plots"))
+from distance_distributions import calc_AD_kmean_dist_new
 
 
 if __name__ == '__main__':
@@ -51,6 +56,8 @@ if __name__ == '__main__':
 
     all_train_results = []
     all_test_results = []
+    all_train_preds = []
+    all_test_preds = []
     count = 0
 
     for nek in neks:
@@ -60,18 +67,17 @@ if __name__ == '__main__':
                     count += 1
                     root_name = f'{nek}_{feat}_{samp}'
 
-                    samp_dir = 'ORIG' if samp == 'Orig' else samp
-                    data_path = os.path.join(datasets_root, samp_dir, f"{root_name}.csv")
+                    data_path = os.path.join(datasets_root, samp, f"{root_name}.csv")
                     data_df = pd.read_csv(data_path)
                     cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in data_df.columns]
                     data_df = data_df.drop(columns=cols_to_drop)
-
+                    print(data_df.subset.value_counts())
 
                     print(f'{count}. {nek} {feat} {samp} {kernel}')
-                    # print(data_df['subset'].value_counts())
+                    tensor_dict = make_torch_tens_float(df=data_df, subsets=['train', 'test'], nonfeat_cols=id_cols)
+                    trainX, trainy = tensor_dict['train']
+                    testX, testy = tensor_dict['test']
 
-
-                    trainX, trainy, testX, testy = make_torch_tens_float(df=data_df, nonfeat_cols=id_cols)
                     model, likelihood, train_metrics, test_metrics, train_preds, test_preds = gp_models(
                         trainX,
                         trainy,
@@ -84,11 +90,16 @@ if __name__ == '__main__':
                         printout=False,
                         random_state=random_state,
                     )
-
                     with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}.pkl"), 'wb') as f: 
                         pickle.dump(model,f)
                     with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}_likelihood.pkl"), 'wb') as f: 
                         pickle.dump(likelihood,f)
+
+                    array_dict = get_arrays(df=data_df, subsets=['train', 'test'], nonfeat_cols=id_cols)
+                    trainX, _ = array_dict['train']
+                    testX, _ = array_dict['test']
+                    train_dist,_,_ = calc_AD_kmean_dist_new(trainX, trainX, k=7)
+                    test_dist, _,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
                 
                     train_results = pd.DataFrame(train_metrics, index=[0])
                     train_results['model'] = f'{root_name}_{kernel}'
@@ -110,13 +121,39 @@ if __name__ == '__main__':
                     test_results['set'] = 'holdout'
                     all_test_results.append(test_results[final_cols])
 
-                    pd.DataFrame(train_preds).to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_prod_train_preds.csv"), index=False)
-                    pd.DataFrame(test_preds).to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_prod_holdout_preds.csv"), index=False)
+                    train_df=data_df[data_df['subset']=='train'].reset_index(drop=True)[id_cols]
+                    train_df['model']=f'{root_name}_{kernel}'
+                    train_df['feat_type']=feat
+                    train_df['strategy']=samp
+                    train_df['model_spec']=kernel
+                    train_df['modeling_type']='GP'
+                    train_df['set']='holdout'
+                    train_df['ADdist'] = train_dist
+                    train_preds=train_df.join(pd.DataFrame(train_preds))
+                    all_train_preds.append(train_preds)
+                    
+                    test_df=data_df[data_df['subset']=='test'].reset_index(drop=True)[id_cols]
+                    test_df['model']=f'{root_name}_{kernel}'
+                    test_df['feat_type']=feat
+                    test_df['strategy']=samp
+                    test_df['model_spec']=kernel
+                    test_df['modeling_type']='GP'
+                    test_df['set']='holdout'
+                    test_df['ADdist'] = test_dist
+                    test_preds=test_df.join(pd.DataFrame(test_preds))
+                    all_test_preds.append(test_preds)
+
+                    train_preds.to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_prod_train_preds.csv"), index=False)
+                    test_preds.to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_prod_holdout_preds.csv"), index=False)
 
     all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
     all_train_results = pd.concat(all_train_results, ignore_index=True).reindex(columns=final_cols)
+    all_test_preds = pd.concat(all_test_preds, ignore_index=True)
+    all_train_preds = pd.concat(all_train_preds, ignore_index=True)
     all_test_results.to_csv(os.path.join(results_path, "all_GP_prod_holdout_results.csv"), index=False)
     all_train_results.to_csv(os.path.join(results_path, "all_GP_prod_train_results.csv"), index=False)
+    all_test_preds.to_csv(os.path.join(results_path, "all_GP_prod_holdout_preds.csv"), index=False)
+    all_train_preds.to_csv(os.path.join(results_path, "all_GP_prod_train_preds.csv"), index=False)
 
     end_time = time()
     elapsed_time = end_time - start_time

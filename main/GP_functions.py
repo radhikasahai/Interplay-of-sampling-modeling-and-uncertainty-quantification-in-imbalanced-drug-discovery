@@ -102,6 +102,7 @@ class Trainer:
             class_pred (torch.Tensor): The predicted class labels.
             probabilities (torch.Tensor): MC-averaged class probabilities, shape [num_classes, n_points].
             prob_stds (torch.Tensor): Std of MC class probabilities, shape [num_classes, n_points].
+            entropy (torch.Tensor): The entropy of the predicted class probabilities, shape [n_points].
         """
         self.model.eval()
         self.likelihood.eval()
@@ -123,7 +124,11 @@ class Trainer:
                 probabilities = mean_probs / mean_probs.sum(dim=0, keepdim=True)
                 prob_stds = torch.full_like(probabilities, float("nan"))
             
-        return class_pred, probabilities, prob_stds
+            # predictive entropy
+            probs_safe= probabilities.clamp_min(1e-12)
+            entropy = -(probs_safe * probs_safe.log()).sum(dim=0)
+
+        return class_pred, probabilities, prob_stds, entropy
     
 
     def gp_results(self, x_input, y_true, n_samples=256, compute_uq=True, printout=True): 
@@ -135,11 +140,11 @@ class Trainer:
             y_true (torch.Tensor or numpy.ndarray): The true labels for the input data.
             n_samples (int): Number of Monte Carlo samples for probability estimation.
             compute_uq (bool): Whether to run MC sampling for UQ outputs.
-        
+            printout (bool): Whether to print the evaluation metrics.
         Returns:
             dict: A dictionary containing evaluation metrics and confusion matrix components.
         """
-        class_pred, probabilities, prob_stds = self.predict(
+        class_pred, probabilities, prob_stds, entropy = self.predict(
             x_input,
             n_samples=n_samples,
             compute_uq=compute_uq,
@@ -149,7 +154,12 @@ class Trainer:
             y_true = y_true.detach().cpu().numpy().reshape(-1)
         probs_np = to_numpy(probabilities)
         prob_stds_np = to_numpy(prob_stds)
+        entropy_np = to_numpy(entropy)
+
+        pred_prob_class0 = probs_np[0, :]
         pred_prob_class1 = probs_np[1, :]
+        pred_prob_std_class1 = prob_stds_np[1, :]
+
         pred_type = prediction_type(y_true, y_pred)
 
         metrics_dict = calculate_binary_classification_metrics(
@@ -165,16 +175,17 @@ class Trainer:
         pred_dict = {
             'true_label': y_true,
             'prediction': y_pred,
-            'pred_prob_class0': probs_np[0, :],
+            'pred_prob_class0': pred_prob_class0,
             'pred_prob_class1': pred_prob_class1,
-            'pred_prob_std_class1': prob_stds_np[1, :],
+            'pred_prob_std_class1': pred_prob_std_class1,
+            'pred_entropy': entropy_np,
             'prediction_type': pred_type
         }
         
         return metrics_dict, pred_dict
 
 
-def make_torch_tens_float(df=None, nonfeat_cols=None): 
+def make_torch_tens_float(df=None, subsets=['train', 'test'], nonfeat_cols=None): 
     '''Convert a pandas DataFrame into PyTorch tensors for training and testing.
 
     Args:
@@ -190,25 +201,20 @@ def make_torch_tens_float(df=None, nonfeat_cols=None):
     if df is None or nonfeat_cols is None:
         raise ValueError("Both 'df' and 'nonfeat_cols' must be provided.")
     
-    train_df = df[df['subset'] == 'train']
-    test_df = df[df['subset'] == 'test']
+    tensor_dict={}
+    for subset in subsets:
+        if subset not in df['subset'].unique():
+            raise ValueError(f"Subset '{subset}' not found in the DataFrame. Available subsets: {df['subset'].unique()}")
+        temp_df=df[df['subset']==subset]
+        X_df = temp_df.drop(columns=nonfeat_cols)
+        y_df = temp_df['active']
+        x_temp = X_df.to_numpy().astype("double") # double
+        y_temp = y_df.to_numpy().flatten().astype("double") # double
+        X_tensor = torch.as_tensor(x_temp, dtype=torch.float32)
+        y_tensor = torch.as_tensor(y_temp, dtype=torch.float32)
+        tensor_dict[subset] = (X_tensor, y_tensor)
     
-    trainX_df = train_df.drop(columns=nonfeat_cols)
-    testX_df = test_df.drop(columns=nonfeat_cols)
-    trainy_df = train_df['active']
-    testy_df = test_df['active']
-
-    train_x_temp = trainX_df.to_numpy().astype("double") # double 
-    test_x_temp = testX_df.to_numpy().astype("double") #double 
-    train_y_temp = trainy_df.to_numpy().flatten().astype("double") #double 
-    test_y_temp = testy_df.to_numpy().flatten().astype("double") #double 
-   
-    trainX = torch.as_tensor(train_x_temp, dtype=torch.float32)
-    trainy = torch.as_tensor(train_y_temp, dtype=torch.float32)
-    testX = torch.as_tensor(test_x_temp, dtype=torch.float32)
-    testy = torch.as_tensor(test_y_temp, dtype=torch.float32)
-    
-    return trainX, trainy, testX, testy
+    return tensor_dict
 
 @timing
 def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=256, compute_uq=True, printout=False, random_state=42):

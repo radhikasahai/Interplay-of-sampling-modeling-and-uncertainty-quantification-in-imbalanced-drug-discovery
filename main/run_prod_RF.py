@@ -9,6 +9,11 @@ import pickle
 import pandas as pd
 from time import time
 
+import sys
+sys.path.append(str(Path(__file__).resolve().parents[1] / "plots"))
+from distance_distributions import calc_AD_kmean_dist_new
+
+
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
@@ -20,6 +25,7 @@ if __name__ == '__main__':
     datasets_root = repo_root / "datasets"
 
     id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'subset', 'active']
+
     final_cols = [
         'NEK', 'model', 'strategy', 'feat_type', 'model_spec', 'cm', 'recall',
         '1-specificity', 'specificity', 'accuracy', 'precision', 'f1',
@@ -70,11 +76,12 @@ if __name__ == '__main__':
 
     rf_type_dict_smote_under = {
         'RF': RandomForestClassifier(bootstrap=True, random_state=random_state),
-        'RF_BalWeight': RandomForestClassifier(bootstrap=True, class_weight='balanced', random_state=random_state),
     }
 
     all_test_results = []
     all_train_results = []
+    all_test_preds = []
+    all_train_preds = []
     count = 0
 
     for nek in neks:
@@ -94,7 +101,12 @@ if __name__ == '__main__':
                 else:
                     raise ValueError(f"Unsupported sampling strategy: {samp}")
 
-                trainX, train_y, testX, test_y = get_arrays(df=data_df, nonfeat_cols=id_cols)
+                array_dict = get_arrays(df=data_df, subsets=['train', 'test'], nonfeat_cols=id_cols)
+                trainX, train_y = array_dict['train']
+                testX, test_y = array_dict['test']
+
+                train_dist,_,_ = calc_AD_kmean_dist_new(trainX, trainX, k=7)
+                test_dist,_,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
 
                 for rf_name, rf_model in rf_type_dict.items():
                     count += 1
@@ -127,13 +139,39 @@ if __name__ == '__main__':
                     test_results['set'] = 'holdout'
                     all_test_results.append(test_results[final_cols])
 
-                    pd.DataFrame(train_preds).to_csv(os.path.join(results_path, f"{root_name}_{rf_name}_prod_train_preds.csv"),index=False,)
-                    pd.DataFrame(test_preds).to_csv(os.path.join(results_path, f"{root_name}_{rf_name}_prod_holdout_preds.csv"),index=False,)
+                    train_df=data_df[data_df['subset']=='train'].reset_index(drop=True)[id_cols]
+                    train_df['model']=f'{root_name}_{rf_name}'
+                    train_df['feat_type']=feat
+                    train_df['strategy']=samp
+                    train_df['model_spec']=rf_name
+                    train_df['modeling_type']='RF'
+                    train_df['set']='holdout'
+                    train_df['ADdist'] = train_dist
+                    train_preds=train_df.join(pd.DataFrame(train_preds))
+                    all_train_preds.append(train_preds)
+                    
+                    test_df=data_df[data_df['subset']=='test'].reset_index(drop=True)[id_cols]
+                    test_df['model']=f'{root_name}_{rf_name}'
+                    test_df['feat_type']=feat
+                    test_df['strategy']=samp
+                    test_df['model_spec']=rf_name
+                    test_df['modeling_type']='RF'
+                    test_df['set']='holdout'
+                    test_df['ADdist'] = test_dist
+                    test_preds=test_df.join(pd.DataFrame(test_preds))
+                    all_test_preds.append(test_preds)
+
+                    train_preds.to_csv(os.path.join(results_path, f"{root_name}_{rf_name}_prod_train_preds.csv"),index=False,)
+                    test_preds.to_csv(os.path.join(results_path, f"{root_name}_{rf_name}_prod_holdout_preds.csv"),index=False,)
 
     all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
     all_train_results = pd.concat(all_train_results, ignore_index=True).reindex(columns=final_cols)
+    all_test_preds = pd.concat(all_test_preds, ignore_index=True)
+    all_train_preds = pd.concat(all_train_preds, ignore_index=True)
     all_test_results.to_csv(os.path.join(results_path, "all_RF_prod_holdout_results.csv"), index=False)
     all_train_results.to_csv(os.path.join(results_path, "all_RF_prod_train_results.csv"), index=False)
+    all_test_preds.to_csv(os.path.join(results_path, "all_RF_prod_holdout_preds.csv"), index=False)
+    all_train_preds.to_csv(os.path.join(results_path, "all_RF_prod_train_preds.csv"), index=False)
 
     end_time = time()
     elapsed_time = end_time - start_time

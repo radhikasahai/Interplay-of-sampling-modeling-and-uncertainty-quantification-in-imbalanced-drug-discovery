@@ -33,6 +33,9 @@ def rf_results(model, x_input, y_true, printout=False, compute_uq=True):
     """
     y_pred = model.predict(x_input)
     prob = model.predict_proba(x_input)
+    prob_safe = np.clip(prob, 1e-12, 1.0)
+    entropy = -(prob_safe * np.log(prob_safe)).sum(axis=1)
+
     if compute_uq:
         prob_std_class1 = _rf_tree_prob_std(model, x_input, target_class=1)
     else:
@@ -55,6 +58,7 @@ def rf_results(model, x_input, y_true, printout=False, compute_uq=True):
         'pred_prob_class0': prob[:, 0],
         'pred_prob_class1': prob[:, 1],
         'pred_prob_std_class1': prob_std_class1,
+        'pred_entropy': entropy,
         'prediction_type': pred_type
     }
   
