@@ -217,7 +217,7 @@ def umap_cluster_panels(
     scaffold_fn,
     prob_col="pred_prob_std_class1",
     scaffold_col="scaffold",
-    figsize=(12, 10),
+    figsize=(14, 10),
     show_scaffold_legend=False,
     suptitle=None,
 ):
@@ -256,6 +256,17 @@ def umap_cluster_panels(
         Dict of {panel_name: (plot_df, embedding)} for each of the 4 panels.
     """
     fig, axes = plt.subplots(2, 2, figsize=figsize)
+    if suptitle is not None:
+        fig.text(
+            0.02,
+            0.5,
+            suptitle,
+            rotation=90,
+            va="center",
+            ha="center",
+            fontsize=16,
+            fontweight="bold",
+        )
 
     preds_plot_df, preds_embedding = umap_preds(
         results_df, X_df.copy(), remove_cols, ax=axes[0, 0]
@@ -279,10 +290,9 @@ def umap_cluster_panels(
         ax=axes[1, 1],
         show_legend=show_scaffold_legend,
     )
-
-    plt.tight_layout()
-    plt.show()
-
+    
+    fig.tight_layout(rect=(0.06, 0, 1, 1))
+    
     results = {
         "preds": (preds_plot_df, preds_embedding),
         "ADdist": (ad_plot_df, ad_embedding),
@@ -300,9 +310,11 @@ if __name__== "__main__":
     results_path = '../results/'
     remove_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'active', 'subset'] 
     extern_remove_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'active'] 
-    models = ['ORIG_RF','ORIG_RF_BalWeight','ORIG_Bstrp_Under_RF',
-           'ORIG_Bstrp_Under_RF_BalWeight','UNDER_RF','SMOTE_RF', 'ORIG_GP_matern',
-           'UNDER_RF_BalWeight','SMOTE_RF_BalWeight']
+   # models = ['ORIG_RF','ORIG_RF_BalWeight','ORIG_Bstrp_Under_RF',
+           #'ORIG_Bstrp_Under_RF_BalWeight','UNDER_RF','SMOTE_RF', 'ORIG_GP_matern',
+           #'UNDER_RF_BalWeight','SMOTE_RF_BalWeight']
+    models = ['ORIG_RF','ORIG_Bstrp_Under_RF','UNDER_RF','SMOTE_RF', 'ORIG_GP_matern',
+           'UNDER_GP_matern','SMOTE_GP_matern']
     all_panel_results = {}
 
     for nek in neks:
@@ -324,20 +336,21 @@ if __name__== "__main__":
                 print(f"[skip] results not found: {results_csv}")
                 continue
 
-            print(f"Plotting {nek} / {model}")
-            fig, panel_results = umap_cluster_panels(
-                results_df=results_df,
+            fig, panel_results = umap_cluster_panels( results_df=results_df,
                 X_df=X_df_extern,
                 remove_cols=extern_remove_cols,
                 extern_df=extern_df,
                 smiles_col='base_rdkit_smiles',
                 scaffold_fn=get_scaffold,
-                suptitle=f"{nek} — {model}",
+                suptitle=f"{nek}\n{model}",
             )
+           
+            #fig.savefig(f'{nek}{model}_umap_cluster_subplot.png', dpi=300, bbox_inches='tight')
+            fig.savefig(f'{nek}_{model}_umap_cluster_subplot.png', dpi=300)
+         
+            plt.close(fig)
 
-            all_panel_results[(nek, model)] = panel_results
-
-            fig.savefig(f'{nek}_{model}_umap_panels.png', dpi=300, bbox_inches='tight')
+          
 
 
 
