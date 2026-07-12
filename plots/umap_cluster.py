@@ -58,7 +58,7 @@ def umap_preds(results_df, X_df, remove_cols, ax=None):
 
 def umap_ADdist(results_df, X_df, remove_cols, ax=None):
     X_df = X_df.drop(columns=remove_cols)
-
+    results_df["ADdist"] = results_df["ADdist"].round(3)
     conditions = [
         (results_df['ADdist'] >= 2),
         (results_df['ADdist'] >= 1.5) & (results_df['ADdist'] < 2),
@@ -82,6 +82,7 @@ def umap_ADdist(results_df, X_df, remove_cols, ax=None):
     plot_df = results_df.copy()
     plot_df["UMAP1"] = embedding[:, 0]
     plot_df["UMAP2"] = embedding[:, 1]
+    print(plot_df["ADbucket"].value_counts())
 
     palette = {
         "<.5": "#2ca02c",
@@ -93,12 +94,14 @@ def umap_ADdist(results_df, X_df, remove_cols, ax=None):
 
     if ax is None:
         _, ax = plt.subplots(figsize=(6, 6))
+    color_order = ["<.5",".5-1","1-1.5","1.5-2",">=2"]
     sns.scatterplot(
         data=plot_df,
         x="UMAP1",
         y="UMAP2",
         hue="ADbucket",
-        palette=palette,
+        hue_order= color_order,
+        palette="viridis",
         s=50,
         alpha=0.85,
         ax=ax,
@@ -134,7 +137,7 @@ def umap_uq_buckets(results_df, X_df, remove_cols, prob_col="pred_prob_std_class
     plot_df['UQbucket'] = np.select(conditions, choices, default='na')
     plot_df["UMAP1"] = embedding[:, 0]
     plot_df["UMAP2"] = embedding[:, 1]
-
+    
     palette = {
         "<.1": "#2ca02c",
         ".1-.2": "#1f77b4",
@@ -146,6 +149,7 @@ def umap_uq_buckets(results_df, X_df, remove_cols, prob_col="pred_prob_std_class
 
     if ax is None:
         _, ax = plt.subplots(figsize=(6, 6))
+    
     sns.scatterplot(
         data=plot_df,
         x="UMAP1",
@@ -313,8 +317,9 @@ if __name__== "__main__":
    # models = ['ORIG_RF','ORIG_RF_BalWeight','ORIG_Bstrp_Under_RF',
            #'ORIG_Bstrp_Under_RF_BalWeight','UNDER_RF','SMOTE_RF', 'ORIG_GP_matern',
            #'UNDER_RF_BalWeight','SMOTE_RF_BalWeight']
-    models = ['ORIG_RF','ORIG_Bstrp_Under_RF','UNDER_RF','SMOTE_RF', 'ORIG_GP_matern',
-           'UNDER_GP_matern','SMOTE_GP_matern']
+    #models = ['ORIG_RF','ORIG_Bstrp_Under_RF','UNDER_RF','SMOTE_RF', 'ORIG_GP_matern',
+           #'UNDER_GP_matern','SMOTE_GP_matern']
+    models = ["ORIG_RF", "ORIG_GP_matern"]
     all_panel_results = {}
 
     for nek in neks:
@@ -350,7 +355,15 @@ if __name__== "__main__":
          
             plt.close(fig)
 
-          
+            rf = pd.read_csv(f'{results_path}{nek}_MFP_UNDER_RF_prod_external_preds.csv')
+            gp = pd.read_csv(f'{results_path}{nek}_MFP_UNDER_GP_matern_prod_external_preds.csv')
+
+            print(
+                nek,
+                np.allclose(rf["ADdist"], gp["ADdist"]),
+                np.max(np.abs(rf["ADdist"] - gp["ADdist"]))
+            )
+                
 
 
 
