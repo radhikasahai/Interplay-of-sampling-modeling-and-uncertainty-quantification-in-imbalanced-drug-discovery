@@ -85,6 +85,20 @@ def enrichment_over_base(tp, tn, fp, fn):
     return precision / prevalence, precision, prevalence, n_pred_pos
 
 
+# Metric columns written to every results file, in order. Shared by the k-fold,
+# production and external runners so a metric added to
+# calculate_binary_classification_metrics is not silently dropped by a
+# hand-written column subset.
+METRIC_COLS = [
+    "cm", "TN", "FP", "FN", "TP",
+    "recall", "1-specificity", "specificity", "accuracy",
+    "precision", "precision_defined", "n_predicted_positive", "prevalence",
+    "enrichment_over_base",
+    "f1", "MCC", "balanced_accuracy",
+    "ROC_AUC", "average_precision", "average_precision_over_base",
+]
+
+
 def prediction_type(true_labels, y_pred):
     return np.where(
         (true_labels == 0) & (y_pred == 0),

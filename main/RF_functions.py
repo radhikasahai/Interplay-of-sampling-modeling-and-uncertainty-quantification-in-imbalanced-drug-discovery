@@ -1,7 +1,7 @@
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from imblearn.ensemble import BalancedRandomForestClassifier
-from model_utils import timing, prediction_type, print_metrics, calculate_binary_classification_metrics
+from model_utils import timing, prediction_type, print_metrics, calculate_binary_classification_metrics, METRIC_COLS
 
 # Columns that must never reach the feature matrix. pct_binding /
 # pct_inhibition are what `active` is thresholded from, so their presence is

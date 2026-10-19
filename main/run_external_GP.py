@@ -1,5 +1,6 @@
 from create_datasets import get_arrays
 from GP_functions import *
+from model_utils import METRIC_COLS
 from threshold_utils import (CRITERIA_INPUTS, KEY_COLS, implied_cost_ratio,
                              labels_at, lookup_threshold, metrics_at,
                              normalize_criterion)
@@ -18,14 +19,6 @@ from distance_distributions import calc_AD_kmean_dist_new
 
 ID_RESULT_COLS = [
     'NEK', 'model', 'strategy', 'feat_type', 'model_spec', 'modeling_type', 'set',
-]
-METRIC_COLS = [
-    'cm', 'TN', 'FP', 'FN', 'TP',
-    'recall', '1-specificity', 'specificity', 'accuracy',
-    'precision', 'precision_defined', 'n_predicted_positive', 'prevalence',
-    'enrichment_over_base',
-    'f1', 'MCC', 'balanced_accuracy',
-    'ROC_AUC', 'average_precision', 'average_precision_over_base',
 ]
 GP_EXTRA_COLS = ['threshold', 'threshold_source', 'threshold_criterion',
                  'implied_cost_ratio', 'implied_cost_ratio_model_scale', 'train_prevalence',

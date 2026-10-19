@@ -41,7 +41,7 @@ import pandas as pd
 
 from sklearn.exceptions import UndefinedMetricWarning
 
-from model_utils import calculate_binary_classification_metrics
+from model_utils import calculate_binary_classification_metrics, METRIC_COLS
 
 # Selection criteria, in rough order of defensibility for a screening
 # application. All three are computed into the threshold table because they are
@@ -631,13 +631,4 @@ THRESHOLD_RESULT_COLS = [
     "threshold", "threshold_source", "threshold_criterion",
     "implied_cost_ratio", "implied_cost_ratio_model_scale", "train_prevalence",
     "n_distinct_scores", "n_tied_at_threshold",
-]
-
-METRIC_COLS = [
-    "cm", "TN", "FP", "FN", "TP",
-    "recall", "1-specificity", "specificity", "accuracy",
-    "precision", "precision_defined", "n_predicted_positive", "prevalence",
-    "enrichment_over_base",
-    "f1", "MCC", "balanced_accuracy",
-    "ROC_AUC", "average_precision", "average_precision_over_base",
 ]
