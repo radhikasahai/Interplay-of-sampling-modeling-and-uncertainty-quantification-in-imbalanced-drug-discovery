@@ -1,9 +1,10 @@
 from create_datasets import get_arrays
-from RF_functions import rf_results
+from RF_functions import rf_results, feature_columns
 from imblearn.ensemble import BalancedRandomForestClassifier
 from sklearn.ensemble import RandomForestClassifier
 from pathlib import Path
 import argparse
+import json
 import os
 import pickle
 import pandas as pd
@@ -14,9 +15,43 @@ sys.path.append(str(Path(__file__).resolve().parents[1] / "plots"))
 from distance_distributions import calc_AD_kmean_dist_new
 
 
+def verify_features(manifest_path, feat_names, label, skip=False):
+    """Check that the external feature matrix matches what the model was fit on.
+
+    sklearn checks n_features_in_ and will raise on a width mismatch, but it
+    cannot detect the same number of columns in a DIFFERENT ORDER. The external
+    CSV is built by a separate process from the training CSVs, so matching
+    order is an assumption. A reordered matrix produces plausible-looking
+    numbers that are wrong. The manifest is written by run_prod_RF.py
+    alongside each pickle.
+    """
+    if skip:
+        return
+    if not os.path.exists(manifest_path):
+        raise FileNotFoundError(
+            f"{label}: no feature manifest at {manifest_path}. The pickle predates "
+            f"the manifest, so its feature list cannot be verified. Re-run "
+            f"run_prod_RF.py, or pass --skip-manifest-check to proceed unverified.")
+    with open(manifest_path) as f:
+        man = json.load(f)
+    train_feats = man["feature_names"]
+    if len(train_feats) != len(feat_names):
+        raise AssertionError(
+            f"{label}: model was fit on {len(train_feats)} features, external set "
+            f"has {len(feat_names)}.")
+    if train_feats != list(feat_names):
+        first = next(i for i, (a, b) in enumerate(zip(train_feats, feat_names)) if a != b)
+        raise AssertionError(
+            f"{label}: feature columns differ at position {first} "
+            f"(model expects {train_feats[first]!r}, external set has "
+            f"{feat_names[first]!r}). Same names in a different order silently "
+            f"produces wrong predictions.")
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--skip-manifest-check", action="store_true")
     args = parser.parse_args()
 
     start_time = time()
@@ -84,6 +119,9 @@ if __name__ == '__main__':
         for samp in samps:
             holdout_root_name = f'{nek}_MFP_{samp}'
             holdout_train_df = pd.read_csv(datasets_root / samp / f'{holdout_root_name}.csv')
+            # Drop the label columns, or they enter the ADdist feature space.
+            holdout_train_df = holdout_train_df.drop(columns=[
+                c for c in ['pct_binding', 'pct_inhibition'] if c in holdout_train_df.columns])
             root_name = f'{nek}_MFP_external'
             samp_dir = '0_external' 
             data_path = datasets_root / samp_dir / f"{root_name}.csv"
@@ -99,8 +137,16 @@ if __name__ == '__main__':
             else:
                 raise ValueError(f"Unsupported sampling strategy: {samp}")
 
-            array_dict = get_arrays(df=nb_data_df, subsets=['external'], nonfeat_cols=id_cols)  
+            # Leakage / dtype guard, and the ordered feature list the manifest
+            # check compares against.
+            feat_names = feature_columns(nb_data_df, id_cols)
+
+            array_dict = get_arrays(df=nb_data_df, subsets=['external'], nonfeat_cols=id_cols)
             testX, testy = array_dict['external']
+            if testX.shape[1] != len(feat_names):
+                raise AssertionError(
+                    f"{root_name}: get_arrays produced {testX.shape[1]} features, "
+                    f"feature_columns says {len(feat_names)}.")
 
             array_dict = get_arrays(df=holdout_train_df, subsets=['train'], nonfeat_cols=id_cols)
             trainX, _ = array_dict['train']
@@ -112,9 +158,13 @@ if __name__ == '__main__':
                 print(f'{count}. {nek} MFP {samp} {rf_name}')
                 # print(nb_data_df['subset'].value_counts())
 
+                verify_features(
+                    os.path.join(pickled_model_path, f"{holdout_root_name}_{rf_name}_features.json"),
+                    feat_names, f'{holdout_root_name}_{rf_name}', args.skip_manifest_check)
+
                 with open(os.path.join(pickled_model_path, f"{holdout_root_name}_{rf_name}.pkl"), 'rb') as f:
                     model = pickle.load(f)
-                external_metrics, external_pred = rf_results(model, testX, testy, printout=False, compute_uq=True)
+                external_metrics, external_pred = rf_results(model, testX, testy, printout=False)
 
                 test_results = pd.DataFrame(external_metrics, index=[0])
                 test_results['model'] = f'{holdout_root_name}_{rf_name}'
@@ -126,15 +176,17 @@ if __name__ == '__main__':
                 test_results['set'] = 'external'
                 all_test_results.append(test_results[final_cols])
 
-                nb_data_df=nb_data_df[id_cols].reset_index(drop=True)
-                nb_data_df['model']=f'{holdout_root_name}_{rf_name}'
-                nb_data_df['feat_type']='MFP'
-                nb_data_df['strategy']=samp
-                nb_data_df['model_spec']=rf_name
-                nb_data_df['modeling_type']='RF'
-                nb_data_df['set']='external'
-                nb_data_df['ADdist'] = test_dist
-                test_preds = nb_data_df.join(pd.DataFrame(external_pred))
+                # Fresh copy per model; reassigning nb_data_df here would strip
+                # its feature columns for every later iteration of this loop.
+                pred_df = nb_data_df[id_cols].reset_index(drop=True).copy()
+                pred_df['model']=f'{holdout_root_name}_{rf_name}'
+                pred_df['feat_type']='MFP'
+                pred_df['strategy']=samp
+                pred_df['model_spec']=rf_name
+                pred_df['modeling_type']='RF'
+                pred_df['set']='external'
+                pred_df['ADdist'] = test_dist
+                test_preds = pred_df.join(pd.DataFrame(external_pred))
                 all_test_preds.append(test_preds)
 
                 test_preds.to_csv(os.path.join(results_path, f"{holdout_root_name}_{rf_name}_prod_external_preds.csv"),index=False,)
@@ -143,6 +195,20 @@ if __name__ == '__main__':
     all_test_results.to_csv(os.path.join(results_path, "all_RF_prod_external_results.csv"), index=False)
     all_test_preds = pd.concat(all_test_preds, ignore_index=True)
     all_test_preds.to_csv(os.path.join(results_path, "all_RF_prod_external_preds.csv"), index=False)
+
+    comp = (all_test_preds.drop_duplicates(['NEK', 'strategy', 'model_spec', 'compound_id'])
+            .groupby(['NEK', 'strategy', 'model_spec'])
+            .agg(n=('active', 'size'), n_actives=('active', 'sum')))
+    comp['prevalence'] = comp['n_actives'] / comp['n']
+    print("\n=== external composition (n must be constant within a NEK) ===")
+    print(comp.round(3).to_string())
+    per_nek_n = comp.reset_index().groupby('NEK')['n'].nunique()
+    if (per_nek_n > 1).any():
+        print("\nWARNING: external n varies by configuration within a NEK:",
+              list(per_nek_n[per_nek_n > 1].index))
+    print("\nCross-check these counts against Table 1. NEK2 and NEK9 reuse the "
+          "same external compounds for binding and inhibition, so a mean across "
+          "six datasets double-counts two label sets.")
 
     end_time = time()
     elapsed_time = end_time - start_time

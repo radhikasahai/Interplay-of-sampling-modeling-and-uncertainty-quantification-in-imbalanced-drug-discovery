@@ -12,6 +12,42 @@ from gpytorch.kernels import ScaleKernel, RBFKernel, MaternKernel
 
 from model_utils import *
 
+# Columns that must never reach the feature matrix. pct_binding / pct_inhibition
+# are what `active` is thresholded from, so their presence is label leakage;
+# fold / subset / active are bookkeeping. This set is the guard that catches a
+# stale nonfeat_cols list before it silently trains on the wrong width.
+FORBIDDEN_FEATURE_COLS = {
+    "pct_binding", "pct_inhibition", "active", "fold", "subset",
+    "NEK", "compound_id", "base_rdkit_smiles",
+}
+
+# Default number of Monte Carlo draws used to estimate class probabilities.
+# Keep it identical across the k-fold, production and external runs so every
+# reported probability carries the same amount of Monte Carlo noise.
+DEFAULT_N_SAMPLES = 4096
+
+
+def feature_columns(df, nonfeat_cols):
+    """Return the feature column names, in DataFrame order, with guards.
+
+    Raises if any FORBIDDEN_FEATURE_COLS survived the nonfeat_cols drop, or if
+    any surviving column is non-numeric. This is what prevents a 2048 vs 2049
+    width mismatch from being discovered only when an old pickle refuses to
+    predict.
+    """
+    cols = [c for c in df.columns if c not in set(nonfeat_cols)]
+    leaked = sorted(set(cols) & FORBIDDEN_FEATURE_COLS)
+    if leaked:
+        raise ValueError(
+            f"these columns would be used as features but must not be: {leaked}. "
+            f"Add them to nonfeat_cols (or drop them upstream)."
+        )
+    bad = [c for c in cols if not np.issubdtype(df[c].dtype, np.number)]
+    if bad:
+        raise ValueError(f"non-numeric feature columns: {bad[:10]}")
+    return cols
+
+
 class DirichletGPModel(ExactGP):
     """
     A Dirichlet Gaussian Process (GP) model for multi-class classification.
@@ -28,21 +64,20 @@ class DirichletGPModel(ExactGP):
         num_classes (int): The number of classes for the classification task.
     """
 
-    def __init__(self, train_x, train_y, likelihood, num_classes,kernal):
+    def __init__(self, train_x, train_y, likelihood, num_classes, kernal):
         super(DirichletGPModel, self).__init__(train_x, train_y, likelihood)
         self.mean_module = ConstantMean(batch_shape=torch.Size((num_classes,)))
-        if kernal == 'matern': 
+        if kernal == 'matern':
             self.covar_module = ScaleKernel(MaternKernel(nu=0.5, batch_shape=torch.Size((num_classes,))),
                 batch_shape=torch.Size((num_classes,))
             )
-        elif kernal == 'RBF': 
+        elif kernal == 'RBF':
             self.covar_module = ScaleKernel(
             RBFKernel(batch_shape=torch.Size((num_classes,))),
             batch_shape=torch.Size((num_classes,)),)
 
         else:
-            raise ValueError(f"Invalid kernel type: {kernal}. Supported kernels are 'matern' and 'RBF'.") 
-        
+            raise ValueError(f"Invalid kernel type: {kernal}. Supported kernels are 'matern' and 'RBF'.")
 
     def forward(self, x):
         """
@@ -55,99 +90,117 @@ class DirichletGPModel(ExactGP):
         mean_x = self.mean_module(x)
         covar_x = self.covar_module(x)
         return gpytorch.distributions.MultivariateNormal(mean_x, covar_x)
-    
+
 
 class Trainer:
-    
-    def __init__(self,model, likelihood, iterations): 
+
+    def __init__(self, model, likelihood, iterations):
         self.model = model
-        self.likelihood = likelihood 
+        self.likelihood = likelihood
         smoke_test = ('CI' in os.environ)
         self.n_iterations = 2 if smoke_test else iterations
         self.cholesky_jitter = 1e-5
         self.optimizer = torch.optim.Adam(model.parameters(), lr=0.1)
         self.loss_fn = gpytorch.mlls.ExactMarginalLogLikelihood(self.likelihood, self.model)
-        
 
-    def train(self, train_x): 
+    def train(self, train_x):
         self.model.train()
         self.likelihood.train()
-        for i in range(self.n_iterations+1): 
+        for i in range(self.n_iterations + 1):
             self.optimizer.zero_grad()
             with gpytorch.settings.cholesky_jitter(self.cholesky_jitter):
                 output = self.model(train_x)
                 loss = -self.loss_fn(output, self.likelihood.transformed_targets).sum()
             loss.backward()
-            if (i%100==0): 
+            if (i % 100 == 0):
                 print('Iter %d/%d - Loss: %.3f   lengthscale: %.3f   noise: %.3f' % (
                     i + 1, self.n_iterations, loss.item(),
                     self.model.covar_module.base_kernel.lengthscale.mean().item(),
                     self.model.likelihood.second_noise_covar.noise.mean().item()
                 ))
-            self.optimizer.step() 
+            self.optimizer.step()
 
-
-    def predict(self, input, n_samples=256, compute_uq=True): 
+    def predict(self, input, n_samples=DEFAULT_N_SAMPLES, mc_seed=None):
         """
         Make predictions using the GP model.
 
+        Class probabilities are estimated by Monte Carlo: draw from the latent
+        posterior, exponentiate, normalize across classes, then average. The
+        predicted label is the argmax of those averaged probabilities, i.e. the
+        Bayes decision under the posterior predictive, which for two classes is
+        (pred_prob_class1 >= 0.5).
+
+        Two changes from the earlier version, both deliberate:
+
+          - The label used to come from `dist.loc.max(0)[1]`, the argmax of the
+            LATENT posterior mean. That is argmax_c E[f_c], while the reported
+            probability is E[normalize(exp f)_c]. Those are different
+            functionals (Jensen's inequality) and they disagree wherever the
+            posterior is wide, which put ~28% of MOE UNDER RBF predictions on
+            the opposite side of 0.5 from their own reported probability. The
+            hard label and the probability now agree by construction, so
+            recall/specificity/MCC and ROC-AUC describe the same classifier.
+
+          - The old `compute_uq=False` path normalized `observed_pred.mean`, a
+            latent mean in log-Dirichlet-parameter space. It is mostly
+            negative, so `clamp_min(1e-12)` flattened it and the normalization
+            returned ~0.5; any ROC-AUC from that path was not a real ROC-AUC.
+            The path is removed: probabilities always come from the MC
+            average. The real cost in the k-fold loop was scoring the training
+            set on every fit, which `gp_models(score_train=False)` now skips.
+
         Args:
             input (torch.Tensor): The input data for making predictions.
-            n_samples (int): Number of Monte Carlo samples for probability estimation.
-            compute_uq (bool): Whether to run MC sampling for UQ outputs.
-        
+            n_samples (int): Number of Monte Carlo draws.
+            mc_seed (int, optional): Seeds the MC draw for reproducibility.
+
         Returns:
-            observed_pred (gpytorch.distributions.MultivariateNormal): The predicted distribution considering the likelihood.
-            pred_means (torch.Tensor): The means of the predicted distributions.
-            class_pred (torch.Tensor): The predicted class labels.
-            probabilities (torch.Tensor): MC-averaged class probabilities, shape [num_classes, n_points].
-            prob_stds (torch.Tensor): Std of MC class probabilities, shape [num_classes, n_points].
-            entropy (torch.Tensor): The entropy of the predicted class probabilities, shape [n_points].
+            class_pred (torch.Tensor): Predicted labels, [n_points].
+            probabilities (torch.Tensor): MC-averaged class probabilities, [num_classes, n_points].
+            prob_stds (torch.Tensor): Std of the MC class probabilities, [num_classes, n_points].
+            entropy (torch.Tensor): Predictive entropy, [n_points].
         """
         self.model.eval()
         self.likelihood.eval()
+        if mc_seed is not None:
+            torch.manual_seed(mc_seed)
 
         with gpytorch.settings.fast_pred_var(), gpytorch.settings.cholesky_jitter(self.cholesky_jitter), torch.no_grad(), warnings.catch_warnings():
             # In this workflow we intentionally score the training inputs after fitting.
             warnings.simplefilter("ignore", GPInputWarning)
             warnings.simplefilter("ignore", NumericalWarning)
-            dist = self.model(input)     # output distribution
-            observed_pred = self.likelihood(dist)    # likelihood predictions mean and var
-            class_pred = dist.loc.max(0)[1]
-            if compute_uq:
-                samples = dist.sample(torch.Size((n_samples,))).exp()
-                normalized = samples / samples.sum(-2, keepdim=True)
-                probabilities = normalized.mean(0)
-                prob_stds = normalized.std(0)
-            else:
-                mean_probs = observed_pred.mean.clamp_min(1e-12)
-                probabilities = mean_probs / mean_probs.sum(dim=0, keepdim=True)
-                prob_stds = torch.full_like(probabilities, float("nan"))
-            
-            # predictive entropy
-            probs_safe= probabilities.clamp_min(1e-12)
+            dist = self.model(input)
+
+            samples = dist.sample(torch.Size((n_samples,))).exp()
+            normalized = samples / samples.sum(-2, keepdim=True)
+            probabilities = normalized.mean(0)
+            prob_stds = normalized.std(0)
+
+            # Bayes decision under the posterior predictive.
+            class_pred = probabilities.argmax(0)
+
+            probs_safe = probabilities.clamp_min(1e-12)
             entropy = -(probs_safe * probs_safe.log()).sum(dim=0)
 
         return class_pred, probabilities, prob_stds, entropy
-    
 
-    def gp_results(self, x_input, y_true, n_samples=256, compute_uq=True, printout=True): 
+    def gp_results(self, x_input, y_true, n_samples=DEFAULT_N_SAMPLES, printout=True, mc_seed=None):
         """
-        Calculate evaluation metrics and print results.
+        Calculate evaluation metrics and per-sample predictions.
 
         Args:
             x_input (torch.Tensor): The input data features.
             y_true (torch.Tensor or numpy.ndarray): The true labels for the input data.
-            n_samples (int): Number of Monte Carlo samples for probability estimation.
-            compute_uq (bool): Whether to run MC sampling for UQ outputs.
+            n_samples (int): Number of Monte Carlo draws.
             printout (bool): Whether to print the evaluation metrics.
+            mc_seed (int, optional): Seeds the MC draw.
         Returns:
-            dict: A dictionary containing evaluation metrics and confusion matrix components.
+            (metrics_dict, pred_dict)
         """
         class_pred, probabilities, prob_stds, entropy = self.predict(
             x_input,
             n_samples=n_samples,
-            compute_uq=compute_uq,
+            mc_seed=mc_seed,
         )
         y_pred = class_pred.detach().cpu().numpy()
         if isinstance(y_true, torch.Tensor):
@@ -160,6 +213,16 @@ class Trainer:
         pred_prob_class1 = probs_np[1, :]
         pred_prob_std_class1 = prob_stds_np[1, :]
 
+        # Should be exactly zero. Kept as a live assertion so any future change
+        # that decouples the label from the probability is caught here rather
+        # than in the results tables.
+        n_disagree = int(((pred_prob_class1 >= 0.5).astype(int) != y_pred).sum())
+        if n_disagree:
+            raise AssertionError(
+                f"{n_disagree} labels disagree with (pred_prob_class1 >= 0.5); "
+                f"the label and the probability have been decoupled again."
+            )
+
         pred_type = prediction_type(y_true, y_pred)
 
         metrics_dict = calculate_binary_classification_metrics(
@@ -168,10 +231,10 @@ class Trainer:
             auc_input=pred_prob_class1,
             include_counts=True,
         )
-        
+
         if printout:
             print_metrics(metrics_dict)
-        
+
         pred_dict = {
             'true_label': y_true,
             'prediction': y_pred,
@@ -181,77 +244,96 @@ class Trainer:
             'pred_entropy': entropy_np,
             'prediction_type': pred_type
         }
-        
+
         return metrics_dict, pred_dict
 
 
-def make_torch_tens_float(df=None, subsets=['train', 'test'], nonfeat_cols=None): 
+def make_torch_tens_float(df=None, subsets=['train', 'test'], nonfeat_cols=None):
     '''Convert a pandas DataFrame into PyTorch tensors for training and testing.
+
+    Feature columns are taken in DataFrame order and validated by
+    feature_columns(), which raises on leaked label columns and on non-numeric
+    columns. The returned dict carries an extra 'feature_names' key so callers
+    can persist the exact feature list alongside the fitted model; loading a
+    model whose stored width disagrees with a later dataset then fails loudly
+    instead of silently.
 
     Args:
         df (pd.DataFrame): The input DataFrame containing the data.
-        nonfeat_cols (list): A list of column names that are not features (e.g., identifiers, labels).  
+        subsets (list): Which `subset` values to extract.
+        nonfeat_cols (list): Column names that are not features.
 
     Returns:
-        trainX (torch.Tensor): The training data features as a PyTorch tensor.
-        trainy (torch.Tensor): The training data labels as a PyTorch tensor.
-        testX (torch.Tensor): The test data features as a PyTorch tensor.
-        testy (torch.Tensor): The test data labels as a PyTorch tensor.
+        dict: {subset: (X_tensor, y_tensor)} plus 'feature_names'.
     '''
     if df is None or nonfeat_cols is None:
         raise ValueError("Both 'df' and 'nonfeat_cols' must be provided.")
-    
-    tensor_dict={}
+
+    feat_cols = feature_columns(df, nonfeat_cols)
+
+    tensor_dict = {}
     for subset in subsets:
         if subset not in df['subset'].unique():
             raise ValueError(f"Subset '{subset}' not found in the DataFrame. Available subsets: {df['subset'].unique()}")
-        temp_df=df[df['subset']==subset]
-        X_df = temp_df.drop(columns=nonfeat_cols)
+        temp_df = df[df['subset'] == subset]
+        X_df = temp_df[feat_cols]
         y_df = temp_df['active']
-        x_temp = X_df.to_numpy().astype("double") # double
-        y_temp = y_df.to_numpy().flatten().astype("double") # double
+        x_temp = X_df.to_numpy().astype("double")
+        y_temp = y_df.to_numpy().flatten().astype("double")
         X_tensor = torch.as_tensor(x_temp, dtype=torch.float32)
         y_tensor = torch.as_tensor(y_temp, dtype=torch.float32)
         tensor_dict[subset] = (X_tensor, y_tensor)
-    
+
+    tensor_dict['feature_names'] = feat_cols
     return tensor_dict
 
-@timing
-def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300, n_samples=256, compute_uq=True, printout=False, random_state=42):
-    """
-    Train a Dirichlet Gaussian Process model and save the training and test performance results.
 
-    This function trains a Dirichlet GP model on the given training data, evaluates it on both the training
-    and test data, and saves various performance metrics and predictions to pandas DataFrames.
+@timing
+def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300,
+              n_samples=DEFAULT_N_SAMPLES, printout=False,
+              random_state=42, score_train=True):
+    """
+    Train a Dirichlet Gaussian Process model and evaluate it.
 
     Args:
         trainX (torch.Tensor): The training data features.
         trainy (torch.Tensor): The training data labels.
         testX (torch.Tensor): The test data features.
         testy (torch.Tensor): The test data labels.
-        kernal (str): The kernel function to use for the Gaussian Process.
-        n_iterations (int, optional): The number of training iterations. Default is 300.
-        n_samples (int, optional): The number of Monte Carlo samples for prediction. Default is 256.
-        compute_uq (bool, optional): Whether to run MC sampling for UQ outputs. Default is True.
+        kernal (str): 'matern' or 'RBF'.
+        n_iterations (int): Adam steps. Default 300.
+        n_samples (int): Monte Carlo draws for prediction.
+        printout (bool): Print metrics.
+        random_state (int): Seeds torch and numpy, and the MC draws.
+        score_train (bool): Whether to also score the training inputs. Set
+            False in the k-fold loop: the training-set metrics are discarded
+            there, and scoring a 2400-row SMOTE training set is far more
+            expensive than scoring a ~250-row validation fold. This, not the
+            MC sampling, was the k-fold bottleneck.
 
     Returns:
-        model: fitted DirichletGPModel.
-        likelihood: fitted DirichletClassificationLikelihood.
-        train_metrics (dict): Scalar performance metrics for the training set.
-        test_metrics (dict): Scalar performance metrics for the test set.
-        train_preds (dict): Per-sample predictions and probabilities for the training set.
-        test_preds (dict): Per-sample predictions and probabilities for the test set.
+        model, likelihood, train_metrics, test_metrics, train_preds, test_preds
+        (train_metrics and train_preds are None when score_train=False)
     """
 
     torch.manual_seed(random_state)
     np.random.seed(random_state)
 
     likelihood = DirichletClassificationLikelihood(trainy.long(), learn_additional_noise=True)
-    model = DirichletGPModel(trainX, likelihood.transformed_targets, likelihood, num_classes=likelihood.num_classes, kernal=kernal)
+    model = DirichletGPModel(trainX, likelihood.transformed_targets, likelihood,
+                             num_classes=likelihood.num_classes, kernal=kernal)
     trainer = Trainer(model, likelihood, n_iterations)
     trainer.train(trainX)
-  
-    train_metrics, train_preds = trainer.gp_results(trainX, trainy, n_samples=n_samples, compute_uq=compute_uq, printout=printout)
-    test_metrics, test_preds = trainer.gp_results(testX, testy, n_samples=n_samples, compute_uq=compute_uq, printout=printout)
+
+    if score_train:
+        train_metrics, train_preds = trainer.gp_results(
+            trainX, trainy, n_samples=n_samples,
+            printout=printout, mc_seed=random_state)
+    else:
+        train_metrics, train_preds = None, None
+
+    test_metrics, test_preds = trainer.gp_results(
+        testX, testy, n_samples=n_samples,
+        printout=printout, mc_seed=random_state)
 
     return model, likelihood, train_metrics, test_metrics, train_preds, test_preds

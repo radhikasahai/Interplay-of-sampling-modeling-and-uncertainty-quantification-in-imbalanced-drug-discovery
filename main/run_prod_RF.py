@@ -1,9 +1,10 @@
 from create_datasets import get_arrays
-from RF_functions import rf_models
+from RF_functions import rf_models, feature_columns
 from imblearn.ensemble import BalancedRandomForestClassifier
 from sklearn.ensemble import RandomForestClassifier
 from pathlib import Path
 import argparse
+import json
 import os
 import pickle
 import pandas as pd
@@ -101,9 +102,19 @@ if __name__ == '__main__':
                 else:
                     raise ValueError(f"Unsupported sampling strategy: {samp}")
 
+                # Leakage and width guard: raises if pct_binding/pct_inhibition,
+                # active, fold or subset would be used as a feature, or if any
+                # surviving column is non-numeric.
+                feat_names = feature_columns(data_df, id_cols)
+
                 array_dict = get_arrays(df=data_df, subsets=['train', 'test'], nonfeat_cols=id_cols)
                 trainX, train_y = array_dict['train']
                 testX, test_y = array_dict['test']
+                if testX.shape[1] != len(feat_names):
+                    raise AssertionError(
+                        f"{root_name}: get_arrays produced {testX.shape[1]} features, "
+                        f"feature_columns says {len(feat_names)}. Check nonfeat_cols "
+                        f"handling in create_datasets.get_arrays.")
 
                 train_dist,_,_ = calc_AD_kmean_dist_new(trainX, trainX, k=7)
                 test_dist,_,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
@@ -114,10 +125,19 @@ if __name__ == '__main__':
                     print(f'{count}. {nek} {feat} {samp} {rf_name}')
                     print(data_df['subset'].value_counts())
 
-                    rf_model, train_metrics, test_metrics, train_preds, test_preds = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False, compute_uq=True)
+                    rf_model, train_metrics, test_metrics, train_preds, test_preds = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False)
 
                     with open(os.path.join(pickled_model_path, f"{root_name}_{rf_name}.pkl"), 'wb') as f:
                         pickle.dump(rf_model, f)
+                    with open(os.path.join(pickled_model_path, f"{root_name}_{rf_name}_features.json"), 'w') as f:
+                        json.dump({
+                            "n_features": len(feat_names),
+                            "feature_names": feat_names,
+                            "nonfeat_cols": id_cols,
+                            "nek": nek, "feat_type": feat, "strategy": samp,
+                            "model_spec": rf_name, "n_estimators": int(len(rf_model.estimators_)),
+                            "n_train": int(trainX.shape[0]), "n_test": int(testX.shape[0]),
+                        }, f, indent=2)
 
                     train_results = pd.DataFrame(train_metrics, index=[0])
                     train_results['model'] = f'{root_name}_{rf_name}'
@@ -126,7 +146,7 @@ if __name__ == '__main__':
                     train_results['strategy'] = samp
                     train_results['model_spec'] = rf_name
                     train_results['modeling_type'] = 'RF'
-                    train_results['set'] = 'holdout'
+                    train_results['set'] = 'train'
                     all_train_results.append(train_results[final_cols])
 
                     test_results = pd.DataFrame(test_metrics, index=[0])
@@ -145,7 +165,7 @@ if __name__ == '__main__':
                     train_df['strategy']=samp
                     train_df['model_spec']=rf_name
                     train_df['modeling_type']='RF'
-                    train_df['set']='holdout'
+                    train_df['set']='train'
                     train_df['ADdist'] = train_dist
                     train_preds=train_df.join(pd.DataFrame(train_preds))
                     all_train_preds.append(train_preds)
@@ -172,6 +192,15 @@ if __name__ == '__main__':
     all_train_results.to_csv(os.path.join(results_path, "all_RF_prod_train_results.csv"), index=False)
     all_test_preds.to_csv(os.path.join(results_path, "all_RF_prod_holdout_preds.csv"), index=False)
     all_train_preds.to_csv(os.path.join(results_path, "all_RF_prod_train_preds.csv"), index=False)
+
+    comp = (all_test_preds.drop_duplicates(['NEK', 'set', 'strategy', 'model_spec', 'compound_id'])
+            .groupby(['NEK', 'set', 'strategy', 'model_spec'])
+            .agg(n=('active', 'size'), n_actives=('active', 'sum')))
+    comp['prevalence'] = comp['n_actives'] / comp['n']
+    print("\n=== holdout composition (n must be constant within a NEK) ===")
+    print(comp.round(3).to_string())
+    if (comp['prevalence'] > 0.25).any():
+        print("\nWARNING: a holdout set shows >25% actives; check for resampled rows")
 
     end_time = time()
     elapsed_time = end_time - start_time

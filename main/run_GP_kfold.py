@@ -2,6 +2,7 @@ from create_datasets import create_kfolds, over_sampling, under_sampling, get_ar
 from GP_functions import *
 from pathlib import Path
 import argparse
+import json
 import os
 import pickle
 import pandas as pd
@@ -10,11 +11,22 @@ from time import time
 # create kfold datasets (use 80% train and sample from 4 folds
 # at a time and leave 1 for validation)
 # train GP models for validation
-## 
+##
 # repeat for kfold calling 80% train adn loop through folds
+#
+# Differences from the previous version:
+#   - class probabilities always come from MC sampling (the old compute_uq=False
+#     path produced ~0.5 for most compounds, so its ROC_AUC was not real)
+#   - score_train=False: the training metrics were discarded anyway, and scoring
+#     the (SMOTE-inflated) training set was where the time actually went
+#   - model pickles carry the iteration index, so the repeats no longer
+#     overwrite each other, plus a JSON manifest of the exact feature columns
+#   - the validation fold is asserted to be untouched by resampling
 if __name__ =="__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--n-samples", type=int, default=DEFAULT_N_SAMPLES,
+                        help="MC draws for the class probabilities. Keep identical to run_prod_GP.py.")
     args = parser.parse_args()
 
     start_time= time()
@@ -74,6 +86,7 @@ if __name__ =="__main__":
                 for fold in folds: # then use these 5 folds for train/validation 
                     fold_df = folded_train_df.copy()
                     fold_df.loc[:, "subset"] = fold_df["fold"].apply(lambda x: "test" if x == fold else "train")
+                    n_val_expected = int((fold_df["subset"] == "test").sum())
                     
                     for samp in samps:
                         if samp == "SMOTE":
@@ -85,13 +98,29 @@ if __name__ =="__main__":
                         else:
                             raise ValueError(f"Unsupported sampling strategy: {samp}")
                         
+                        # Resampling must touch the training rows only. If the
+                        # validation fold changes size or its prevalence jumps
+                        # to ~50%, the validation data has been resampled and
+                        # every metric from this fold is invalid.
+                        n_val = int((sampled_df["subset"] == "test").sum())
+                        val_prev = float(sampled_df.loc[sampled_df.subset == "test", "active"].mean())
+                        if n_val != n_val_expected:
+                            raise AssertionError(
+                                f"{nek} {feat} {samp} fold {fold}: validation fold went from "
+                                f"{n_val_expected} to {n_val} rows after resampling")
+                        if val_prev > 0.25:
+                            raise AssertionError(
+                                f"{nek} {feat} {samp} fold {fold}: validation prevalence "
+                                f"{val_prev:.2f} looks resampled")
+
                         tensor_dict = make_torch_tens_float(df = sampled_df, subsets=['train', 'test'], nonfeat_cols = id_cols)
                         trainX, train_y = tensor_dict['train']
                         testX, test_y = tensor_dict['test']
+                        feat_names = tensor_dict['feature_names']
                         
                         for kernel in kernel_type: 
                             count+=1
-                            root_name = f'{nek}_{feat}_{samp}_{fold}'
+                            root_name = f'{nek}_{feat}_{samp}_{fold}_it{i}'
                             
                             print(f'{count}. {nek} {feat} {samp} {kernel} {fold} (it: {i})')
                             print(sampled_df['subset'].value_counts())    
@@ -103,14 +132,27 @@ if __name__ =="__main__":
                                 test_y,
                                 kernel,
                                 n_iterations=300,
-                                n_samples=256,
-                                compute_uq=False,
+                                n_samples=args.n_samples,
                                 random_state=random_state,
+                                score_train=False,
                             )
                             with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}.pkl"), 'wb') as f: 
                                 pickle.dump(model,f)
                             with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}_likelihood.pkl"), 'wb') as f: 
                                 pickle.dump(likelihood,f)
+                            # Feature manifest: lets a later script verify that
+                            # its feature matrix matches what this model saw,
+                            # instead of discovering a mismatch at predict time.
+                            with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}_features.json"), 'w') as f:
+                                json.dump({
+                                    "n_features": len(feat_names),
+                                    "feature_names": feat_names,
+                                    "nonfeat_cols": id_cols,
+                                    "nek": nek, "feat_type": feat, "strategy": samp,
+                                    "model_spec": kernel, "fold": fold, "iteration": i,
+                                    "n_mc_samples": args.n_samples,
+                                    "n_train": int(trainX.shape[0]), "n_val": int(testX.shape[0]),
+                                }, f, indent=2)
 
                             validation_results = pd.DataFrame(test_metrics, index=[0])
                             validation_results['NEK'] = nek

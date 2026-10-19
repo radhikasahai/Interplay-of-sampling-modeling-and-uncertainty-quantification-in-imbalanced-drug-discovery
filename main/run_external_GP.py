@@ -2,6 +2,7 @@ from create_datasets import get_arrays
 from GP_functions import *
 from pathlib import Path
 import argparse
+import json
 import os
 import pickle
 import pandas as pd
@@ -11,7 +12,43 @@ import sys
 sys.path.append(str(Path(__file__).resolve().parents[1] / "plots"))
 from distance_distributions import calc_AD_kmean_dist_new
 
-def load_and_predict(model_path, likelihood_path, testX, testy, kernel='matern'):
+def verify_features(manifest_path, feat_names, label, skip=False):
+    """Check that the external feature matrix matches what the model was fit on.
+
+    A pickled ExactGP carries its own training inputs, so predicting on a matrix
+    whose columns are a different SET or a different ORDER does not raise: it
+    silently returns numbers computed against the wrong features. The external
+    CSV is built by a separate process from the training CSVs, so column order
+    agreement is an assumption, not a guarantee.
+
+    The manifest is written by run_prod_GP.py alongside each pickle. If it is
+    missing, the pickle predates the manifest and should be regenerated rather
+    than trusted.
+    """
+    if skip:
+        return
+    if not os.path.exists(manifest_path):
+        raise FileNotFoundError(
+            f"{label}: no feature manifest at {manifest_path}. The pickle predates "
+            f"the manifest, so its feature list cannot be verified. Re-run "
+            f"run_prod_GP.py, or pass --skip-manifest-check to proceed unverified.")
+    with open(manifest_path) as f:
+        man = json.load(f)
+    train_feats = man["feature_names"]
+    if len(train_feats) != len(feat_names):
+        raise AssertionError(
+            f"{label}: model was fit on {len(train_feats)} features, external set "
+            f"has {len(feat_names)}.")
+    if train_feats != list(feat_names):
+        first = next(i for i, (a, b) in enumerate(zip(train_feats, feat_names)) if a != b)
+        raise AssertionError(
+            f"{label}: feature columns differ at position {first} "
+            f"(model expects {train_feats[first]!r}, external set has "
+            f"{feat_names[first]!r}). Same names in a different order silently "
+            f"produces wrong predictions.")
+
+
+def load_and_predict(model_path, likelihood_path, testX, testy, kernel='matern', n_samples=DEFAULT_N_SAMPLES, mc_seed=None):
     """
     Get pickled model+likelihood and run predictions new datasets
 
@@ -20,6 +57,8 @@ def load_and_predict(model_path, likelihood_path, testX, testy, kernel='matern')
         likelihood_path (str): Path to the pickled likelihood file.
         testX (torch.Tensor), testy (torch.Tensor)
         kernel (str): Kernel type RBF or matern
+        n_samples (int): MC draws for the class probabilities
+        mc_seed (int, optional): seeds the MC draw so reruns reproduce
     @returns
         test_perf_df (pd.DataFrame): Prediction results and metrics on test data.
     """
@@ -28,15 +67,25 @@ def load_and_predict(model_path, likelihood_path, testX, testy, kernel='matern')
     with open(likelihood_path, 'rb') as f:
         likelihood = pickle.load(f)
 
-    trainer = Trainer(model, likelihood, iterations=300)
-    metrics_dict, pred_dict = trainer.gp_results(testX, testy, n_samples=256, compute_uq=True, printout=True)
+    # The pickle carries its own training inputs, so the width it expects is
+    # directly checkable.
+    d_train = model.train_inputs[0].shape[-1]
+    if d_train != testX.shape[-1]:
+        raise AssertionError(
+            f"{model_path}: model expects {d_train} features, external set has "
+            f"{testX.shape[-1]}.")
 
-    
+    trainer = Trainer(model, likelihood, iterations=300)
+    metrics_dict, pred_dict = trainer.gp_results(testX, testy, n_samples=n_samples, printout=True, mc_seed=mc_seed)
+
     return metrics_dict, pred_dict
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--n-samples", type=int, default=DEFAULT_N_SAMPLES,
+                        help="MC draws for the class probabilities. Keep identical to run_prod_GP.py.")
+    parser.add_argument("--skip-manifest-check", action="store_true")
     args = parser.parse_args()
 
     start_time = time()
@@ -82,6 +131,9 @@ if __name__ == '__main__':
             count += 1
             holdout_root_name = f'{nek}_MFP_{samp}'
             holdout_train_df = pd.read_csv(datasets_root / samp / f'{holdout_root_name}.csv')
+            # Drop the label columns, or they enter the ADdist feature space.
+            holdout_train_df = holdout_train_df.drop(columns=[
+                c for c in ['pct_binding', 'pct_inhibition'] if c in holdout_train_df.columns])
             root_name = f'{nek}_MFP_external'
             samp_dir = '0_external'
             data_path = os.path.join(datasets_root, '0_external', f"{root_name}.csv")
@@ -94,8 +146,12 @@ if __name__ == '__main__':
             
             tensor_dict = make_torch_tens_float(df=nb_data_df, subsets=['external'], nonfeat_cols=id_cols)
             testX, testy = tensor_dict['external']
+            verify_features(f'{pickled_model_path}/{holdout_root_name}_matern_features.json',
+                            tensor_dict['feature_names'], f'{holdout_root_name}_matern',
+                            args.skip_manifest_check)
             external_metrics, external_pred = load_and_predict(f'{pickled_model_path}/{holdout_root_name}_matern.pkl',
-                         f'{pickled_model_path}/{holdout_root_name}_matern_likelihood.pkl', testX, testy, kernel='matern')
+                         f'{pickled_model_path}/{holdout_root_name}_matern_likelihood.pkl', testX, testy, kernel='matern',
+                         n_samples=args.n_samples, mc_seed=random_state)
 
             array_dict = get_arrays(df=holdout_train_df, subsets=['train'], nonfeat_cols=id_cols)
             trainX, _ = array_dict['train']
@@ -113,15 +169,15 @@ if __name__ == '__main__':
             test_results['set'] = 'external'
             all_test_results.append(test_results[final_cols])
 
-            nb_data_df=nb_data_df[id_cols].reset_index(drop=True)
-            nb_data_df['model']=f'{holdout_root_name}_matern'
-            nb_data_df['feat_type']='MFP'
-            nb_data_df['strategy']=samp
-            nb_data_df['model_spec']='matern'
-            nb_data_df['modeling_type']='GP'
-            nb_data_df['set']='external'
-            nb_data_df['ADdist'] = test_dist
-            test_preds = nb_data_df.join(pd.DataFrame(external_pred))
+            pred_df = nb_data_df[id_cols].reset_index(drop=True).copy()
+            pred_df['model']=f'{holdout_root_name}_matern'
+            pred_df['feat_type']='MFP'
+            pred_df['strategy']=samp
+            pred_df['model_spec']='matern'
+            pred_df['modeling_type']='GP'
+            pred_df['set']='external'
+            pred_df['ADdist'] = test_dist
+            test_preds = pred_df.join(pd.DataFrame(external_pred))
             all_test_preds.append(test_preds)
          
             test_preds.to_csv(os.path.join(results_path, f"{holdout_root_name}_GP_matern_prod_external_preds.csv"), index=False)
@@ -130,6 +186,22 @@ if __name__ == '__main__':
     all_test_results.to_csv(os.path.join(results_path, "all_GP_prod_external_results.csv"), index=False)
     all_test_preds = pd.concat(all_test_preds, ignore_index=True)
     all_test_preds.to_csv(os.path.join(results_path, "all_GP_prod_external_preds.csv"), index=False)
+
+    # Composition check: n must be identical across every configuration for a
+    # given NEK, since they all score the same external compounds.
+    comp = (all_test_preds.drop_duplicates(['NEK', 'strategy', 'model_spec', 'compound_id'])
+            .groupby(['NEK', 'strategy', 'model_spec'])
+            .agg(n=('active', 'size'), n_actives=('active', 'sum')))
+    comp['prevalence'] = comp['n_actives'] / comp['n']
+    print("\n=== external composition (n must be constant within a NEK) ===")
+    print(comp.round(3).to_string())
+    per_nek_n = comp.reset_index().groupby('NEK')['n'].nunique()
+    if (per_nek_n > 1).any():
+        print("\nWARNING: external n varies by configuration within a NEK:",
+              list(per_nek_n[per_nek_n > 1].index))
+    print("\nCross-check these counts against Table 1. NEK2 and NEK9 reuse the "
+          "same external compounds for binding and inhibition, so a mean across "
+          "six datasets double-counts two label sets.")
 
     end_time = time()
     elapsed_time = end_time - start_time

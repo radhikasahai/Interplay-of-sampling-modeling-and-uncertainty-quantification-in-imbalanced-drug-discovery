@@ -1,4 +1,4 @@
-from GP_functions import make_torch_tens_float, gp_models
+from GP_functions import make_torch_tens_float, gp_models, DEFAULT_N_SAMPLES
 from create_datasets import get_arrays
 from pathlib import Path
 import argparse
@@ -85,8 +85,7 @@ if __name__ == '__main__':
                         testy,
                         kernel,
                         n_iterations=300,
-                        n_samples=256,
-                        compute_uq=True,
+                        n_samples=DEFAULT_N_SAMPLES,
                         printout=False,
                         random_state=random_state,
                     )

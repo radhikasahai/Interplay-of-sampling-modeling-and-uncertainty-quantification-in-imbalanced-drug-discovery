@@ -1,7 +1,8 @@
-from GP_functions import make_torch_tens_float, gp_models
+from GP_functions import make_torch_tens_float, gp_models, DEFAULT_N_SAMPLES
 from create_datasets import get_arrays
 from pathlib import Path
 import argparse
+import json
 import os
 import pickle
 import pandas as pd
@@ -15,6 +16,8 @@ from distance_distributions import calc_AD_kmean_dist_new
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--n-samples", type=int, default=DEFAULT_N_SAMPLES,
+                        help="MC draws for the class probabilities. Keep identical to run_GP_kfold.py.")
     args = parser.parse_args()
 
     start_time = time()
@@ -77,6 +80,7 @@ if __name__ == '__main__':
                     tensor_dict = make_torch_tens_float(df=data_df, subsets=['train', 'test'], nonfeat_cols=id_cols)
                     trainX, trainy = tensor_dict['train']
                     testX, testy = tensor_dict['test']
+                    feat_names = tensor_dict['feature_names']
 
                     model, likelihood, train_metrics, test_metrics, train_preds, test_preds = gp_models(
                         trainX,
@@ -85,8 +89,7 @@ if __name__ == '__main__':
                         testy,
                         kernel,
                         n_iterations=300,
-                        n_samples=256,
-                        compute_uq=True,
+                        n_samples=args.n_samples,
                         printout=False,
                         random_state=random_state,
                     )
@@ -94,12 +97,30 @@ if __name__ == '__main__':
                         pickle.dump(model,f)
                     with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}_likelihood.pkl"), 'wb') as f: 
                         pickle.dump(likelihood,f)
+                    # Feature manifest: records the exact feature list and width
+                    # this model was fit on, so a later script can verify its
+                    # matrix matches instead of discovering a mismatch at
+                    # predict time.
+                    with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}_features.json"), 'w') as f:
+                        json.dump({
+                            "n_features": len(feat_names),
+                            "feature_names": feat_names,
+                            "nonfeat_cols": id_cols,
+                            "nek": nek, "feat_type": feat, "strategy": samp,
+                            "model_spec": kernel, "n_mc_samples": args.n_samples,
+                            "n_train": int(trainX.shape[0]), "n_test": int(testX.shape[0]),
+                        }, f, indent=2)
 
                     array_dict = get_arrays(df=data_df, subsets=['train', 'test'], nonfeat_cols=id_cols)
-                    trainX, _ = array_dict['train']
-                    testX, _ = array_dict['test']
-                    train_dist,_,_ = calc_AD_kmean_dist_new(trainX, trainX, k=7)
-                    test_dist, _,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
+                    trainX_np, _ = array_dict['train']
+                    testX_np, _ = array_dict['test']
+                    if testX_np.shape[1] != len(feat_names):
+                        raise AssertionError(
+                            f"{root_name}: get_arrays produced {testX_np.shape[1]} features, "
+                            f"make_torch_tens_float produced {len(feat_names)}. The ADdist "
+                            f"values would describe a different feature space than the model.")
+                    train_dist,_,_ = calc_AD_kmean_dist_new(trainX_np, trainX_np, k=7)
+                    test_dist, _,_ = calc_AD_kmean_dist_new(trainX_np, testX_np, k=7)
                 
                     train_results = pd.DataFrame(train_metrics, index=[0])
                     train_results['model'] = f'{root_name}_{kernel}'
@@ -108,7 +129,7 @@ if __name__ == '__main__':
                     train_results['strategy'] = samp
                     train_results['model_spec'] = kernel
                     train_results['modeling_type'] = 'GP'
-                    train_results['set'] = 'holdout'
+                    train_results['set'] = 'train'
                     all_train_results.append(train_results[final_cols])
 
                     test_results = pd.DataFrame(test_metrics, index=[0])
@@ -127,7 +148,7 @@ if __name__ == '__main__':
                     train_df['strategy']=samp
                     train_df['model_spec']=kernel
                     train_df['modeling_type']='GP'
-                    train_df['set']='holdout'
+                    train_df['set']='train'
                     train_df['ADdist'] = train_dist
                     train_preds=train_df.join(pd.DataFrame(train_preds))
                     all_train_preds.append(train_preds)
@@ -154,6 +175,19 @@ if __name__ == '__main__':
     all_train_results.to_csv(os.path.join(results_path, "all_GP_prod_train_results.csv"), index=False)
     all_test_preds.to_csv(os.path.join(results_path, "all_GP_prod_holdout_preds.csv"), index=False)
     all_train_preds.to_csv(os.path.join(results_path, "all_GP_prod_train_preds.csv"), index=False)
+
+    # Composition check. n must be constant across configurations within a
+    # (NEK, set) cell and prevalence must match the dataset's own active rate.
+    # A SMOTE row showing ~50% prevalence or an inflated n means resampled rows
+    # reached an evaluation set.
+    comp = (all_test_preds.drop_duplicates(['NEK', 'set', 'strategy', 'model_spec', 'compound_id'])
+            .groupby(['NEK', 'set', 'strategy', 'model_spec'])
+            .agg(n=('active', 'size'), n_actives=('active', 'sum')))
+    comp['prevalence'] = comp['n_actives'] / comp['n']
+    print("\n=== holdout composition (n must be constant within a NEK) ===")
+    print(comp.round(3).to_string())
+    if (comp['prevalence'] > 0.25).any():
+        print("\nWARNING: a holdout set shows >25% actives; check for resampled rows")
 
     end_time = time()
     elapsed_time = end_time - start_time

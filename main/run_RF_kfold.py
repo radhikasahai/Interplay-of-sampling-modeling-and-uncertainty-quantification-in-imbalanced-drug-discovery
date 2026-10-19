@@ -2,6 +2,7 @@ from create_datasets import create_kfolds, over_sampling, under_sampling, get_ar
 from RF_functions import *
 from pathlib import Path
 import argparse
+import json
 import os
 import pickle
 import pandas as pd
@@ -10,8 +11,16 @@ from time import time
 # create kfold datasets (use 80% train and sample from 4 folds
 # at a time and leave 1 for validation)
 # train Rf models for validation
-## 
+##
 # repeat for kfold calling 80% train adn loop through folds
+#
+# Differences from the previous version:
+#   - tree-dispersion uncertainty is always computed (no compute_uq switch);
+#     score_train=False keeps that cheap, since scoring the SMOTE-inflated
+#     training set was the expensive part and its metrics were discarded
+#   - model pickles carry the iteration index, so the repeats no longer
+#     overwrite each other, plus a JSON manifest of the exact feature columns
+#   - the validation fold is asserted to be untouched by resampling
 if __name__ =="__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", action="store_true")
@@ -87,6 +96,7 @@ if __name__ =="__main__":
                 for fold in folds: # then use these 5 folds for train/validation 
                     fold_df = folded_train_df.copy()
                     fold_df.loc[:, "subset"] = fold_df["fold"].apply(lambda x: "test" if x == fold else "train")
+                    n_val_expected = int((fold_df["subset"] == "test").sum())
                     
                     for samp in samps:
                         rf_type_dict = rf_type_dict_orig
@@ -102,21 +112,52 @@ if __name__ =="__main__":
                         else:
                             raise ValueError(f"Unsupported sampling strategy: {samp}")
                          
+                        # Resampling must touch the training rows only.
+                        n_val = int((sampled_df["subset"] == "test").sum())
+                        val_prev = float(sampled_df.loc[sampled_df.subset == "test", "active"].mean())
+                        if n_val != n_val_expected:
+                            raise AssertionError(
+                                f"{nek} {feat} {samp} fold {fold}: validation fold went from "
+                                f"{n_val_expected} to {n_val} rows after resampling")
+                        if val_prev > 0.25:
+                            raise AssertionError(
+                                f"{nek} {feat} {samp} fold {fold}: validation prevalence "
+                                f"{val_prev:.2f} looks resampled")
+
+                        # Leakage / width guard, mirroring make_torch_tens_float.
+                        feat_names = feature_columns(sampled_df, id_cols)
+
                         array_dict=get_arrays(df=sampled_df,nonfeat_cols=id_cols)
                         trainX, train_y = array_dict['train']
                         testX, test_y = array_dict['test']
+                        if testX.shape[1] != len(feat_names):
+                            raise AssertionError(
+                                f"{nek} {feat} {samp} fold {fold}: get_arrays produced "
+                                f"{testX.shape[1]} features, feature_columns says "
+                                f"{len(feat_names)}. Check the nonfeat_cols handling in "
+                                f"create_datasets.get_arrays.")
 
                         for rf_name, rf_model in rf_type_dict.items(): 
                             count+=1
-                            root_name = f'{nek}_{feat}_{samp}_{fold}'
+                            root_name = f'{nek}_{feat}_{samp}_{fold}_it{i}'
     
                             print(f'{count}. {nek} {feat} {samp} {rf_name} {fold} (it: {i})')
                             print(sampled_df['subset'].value_counts())
 
-                            rf_model, _, test_results, _, _ = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False, compute_uq=False) 
+                            rf_model, _, test_results, _, _ = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False, score_train=False)
                             
                             with open(os.path.join(pickled_model_path, f"{root_name}_{rf_name}.pkl"), "wb") as f:
                                 pickle.dump(rf_model, f)
+                            with open(os.path.join(pickled_model_path, f"{root_name}_{rf_name}_features.json"), "w") as f:
+                                json.dump({
+                                    "n_features": len(feat_names),
+                                    "feature_names": feat_names,
+                                    "nonfeat_cols": id_cols,
+                                    "nek": nek, "feat_type": feat, "strategy": samp,
+                                    "model_spec": rf_name, "fold": fold, "iteration": i,
+                                    "n_estimators": int(len(rf_model.estimators_)),
+                                    "n_train": int(trainX.shape[0]), "n_val": int(testX.shape[0]),
+                                }, f, indent=2)
 
                             validation_results=pd.DataFrame(test_results, index=[0])
                             validation_results['NEK'] =nek

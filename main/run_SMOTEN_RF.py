@@ -114,7 +114,7 @@ if __name__ == '__main__':
                     print(f'{count}. {nek} {feat} {samp} {rf_name}')
                     print(data_df['subset'].value_counts())
 
-                    rf_model, train_metrics, test_metrics, train_preds, test_preds = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False, compute_uq=True)
+                    rf_model, train_metrics, test_metrics, train_preds, test_preds = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False)
 
                     with open(os.path.join(pickled_model_path, f"{root_name}_{rf_name}.pkl"), 'wb') as f:
                         pickle.dump(rf_model, f)
