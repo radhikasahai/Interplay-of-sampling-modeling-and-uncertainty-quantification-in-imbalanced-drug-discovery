@@ -44,8 +44,13 @@ if __name__ =="__main__":
     orig_datapath = str(datasets_root / "ORIG")
     
     id_cols = ['NEK', 'compound_id','base_rdkit_smiles','subset', 'active', "fold"]
-    final_cols=['NEK','model','strategy','feat_type','model_spec', 'cm','recall', '1-specificity','specificity', 'accuracy', 'precision', 
-                'f1', 'ROC_AUC', 'MCC', 'balanced_accuracy', 'modeling_type', 'fold', 'iteration', 'set']
+    # Column list built from groups rather than hand-listed, so a metric added
+    # to calculate_binary_classification_metrics is not silently dropped on the
+    # way out.
+    ID_RESULT_COLS = ['NEK', 'model', 'strategy', 'feat_type', 'model_spec',
+                      'modeling_type', 'fold', 'iteration', 'set']
+    RF_EXTRA_COLS = ['threshold', 'n_estimators', 'n_distinct_scores', 'n_tied_at_threshold']
+    final_cols = ID_RESULT_COLS + METRIC_COLS + RF_EXTRA_COLS
     
     random_state= 42
     test_fold = 1
@@ -91,20 +96,33 @@ if __name__ =="__main__":
     if not os.path.exists(results_path):
         os.makedirs(results_path)
 
-    rf_type_dict_orig = {
-        'RF': RandomForestClassifier(n_estimators=N_ESTIMATORS, bootstrap=True,random_state = random_state),
-        'RF_BalWeight':RandomForestClassifier(n_estimators=N_ESTIMATORS, bootstrap=True,class_weight='balanced' ,random_state = random_state),
-        'Bstrp_Under_RF':BalancedRandomForestClassifier (n_estimators=N_ESTIMATORS, bootstrap=False, replacement=True,  
-                    sampling_strategy = "all" ,  random_state =random_state),
-        'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier (n_estimators=N_ESTIMATORS, bootstrap=False, replacement=True, 
-                    class_weight ="balanced", sampling_strategy ="all", random_state =random_state),
-        'noBstrp_Under_RF': BalancedRandomForestClassifier (n_estimators=N_ESTIMATORS, bootstrap=False, replacement=False, 
-                     sampling_strategy ="all", random_state =random_state)
-                    }
-    
-    rf_type_dict_SMOTE_UNDER = {
-        'RF': RandomForestClassifier(n_estimators=N_ESTIMATORS, bootstrap=True,random_state = random_state),
-        'RF_BalWeight':RandomForestClassifier(n_estimators=N_ESTIMATORS, bootstrap=True,class_weight='balanced' ,random_state = random_state),}
+    def make_rf_dicts():
+        """Fresh, unfitted estimators. Rebuilt per fold so no fitted state leaks."""
+        orig = {
+            'RF': RandomForestClassifier(
+                n_estimators=N_ESTIMATORS, bootstrap=True, random_state=random_state),
+            'RF_BalWeight': RandomForestClassifier(
+                n_estimators=N_ESTIMATORS, bootstrap=True, class_weight='balanced',
+                random_state=random_state),
+            'Bstrp_Under_RF': BalancedRandomForestClassifier(
+                n_estimators=N_ESTIMATORS, bootstrap=False, replacement=True,
+                sampling_strategy="all", random_state=random_state),
+            'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier(
+                n_estimators=N_ESTIMATORS, bootstrap=False, replacement=True,
+                class_weight="balanced", sampling_strategy="all",
+                random_state=random_state),
+            'noBstrp_Under_RF': BalancedRandomForestClassifier(
+                n_estimators=N_ESTIMATORS, bootstrap=False, replacement=False,
+                sampling_strategy="all", random_state=random_state),
+        }
+        smote_under = {
+            'RF': RandomForestClassifier(
+                n_estimators=N_ESTIMATORS, bootstrap=True, random_state=random_state),
+            'RF_BalWeight': RandomForestClassifier(
+                n_estimators=N_ESTIMATORS, bootstrap=True, class_weight='balanced',
+                random_state=random_state),
+        }
+        return orig, smote_under
 
     all_validation_results=[]
     count=0
@@ -128,6 +146,7 @@ if __name__ =="__main__":
                     n_val_expected = int((fold_df["subset"] == "test").sum())
                     
                     for samp in samps:
+                        rf_type_dict_orig, rf_type_dict_SMOTE_UNDER = make_rf_dicts()
                         rf_type_dict = rf_type_dict_orig
                         if samp == "SMOTE":
                             rf_type_dict= rf_type_dict_SMOTE_UNDER
@@ -173,7 +192,7 @@ if __name__ =="__main__":
                             print(f'{count}. {nek} {feat} {samp} {rf_name} {fold} (it: {i})')
                             print(sampled_df['subset'].value_counts())
 
-                            rf_model, _, test_results, _, _ = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False, score_train=False)
+                            rf_model, _, test_results, _, _ = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False, threshold=0.5, score_train=False)
                             
                             with open(os.path.join(pickled_model_path, f"{root_name}_{rf_name}.pkl"), "wb") as f:
                                 pickle.dump(rf_model, f)

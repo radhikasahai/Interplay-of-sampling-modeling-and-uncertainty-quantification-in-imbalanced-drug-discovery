@@ -102,6 +102,10 @@ class Trainer:
         self.cholesky_jitter = 1e-5
         self.optimizer = torch.optim.Adam(model.parameters(), lr=0.1)
         self.loss_fn = gpytorch.mlls.ExactMarginalLogLikelihood(self.likelihood, self.model)
+        # Populated by train(); lets the caller check convergence instead of
+        # scraping stdout.
+        self.loss_history = []
+        self.lengthscale_history = []
 
     def train(self, train_x):
         self.model.train()
@@ -112,23 +116,52 @@ class Trainer:
                 output = self.model(train_x)
                 loss = -self.loss_fn(output, self.likelihood.transformed_targets).sum()
             loss.backward()
+            ls = self.model.covar_module.base_kernel.lengthscale.mean().item()
+            self.loss_history.append(loss.item())
+            self.lengthscale_history.append(ls)
             if (i % 100 == 0):
                 print('Iter %d/%d - Loss: %.3f   lengthscale: %.3f   noise: %.3f' % (
-                    i + 1, self.n_iterations, loss.item(),
-                    self.model.covar_module.base_kernel.lengthscale.mean().item(),
+                    i + 1, self.n_iterations, loss.item(), ls,
                     self.model.likelihood.second_noise_covar.noise.mean().item()
                 ))
             self.optimizer.step()
 
-    def predict(self, input, n_samples=DEFAULT_N_SAMPLES, mc_seed=None):
+    def fit_diagnostics(self):
+        """Convergence summary, for checking that the kernel actually learned.
+
+        A ScaleKernel over 2048-bit Morgan fingerprints starts at the GPyTorch
+        default lengthscale (~0.69) while Euclidean distances between bit
+        vectors are ~7-10, so the initial kernel is numerically diagonal. If
+        `lengthscale_final` has barely moved from `lengthscale_init`, or
+        `loss_rel_change_last_100` is still large, 300 Adam steps at lr 0.1 were
+        not enough and poor recall is kernel misspecification rather than class
+        imbalance.
+        """
+        if not self.loss_history:
+            return {}
+        losses = np.asarray(self.loss_history)
+        tail = losses[-100:] if len(losses) > 100 else losses
+        denom = abs(tail[0]) if abs(tail[0]) > 0 else 1.0
+        return {
+            "loss_init": float(losses[0]),
+            "loss_final": float(losses[-1]),
+            "loss_rel_change_last_100": float(abs(tail[-1] - tail[0]) / denom),
+            "lengthscale_init": float(self.lengthscale_history[0]),
+            "lengthscale_final": float(self.lengthscale_history[-1]),
+            "noise_final": float(self.model.likelihood.second_noise_covar.noise.mean().item()),
+            "n_iterations_run": len(losses),
+        }
+
+    def predict(self, input, n_samples=DEFAULT_N_SAMPLES, threshold=0.5, mc_seed=None):
         """
         Make predictions using the GP model.
 
         Class probabilities are estimated by Monte Carlo: draw from the latent
         posterior, exponentiate, normalize across classes, then average. The
-        predicted label is the argmax of those averaged probabilities, i.e. the
-        Bayes decision under the posterior predictive, which for two classes is
-        (pred_prob_class1 >= 0.5).
+        predicted label is that class-1 probability thresholded at `threshold`.
+        At the default 0.5 this is the argmax of the averaged probabilities,
+        i.e. the Bayes decision under the posterior predictive. Any other
+        value is an operating-point choice.
 
         Two changes from the earlier version, both deliberate:
 
@@ -152,6 +185,8 @@ class Trainer:
         Args:
             input (torch.Tensor): The input data for making predictions.
             n_samples (int): Number of Monte Carlo draws.
+            threshold (float): Decision threshold applied to the class-1
+                probability. Default 0.5.
             mc_seed (int, optional): Seeds the MC draw for reproducibility.
 
         Returns:
@@ -159,6 +194,10 @@ class Trainer:
             probabilities (torch.Tensor): MC-averaged class probabilities, [num_classes, n_points].
             prob_stds (torch.Tensor): Std of the MC class probabilities, [num_classes, n_points].
             entropy (torch.Tensor): Predictive entropy, [n_points].
+            mc_se (torch.Tensor): Monte Carlo standard error of the averaged
+                probabilities, prob_stds / sqrt(n_samples), [num_classes, n_points].
+                Predictions within ~2 mc_se of 0.5 have labels set by the RNG
+                as much as by the model.
         """
         self.model.eval()
         self.likelihood.eval()
@@ -175,16 +214,22 @@ class Trainer:
             normalized = samples / samples.sum(-2, keepdim=True)
             probabilities = normalized.mean(0)
             prob_stds = normalized.std(0)
+            mc_se = prob_stds / (float(n_samples) ** 0.5)
 
-            # Bayes decision under the posterior predictive.
-            class_pred = probabilities.argmax(0)
+            # Label from the probability, so the hard label and every
+            # threshold-free metric describe the same classifier. Two classes
+            # only: a single threshold has no meaning otherwise.
+            if probabilities.shape[0] != 2:
+                raise ValueError(f"expected two classes, got {probabilities.shape[0]}")
+            class_pred = (probabilities[1] >= threshold).long()
 
             probs_safe = probabilities.clamp_min(1e-12)
             entropy = -(probs_safe * probs_safe.log()).sum(dim=0)
 
-        return class_pred, probabilities, prob_stds, entropy
+        return class_pred, probabilities, prob_stds, entropy, mc_se
 
-    def gp_results(self, x_input, y_true, n_samples=DEFAULT_N_SAMPLES, printout=True, mc_seed=None):
+    def gp_results(self, x_input, y_true, n_samples=DEFAULT_N_SAMPLES, threshold=0.5,
+                   printout=True, mc_seed=None):
         """
         Calculate evaluation metrics and per-sample predictions.
 
@@ -192,14 +237,16 @@ class Trainer:
             x_input (torch.Tensor): The input data features.
             y_true (torch.Tensor or numpy.ndarray): The true labels for the input data.
             n_samples (int): Number of Monte Carlo draws.
+            threshold (float): Decision threshold on the class-1 probability.
             printout (bool): Whether to print the evaluation metrics.
             mc_seed (int, optional): Seeds the MC draw.
         Returns:
             (metrics_dict, pred_dict)
         """
-        class_pred, probabilities, prob_stds, entropy = self.predict(
+        class_pred, probabilities, prob_stds, entropy, mc_se = self.predict(
             x_input,
             n_samples=n_samples,
+            threshold=threshold,
             mc_seed=mc_seed,
         )
         y_pred = class_pred.detach().cpu().numpy()
@@ -208,18 +255,20 @@ class Trainer:
         probs_np = to_numpy(probabilities)
         prob_stds_np = to_numpy(prob_stds)
         entropy_np = to_numpy(entropy)
+        mc_se_np = to_numpy(mc_se)
 
         pred_prob_class0 = probs_np[0, :]
         pred_prob_class1 = probs_np[1, :]
         pred_prob_std_class1 = prob_stds_np[1, :]
+        mc_se_class1 = mc_se_np[1, :]
 
-        # Should be exactly zero. Kept as a live assertion so any future change
-        # that decouples the label from the probability is caught here rather
-        # than in the results tables.
-        n_disagree = int(((pred_prob_class1 >= 0.5).astype(int) != y_pred).sum())
+        # Should be exactly zero now. Kept as a live assertion so any future
+        # change that decouples the label from the probability is caught here
+        # rather than in the results tables.
+        n_disagree = int(((pred_prob_class1 >= threshold).astype(int) != y_pred).sum())
         if n_disagree:
             raise AssertionError(
-                f"{n_disagree} labels disagree with (pred_prob_class1 >= 0.5); "
+                f"{n_disagree} labels disagree with (pred_prob_class1 >= {threshold}); "
                 f"the label and the probability have been decoupled again."
             )
 
@@ -231,6 +280,13 @@ class Trainer:
             auc_input=pred_prob_class1,
             include_counts=True,
         )
+        # How many labels are inside Monte Carlo noise of the boundary.
+        metrics_dict['threshold'] = float(threshold)
+        metrics_dict['n_mc_fragile'] = int(
+            (np.abs(pred_prob_class1 - threshold) < 2 * mc_se_class1).sum())
+        metrics_dict['frac_mc_fragile'] = float(
+            metrics_dict['n_mc_fragile'] / max(len(pred_prob_class1), 1))
+        metrics_dict['n_mc_samples'] = int(n_samples)
 
         if printout:
             print_metrics(metrics_dict)
@@ -241,6 +297,7 @@ class Trainer:
             'pred_prob_class0': pred_prob_class0,
             'pred_prob_class1': pred_prob_class1,
             'pred_prob_std_class1': pred_prob_std_class1,
+            'mc_se_class1': mc_se_class1,
             'pred_entropy': entropy_np,
             'prediction_type': pred_type
         }
@@ -290,7 +347,7 @@ def make_torch_tens_float(df=None, subsets=['train', 'test'], nonfeat_cols=None)
 
 @timing
 def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300,
-              n_samples=DEFAULT_N_SAMPLES, printout=False,
+              n_samples=DEFAULT_N_SAMPLES, threshold=0.5, printout=False,
               random_state=42, score_train=True):
     """
     Train a Dirichlet Gaussian Process model and evaluate it.
@@ -303,6 +360,7 @@ def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300,
         kernal (str): 'matern' or 'RBF'.
         n_iterations (int): Adam steps. Default 300.
         n_samples (int): Monte Carlo draws for prediction.
+        threshold (float): Decision threshold on the class-1 probability.
         printout (bool): Print metrics.
         random_state (int): Seeds torch and numpy, and the MC draws.
         score_train (bool): Whether to also score the training inputs. Set
@@ -327,13 +385,16 @@ def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300,
 
     if score_train:
         train_metrics, train_preds = trainer.gp_results(
-            trainX, trainy, n_samples=n_samples,
+            trainX, trainy, n_samples=n_samples, threshold=threshold,
             printout=printout, mc_seed=random_state)
     else:
         train_metrics, train_preds = None, None
 
     test_metrics, test_preds = trainer.gp_results(
-        testX, testy, n_samples=n_samples,
+        testX, testy, n_samples=n_samples, threshold=threshold,
         printout=printout, mc_seed=random_state)
+
+    # Attach convergence diagnostics so the runner can persist them.
+    test_metrics.update({f"fit_{k}": v for k, v in trainer.fit_diagnostics().items()})
 
     return model, likelihood, train_metrics, test_metrics, train_preds, test_preds

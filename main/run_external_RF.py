@@ -1,5 +1,6 @@
 from create_datasets import get_arrays
 from RF_functions import rf_results, feature_columns
+from model_utils import METRIC_COLS
 from pathlib import Path
 import argparse
 import json
@@ -64,11 +65,13 @@ if __name__ == '__main__':
     datasets_root = repo_root / "datasets"
 
     id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'subset','active']
-    final_cols = [
-        'NEK', 'model', 'strategy', 'feat_type', 'model_spec', 'cm', 'recall',
-        '1-specificity', 'specificity', 'accuracy', 'precision', 'f1',
-        'ROC_AUC', 'MCC', 'balanced_accuracy', 'modeling_type', 'set'
-    ]
+    # Column list built from groups rather than hand-listed, so a metric added
+    # to calculate_binary_classification_metrics is not silently dropped on the
+    # way out.
+    ID_RESULT_COLS = ['NEK', 'model', 'strategy', 'feat_type', 'model_spec',
+                      'modeling_type', 'set']
+    RF_EXTRA_COLS = ['threshold', 'n_estimators', 'n_distinct_scores', 'n_tied_at_threshold']
+    final_cols = ID_RESULT_COLS + METRIC_COLS + RF_EXTRA_COLS
 
     random_state = 42
 
@@ -144,7 +147,7 @@ if __name__ == '__main__':
 
                 with open(os.path.join(pickled_model_path, f"{holdout_root_name}_{rf_name}.pkl"), 'rb') as f:
                     model = pickle.load(f)
-                external_metrics, external_pred = rf_results(model, testX, testy, printout=False)
+                external_metrics, external_pred = rf_results(model, testX, testy, printout=False, threshold=0.5)
 
                 test_results = pd.DataFrame(external_metrics, index=[0])
                 test_results['model'] = f'{holdout_root_name}_{rf_name}'
@@ -154,7 +157,7 @@ if __name__ == '__main__':
                 test_results['model_spec'] = rf_name
                 test_results['modeling_type'] = 'RF'
                 test_results['set'] = 'external'
-                all_test_results.append(test_results[final_cols])
+                all_test_results.append(test_results.reindex(columns=final_cols))
 
                 # Fresh copy per model; reassigning nb_data_df here would strip
                 # its feature columns for every later iteration of this loop.

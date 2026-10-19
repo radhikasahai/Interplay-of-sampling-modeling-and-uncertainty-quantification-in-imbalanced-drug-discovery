@@ -1,4 +1,5 @@
 from GP_functions import make_torch_tens_float, gp_models, DEFAULT_N_SAMPLES
+from model_utils import METRIC_COLS
 from create_datasets import get_arrays
 from pathlib import Path
 import argparse
@@ -34,11 +35,16 @@ if __name__ == '__main__':
     datasets_root = repo_root / "datasets"
 
     id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'subset', 'active']
-    final_cols = [
-        'NEK', 'model', 'strategy', 'feat_type', 'model_spec', 'cm', 'recall',
-        '1-specificity', 'specificity', 'accuracy', 'precision', 'f1',
-        'ROC_AUC', 'MCC', 'balanced_accuracy', 'modeling_type', 'set'
-    ]
+    # Column list built from groups rather than hand-listed, so a metric added
+    # to calculate_binary_classification_metrics is not silently dropped on the
+    # way out.
+    ID_RESULT_COLS = ['NEK', 'model', 'strategy', 'feat_type', 'model_spec',
+                      'modeling_type', 'set']
+    GP_EXTRA_COLS = ['threshold', 'n_mc_samples', 'n_mc_fragile', 'frac_mc_fragile',
+                     'fit_loss_init', 'fit_loss_final', 'fit_loss_rel_change_last_100',
+                     'fit_lengthscale_init', 'fit_lengthscale_final', 'fit_noise_final',
+                     'fit_n_iterations_run']
+    final_cols = ID_RESULT_COLS + METRIC_COLS + GP_EXTRA_COLS
 
     random_state = 42
 
@@ -104,6 +110,7 @@ if __name__ == '__main__':
                         kernel,
                         n_iterations=300,
                         n_samples=args.n_samples,
+                        threshold=0.5,
                         printout=False,
                         random_state=random_state,
                     )
@@ -144,7 +151,7 @@ if __name__ == '__main__':
                     train_results['model_spec'] = kernel
                     train_results['modeling_type'] = 'GP'
                     train_results['set'] = 'train'
-                    all_train_results.append(train_results[final_cols])
+                    all_train_results.append(train_results.reindex(columns=final_cols))
 
                     test_results = pd.DataFrame(test_metrics, index=[0])
                     test_results['NEK'] = nek
@@ -154,7 +161,7 @@ if __name__ == '__main__':
                     test_results['model_spec'] = kernel
                     test_results['modeling_type'] = 'GP'
                     test_results['set'] = 'holdout'
-                    all_test_results.append(test_results[final_cols])
+                    all_test_results.append(test_results.reindex(columns=final_cols))
 
                     train_df=data_df[data_df['subset']=='train'].reset_index(drop=True)[id_cols]
                     train_df['model']=f'{root_name}_{kernel}'

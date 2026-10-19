@@ -47,8 +47,16 @@ if __name__ =="__main__":
     orig_datapath = str(datasets_root / "ORIG")
     
     id_cols = ['NEK', 'compound_id','base_rdkit_smiles','subset', 'active', "fold"]
-    final_cols=['NEK','model','strategy','feat_type','model_spec', 'cm','recall', '1-specificity','specificity', 'accuracy', 'precision', 
-                'f1', 'ROC_AUC', 'MCC', 'balanced_accuracy', 'modeling_type', 'fold', 'iteration', 'set']
+    # Column list built from groups rather than hand-listed, so a metric added
+    # to calculate_binary_classification_metrics is not silently dropped on the
+    # way out.
+    ID_RESULT_COLS = ['NEK', 'model', 'strategy', 'feat_type', 'model_spec',
+                      'modeling_type', 'fold', 'iteration', 'set']
+    GP_EXTRA_COLS = ['threshold', 'n_mc_samples', 'n_mc_fragile', 'frac_mc_fragile',
+                     'fit_loss_init', 'fit_loss_final', 'fit_loss_rel_change_last_100',
+                     'fit_lengthscale_init', 'fit_lengthscale_final', 'fit_noise_final',
+                     'fit_n_iterations_run']
+    final_cols = ID_RESULT_COLS + METRIC_COLS + GP_EXTRA_COLS
     
     random_state= 42
     test_fold = 1
@@ -159,6 +167,7 @@ if __name__ =="__main__":
                                 kernel,
                                 n_iterations=300,
                                 n_samples=args.n_samples,
+                                threshold=0.5,
                                 random_state=random_state,
                                 score_train=False,
                             )

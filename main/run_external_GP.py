@@ -97,11 +97,13 @@ if __name__ == '__main__':
     datasets_root = repo_root / "datasets"
 
     id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'subset','active']
-    final_cols = [
-        'NEK', 'model', 'strategy', 'feat_type', 'model_spec', 'cm', 'recall',
-        '1-specificity', 'specificity', 'accuracy', 'precision', 'f1',
-        'ROC_AUC', 'MCC', 'balanced_accuracy', 'modeling_type', 'set'
-    ]
+    # Column list built from groups rather than hand-listed, so a metric added
+    # to calculate_binary_classification_metrics is not silently dropped on the
+    # way out.
+    ID_RESULT_COLS = ['NEK', 'model', 'strategy', 'feat_type', 'model_spec',
+                      'modeling_type', 'set']
+    GP_EXTRA_COLS = ['threshold', 'n_mc_samples', 'n_mc_fragile', 'frac_mc_fragile']
+    final_cols = ID_RESULT_COLS + METRIC_COLS + GP_EXTRA_COLS
 
     random_state = 42
 
@@ -175,7 +177,7 @@ if __name__ == '__main__':
                 test_results['model_spec'] = kernel
                 test_results['modeling_type'] = 'GP'
                 test_results['set'] = 'external'
-                all_test_results.append(test_results[final_cols])
+                all_test_results.append(test_results.reindex(columns=final_cols))
 
                 pred_df = nb_data_df[id_cols].reset_index(drop=True).copy()
                 pred_df['model'] = label

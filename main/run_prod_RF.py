@@ -1,5 +1,6 @@
 from create_datasets import get_arrays
 from RF_functions import rf_models, feature_columns
+from model_utils import METRIC_COLS
 from imblearn.ensemble import BalancedRandomForestClassifier
 from sklearn.ensemble import RandomForestClassifier
 from pathlib import Path
@@ -34,11 +35,13 @@ if __name__ == '__main__':
 
     id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'subset', 'active']
 
-    final_cols = [
-        'NEK', 'model', 'strategy', 'feat_type', 'model_spec', 'cm', 'recall',
-        '1-specificity', 'specificity', 'accuracy', 'precision', 'f1',
-        'ROC_AUC', 'MCC', 'balanced_accuracy', 'modeling_type', 'set'
-    ]
+    # Column list built from groups rather than hand-listed, so a metric added
+    # to calculate_binary_classification_metrics is not silently dropped on the
+    # way out.
+    ID_RESULT_COLS = ['NEK', 'model', 'strategy', 'feat_type', 'model_spec',
+                      'modeling_type', 'set']
+    RF_EXTRA_COLS = ['threshold', 'n_estimators', 'n_distinct_scores', 'n_tied_at_threshold']
+    final_cols = ID_RESULT_COLS + METRIC_COLS + RF_EXTRA_COLS
 
     random_state = 42
 
@@ -72,29 +75,33 @@ if __name__ == '__main__':
     if not os.path.exists(results_path):
         os.makedirs(results_path)
 
-    rf_type_dict_orig = {
-        'RF': RandomForestClassifier(n_estimators=N_ESTIMATORS, bootstrap=True, random_state=random_state),
-        'RF_BalWeight': RandomForestClassifier(n_estimators=N_ESTIMATORS, bootstrap=True, class_weight='balanced', random_state=random_state),
-        'Bstrp_Under_RF': BalancedRandomForestClassifier(
-            n_estimators=N_ESTIMATORS,
-            bootstrap=False,
-            replacement=True,
-            sampling_strategy='all',
-            random_state=random_state,
-        ),
-        'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier(
-            n_estimators=N_ESTIMATORS,
-            bootstrap=False,
-            replacement=True,
-            class_weight='balanced',
-            sampling_strategy='all',
-            random_state=random_state,
-        ),
-    }
+    def make_rf_dicts():
+        """Fresh, unfitted estimators per dataset.
 
-    rf_type_dict_smote_under = {
-        'RF': RandomForestClassifier(n_estimators=N_ESTIMATORS, bootstrap=True, random_state=random_state),
-    }
+        Rebuilt each time because `model.fit` mutates in place: holding one
+        dict of estimators across the whole loop means every iteration refits
+        the same objects, and anything that reads them between fits sees the
+        previous dataset's model.
+        """
+        orig = {
+            'RF': RandomForestClassifier(
+                bootstrap=True, random_state=random_state, n_estimators=N_ESTIMATORS),
+            'RF_BalWeight': RandomForestClassifier(
+                bootstrap=True, class_weight='balanced', random_state=random_state,
+                n_estimators=N_ESTIMATORS),
+            'Bstrp_Under_RF': BalancedRandomForestClassifier(
+                bootstrap=False, replacement=True, sampling_strategy='all',
+                random_state=random_state, n_estimators=N_ESTIMATORS),
+            'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier(
+                bootstrap=False, replacement=True, class_weight='balanced',
+                sampling_strategy='all', random_state=random_state,
+                n_estimators=N_ESTIMATORS),
+        }
+        smote_under = {
+            'RF': RandomForestClassifier(
+                bootstrap=True, random_state=random_state, n_estimators=N_ESTIMATORS),
+        }
+        return orig, smote_under
 
     all_test_results = []
     all_train_results = []
@@ -112,6 +119,7 @@ if __name__ == '__main__':
                 cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in data_df.columns]
                 data_df = data_df.drop(columns=cols_to_drop)
 
+                rf_type_dict_orig, rf_type_dict_smote_under = make_rf_dicts()
                 if samp == 'ORIG':
                     rf_type_dict = rf_type_dict_orig
                 elif samp in {'UNDER', 'SMOTE'}:
@@ -142,7 +150,7 @@ if __name__ == '__main__':
                     print(f'{count}. {nek} {feat} {samp} {rf_name}')
                     print(data_df['subset'].value_counts())
 
-                    rf_model, train_metrics, test_metrics, train_preds, test_preds = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False)
+                    rf_model, train_metrics, test_metrics, train_preds, test_preds = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False, threshold=0.5)
 
                     with open(os.path.join(pickled_model_path, f"{root_name}_{rf_name}.pkl"), 'wb') as f:
                         pickle.dump(rf_model, f)
@@ -164,7 +172,7 @@ if __name__ == '__main__':
                     train_results['model_spec'] = rf_name
                     train_results['modeling_type'] = 'RF'
                     train_results['set'] = 'train'
-                    all_train_results.append(train_results[final_cols])
+                    all_train_results.append(train_results.reindex(columns=final_cols))
 
                     test_results = pd.DataFrame(test_metrics, index=[0])
                     test_results['model'] = f'{root_name}_{rf_name}'
@@ -174,7 +182,7 @@ if __name__ == '__main__':
                     test_results['model_spec'] = rf_name
                     test_results['modeling_type'] = 'RF'
                     test_results['set'] = 'holdout'
-                    all_test_results.append(test_results[final_cols])
+                    all_test_results.append(test_results.reindex(columns=final_cols))
 
                     train_df=data_df[data_df['subset']=='train'].reset_index(drop=True)[id_cols]
                     train_df['model']=f'{root_name}_{rf_name}'
