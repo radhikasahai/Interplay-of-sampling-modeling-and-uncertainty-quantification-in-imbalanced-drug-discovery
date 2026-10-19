@@ -85,6 +85,10 @@ if __name__ == '__main__':
     parser.add_argument("--test", action="store_true")
     parser.add_argument("--n-samples", type=int, default=DEFAULT_N_SAMPLES,
                         help="MC draws for the class probabilities. Keep identical to run_prod_GP.py.")
+    parser.add_argument("--kernels", "--kernel", dest="kernels", nargs="+", default=["matern"],
+                        help="GP kernel(s) to evaluate externally, e.g. --kernel RBF or "
+                             "--kernels RBF matern. Default matern only, matching the "
+                             "manuscript's external column.")
     parser.add_argument("--skip-manifest-check", action="store_true")
     args = parser.parse_args()
 
@@ -128,7 +132,6 @@ if __name__ == '__main__':
 
     for nek in neks:
         for samp in samps:
-            count += 1
             holdout_root_name = f'{nek}_MFP_{samp}'
             holdout_train_df = pd.read_csv(datasets_root / samp / f'{holdout_root_name}.csv')
             # Drop the label columns, or they enter the ADdist feature space.
@@ -142,45 +145,50 @@ if __name__ == '__main__':
             nb_data_df = data_df.drop(columns=cols_to_drop)
             nb_data_df['subset'] = 'external'
 
-            print(f'{count}. {nek} MFP {samp} matern')
-            
             tensor_dict = make_torch_tens_float(df=nb_data_df, subsets=['external'], nonfeat_cols=id_cols)
             testX, testy = tensor_dict['external']
-            verify_features(f'{pickled_model_path}/{holdout_root_name}_matern_features.json',
-                            tensor_dict['feature_names'], f'{holdout_root_name}_matern',
-                            args.skip_manifest_check)
-            external_metrics, external_pred = load_and_predict(f'{pickled_model_path}/{holdout_root_name}_matern.pkl',
-                         f'{pickled_model_path}/{holdout_root_name}_matern_likelihood.pkl', testX, testy, kernel='matern',
-                         n_samples=args.n_samples, mc_seed=random_state)
+            feat_names = tensor_dict['feature_names']
 
             array_dict = get_arrays(df=holdout_train_df, subsets=['train'], nonfeat_cols=id_cols)
-            trainX, _ = array_dict['train']
+            trainX_np, _ = array_dict['train']
             array_dict = get_arrays(df=nb_data_df, subsets=['external'], nonfeat_cols=id_cols)
-            testX, _ = array_dict['external']
-            test_dist,_,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
+            testX_np, _ = array_dict['external']
+            test_dist,_,_ = calc_AD_kmean_dist_new(trainX_np, testX_np, k=7)
 
-            test_results = pd.DataFrame(external_metrics, index=[0])
-            test_results['NEK'] = nek
-            test_results['model'] = f'{holdout_root_name}_matern'
-            test_results['feat_type'] = 'MFP'
-            test_results['strategy'] = samp
-            test_results['model_spec'] = 'matern'
-            test_results['modeling_type'] = 'GP'
-            test_results['set'] = 'external'
-            all_test_results.append(test_results[final_cols])
+            for kernel in args.kernels:
+                count += 1
+                label = f'{holdout_root_name}_{kernel}'
+                print(f'{count}. {nek} MFP {samp} {kernel}')
 
-            pred_df = nb_data_df[id_cols].reset_index(drop=True).copy()
-            pred_df['model']=f'{holdout_root_name}_matern'
-            pred_df['feat_type']='MFP'
-            pred_df['strategy']=samp
-            pred_df['model_spec']='matern'
-            pred_df['modeling_type']='GP'
-            pred_df['set']='external'
-            pred_df['ADdist'] = test_dist
-            test_preds = pred_df.join(pd.DataFrame(external_pred))
-            all_test_preds.append(test_preds)
-         
-            test_preds.to_csv(os.path.join(results_path, f"{holdout_root_name}_GP_matern_prod_external_preds.csv"), index=False)
+                verify_features(f'{pickled_model_path}/{label}_features.json',
+                                feat_names, label, args.skip_manifest_check)
+                external_metrics, external_pred = load_and_predict(
+                    f'{pickled_model_path}/{label}.pkl',
+                    f'{pickled_model_path}/{label}_likelihood.pkl', testX, testy, kernel=kernel,
+                    n_samples=args.n_samples, mc_seed=random_state)
+
+                test_results = pd.DataFrame(external_metrics, index=[0])
+                test_results['NEK'] = nek
+                test_results['model'] = label
+                test_results['feat_type'] = 'MFP'
+                test_results['strategy'] = samp
+                test_results['model_spec'] = kernel
+                test_results['modeling_type'] = 'GP'
+                test_results['set'] = 'external'
+                all_test_results.append(test_results[final_cols])
+
+                pred_df = nb_data_df[id_cols].reset_index(drop=True).copy()
+                pred_df['model'] = label
+                pred_df['feat_type'] = 'MFP'
+                pred_df['strategy'] = samp
+                pred_df['model_spec'] = kernel
+                pred_df['modeling_type'] = 'GP'
+                pred_df['set'] = 'external'
+                pred_df['ADdist'] = test_dist
+                test_preds = pred_df.join(pd.DataFrame(external_pred))
+                all_test_preds.append(test_preds)
+
+                test_preds.to_csv(os.path.join(results_path, f"{holdout_root_name}_GP_{kernel}_prod_external_preds.csv"), index=False)
 
     all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
     all_test_results.to_csv(os.path.join(results_path, "all_GP_prod_external_results.csv"), index=False)

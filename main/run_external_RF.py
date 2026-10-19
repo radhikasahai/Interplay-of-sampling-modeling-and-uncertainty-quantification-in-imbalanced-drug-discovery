@@ -1,7 +1,5 @@
 from create_datasets import get_arrays
 from RF_functions import rf_results, feature_columns
-from imblearn.ensemble import BalancedRandomForestClassifier
-from sklearn.ensemble import RandomForestClassifier
 from pathlib import Path
 import argparse
 import json
@@ -13,6 +11,13 @@ from time import time
 import sys
 sys.path.append(str(Path(__file__).resolve().parents[1] / "plots"))
 from distance_distributions import calc_AD_kmean_dist_new
+
+
+# Only the NAMES are needed here: the estimators are loaded from the pickles
+# written by run_prod_RF.py, never constructed. n_estimators is fixed at fit
+# time in run_prod_RF.py.
+RF_SPECS_ORIG = ['RF', 'RF_BalWeight', 'Bstrp_Under_RF', 'Bstrp_Under_RF_BalWeight']
+RF_SPECS_SMOTE_UNDER = ['RF']
 
 
 def verify_features(manifest_path, feat_names, label, skip=False):
@@ -89,28 +94,6 @@ if __name__ == '__main__':
     if not os.path.exists(results_path):
         os.makedirs(results_path)
 
-    rf_type_dict_orig = {
-        'RF': RandomForestClassifier(bootstrap=True, random_state=random_state),
-        'RF_BalWeight': RandomForestClassifier(bootstrap=True, class_weight='balanced', random_state=random_state),
-        'Bstrp_Under_RF': BalancedRandomForestClassifier(
-            bootstrap=False,
-            replacement=True,
-            sampling_strategy='all',
-            random_state=random_state,
-        ),
-        'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier(
-            bootstrap=False,
-            replacement=True,
-            class_weight='balanced',
-            sampling_strategy='all',
-            random_state=random_state,
-        ),
-    }
-
-    rf_type_dict_smote_under = {
-        'RF': RandomForestClassifier(bootstrap=True, random_state=random_state),
-    }
-
     all_test_results = []
     all_test_preds = []
     count = 0
@@ -130,11 +113,8 @@ if __name__ == '__main__':
             nb_data_df = data_df.drop(columns=cols_to_drop)
             nb_data_df['subset'] = 'external'
 
-            if samp == 'ORIG':
-                rf_type_dict = rf_type_dict_orig
-            elif samp in {'UNDER', 'SMOTE'}:
-                rf_type_dict = rf_type_dict_smote_under
-            else:
+            rf_specs = RF_SPECS_ORIG if samp == 'ORIG' else RF_SPECS_SMOTE_UNDER
+            if samp not in {'ORIG', 'UNDER', 'SMOTE'}:
                 raise ValueError(f"Unsupported sampling strategy: {samp}")
 
             # Leakage / dtype guard, and the ordered feature list the manifest
@@ -152,7 +132,7 @@ if __name__ == '__main__':
             trainX, _ = array_dict['train']
             test_dist,_,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
 
-            for rf_name, rf_model in rf_type_dict.items():
+            for rf_name in rf_specs:
                 count += 1
                 
                 print(f'{count}. {nek} MFP {samp} {rf_name}')

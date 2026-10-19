@@ -25,6 +25,18 @@ from time import time
 if __name__ =="__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--iterations", nargs="+", type=int, default=None,
+                        help="subset of repeat indices to run, e.g. --iterations 0 1 2")
+    parser.add_argument("--vary-resampler-seed", action="store_true",
+                        help="seed over/under sampling per repeat instead of fixing it at 42. "
+                             "Off by default, which reproduces prior behaviour: the fold split "
+                             "varies across repeats while the resampler seed does not, so the "
+                             "repeats measure split sensitivity and NOT undersampling "
+                             "realization variance. Turn on to measure the latter.")
+    parser.add_argument("--feats", nargs="+", default=None,
+                        help="override the featurisations to run, e.g. --feats MFP")
+    parser.add_argument("--kernels", nargs="+", default=None,
+                        help="override the GP kernels to run, e.g. --kernels matern")
     parser.add_argument("--n-samples", type=int, default=DEFAULT_N_SAMPLES,
                         help="MC draws for the class probabilities. Keep identical to run_prod_GP.py.")
     args = parser.parse_args()
@@ -62,9 +74,18 @@ if __name__ =="__main__":
         samps = ['ORIG', 'UNDER', 'SMOTE']
         kernel_type = ['RBF','matern' ]
 
+    # The k-fold grid should stay a SUPERSET of the production grid. Restrict
+    # here only to re-run a subset.
+    if args.feats:
+        feats = args.feats
+    if args.kernels:
+        kernel_type = args.kernels
+
     rng = np.random.default_rng(seed=42) # Create a Generator object with a seed 
     numbers = rng.integers(low=0, high=1_000_000, size=size)  # Generate random numbers
     print(numbers)
+
+    iterations_to_run = args.iterations if args.iterations is not None else list(range(size))
     
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)
@@ -75,6 +96,11 @@ if __name__ =="__main__":
     all_validation_results=[]
     count=0
     for i, num in enumerate(list(numbers)):
+        if i not in iterations_to_run:
+            continue
+        # Resampler seed: fixed at 42 by default (see --vary-resampler-seed).
+        samp_seed = int(num) if args.vary_resampler_seed else random_state
+
         for nek in neks: 
             for feat in feats: 
                 split_df = pd.read_csv(os.path.join(orig_datapath, f"{nek}_{feat}_ORIG.csv"))
@@ -90,9 +116,9 @@ if __name__ =="__main__":
                     
                     for samp in samps:
                         if samp == "SMOTE":
-                            sampled_df=over_sampling(df=fold_df, random_state=random_state) 
+                            sampled_df=over_sampling(df=fold_df, random_state=samp_seed) 
                         elif samp == 'UNDER': 
-                            sampled_df = under_sampling(df=fold_df,random_state=random_state)  
+                            sampled_df = under_sampling(df=fold_df,random_state=samp_seed)  
                         elif samp == 'ORIG': 
                             sampled_df =fold_df
                         else:
@@ -150,6 +176,7 @@ if __name__ =="__main__":
                                     "nonfeat_cols": id_cols,
                                     "nek": nek, "feat_type": feat, "strategy": samp,
                                     "model_spec": kernel, "fold": fold, "iteration": i,
+                                    "fold_seed": int(num), "resampler_seed": int(samp_seed),
                                     "n_mc_samples": args.n_samples,
                                     "n_train": int(trainX.shape[0]), "n_val": int(testX.shape[0]),
                                 }, f, indent=2)

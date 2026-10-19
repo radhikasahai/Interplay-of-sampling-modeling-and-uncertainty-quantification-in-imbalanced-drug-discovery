@@ -19,6 +19,13 @@ from distance_distributions import calc_AD_kmean_dist_new
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--feats", nargs="+", default=None,
+                        help="override the featurisations, e.g. --feats MFP. The "
+                             "paper narrows to MFP after cross-validation, so the "
+                             "production grid is deliberately smaller than the "
+                             "k-fold grid.")
+    parser.add_argument("--n-estimators", type=int, default=500,
+                        help="trees per forest. Keep identical to run_RF_kfold.py.")
     args = parser.parse_args()
 
     start_time = time()
@@ -34,6 +41,11 @@ if __name__ == '__main__':
     ]
 
     random_state = 42
+
+    # Number of trees. The sklearn default of 100 gives probabilities in steps
+    # of 0.01, which creates exact ties at the decision boundary and coarsens
+    # the per-tree UQ dispersion. Keep identical to run_RF_kfold.py.
+    N_ESTIMATORS = args.n_estimators
 
     if args.test:
         pickled_model_path = str(repo_root / "models_test")
@@ -51,6 +63,9 @@ if __name__ == '__main__':
         feats = ['MOE', 'MFP']
         samps = ['ORIG', 'UNDER', 'SMOTE']
 
+    if args.feats:
+        feats = args.feats
+
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)
 
@@ -58,15 +73,17 @@ if __name__ == '__main__':
         os.makedirs(results_path)
 
     rf_type_dict_orig = {
-        'RF': RandomForestClassifier(bootstrap=True, random_state=random_state),
-        'RF_BalWeight': RandomForestClassifier(bootstrap=True, class_weight='balanced', random_state=random_state),
+        'RF': RandomForestClassifier(n_estimators=N_ESTIMATORS, bootstrap=True, random_state=random_state),
+        'RF_BalWeight': RandomForestClassifier(n_estimators=N_ESTIMATORS, bootstrap=True, class_weight='balanced', random_state=random_state),
         'Bstrp_Under_RF': BalancedRandomForestClassifier(
+            n_estimators=N_ESTIMATORS,
             bootstrap=False,
             replacement=True,
             sampling_strategy='all',
             random_state=random_state,
         ),
         'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier(
+            n_estimators=N_ESTIMATORS,
             bootstrap=False,
             replacement=True,
             class_weight='balanced',
@@ -76,7 +93,7 @@ if __name__ == '__main__':
     }
 
     rf_type_dict_smote_under = {
-        'RF': RandomForestClassifier(bootstrap=True, random_state=random_state),
+        'RF': RandomForestClassifier(n_estimators=N_ESTIMATORS, bootstrap=True, random_state=random_state),
     }
 
     all_test_results = []

@@ -24,6 +24,18 @@ from time import time
 if __name__ =="__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--iterations", nargs="+", type=int, default=None,
+                        help="subset of repeat indices to run, e.g. --iterations 0 1 2")
+    parser.add_argument("--vary-resampler-seed", action="store_true",
+                        help="seed over/under sampling per repeat instead of fixing it at 42. "
+                             "Off by default, reproducing prior behaviour: the fold split varies "
+                             "across repeats while the resampler seed does not, so the repeats "
+                             "measure split sensitivity and NOT undersampling realization "
+                             "variance. Turn on to measure the latter.")
+    parser.add_argument("--feats", nargs="+", default=None,
+                        help="override the featurisations to run, e.g. --feats MFP")
+    parser.add_argument("--n-estimators", type=int, default=500,
+                        help="trees per forest. Keep identical to run_prod_RF.py.")
     args = parser.parse_args()
 
     start_time= time()
@@ -57,9 +69,21 @@ if __name__ =="__main__":
         folds= [1,2,3,4,5]
         samps = ['ORIG', 'UNDER', 'SMOTE']
 
+    # The k-fold grid should stay a SUPERSET of the production grid. Restrict
+    # here only to re-run a subset.
+    if args.feats:
+        feats = args.feats
+
+    # Number of trees. The sklearn default of 100 gives probabilities in steps
+    # of 0.01, which creates many exact ties and coarsens both the ranking
+    # metrics and the per-tree UQ dispersion. Keep identical to run_prod_RF.py.
+    N_ESTIMATORS = args.n_estimators
+
     rng = np.random.default_rng(seed=42) # Create a Generator object with a seed 
     numbers = rng.integers(low=0, high=1_000_000, size=size)  # Generate random numbers
     print(numbers)
+
+    iterations_to_run = args.iterations if args.iterations is not None else list(range(size))
     
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)
@@ -68,23 +92,28 @@ if __name__ =="__main__":
         os.makedirs(results_path)
 
     rf_type_dict_orig = {
-        'RF': RandomForestClassifier(bootstrap=True,random_state = random_state),
-        'RF_BalWeight':RandomForestClassifier(bootstrap=True,class_weight='balanced' ,random_state = random_state),
-        'Bstrp_Under_RF':BalancedRandomForestClassifier (bootstrap=False, replacement=True,  
+        'RF': RandomForestClassifier(n_estimators=N_ESTIMATORS, bootstrap=True,random_state = random_state),
+        'RF_BalWeight':RandomForestClassifier(n_estimators=N_ESTIMATORS, bootstrap=True,class_weight='balanced' ,random_state = random_state),
+        'Bstrp_Under_RF':BalancedRandomForestClassifier (n_estimators=N_ESTIMATORS, bootstrap=False, replacement=True,  
                     sampling_strategy = "all" ,  random_state =random_state),
-        'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier (bootstrap=False, replacement=True, 
+        'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier (n_estimators=N_ESTIMATORS, bootstrap=False, replacement=True, 
                     class_weight ="balanced", sampling_strategy ="all", random_state =random_state),
-        'noBstrp_Under_RF': BalancedRandomForestClassifier (bootstrap=False, replacement=False, 
+        'noBstrp_Under_RF': BalancedRandomForestClassifier (n_estimators=N_ESTIMATORS, bootstrap=False, replacement=False, 
                      sampling_strategy ="all", random_state =random_state)
                     }
     
     rf_type_dict_SMOTE_UNDER = {
-        'RF': RandomForestClassifier(bootstrap=True,random_state = random_state),
-        'RF_BalWeight':RandomForestClassifier(bootstrap=True,class_weight='balanced' ,random_state = random_state),}
+        'RF': RandomForestClassifier(n_estimators=N_ESTIMATORS, bootstrap=True,random_state = random_state),
+        'RF_BalWeight':RandomForestClassifier(n_estimators=N_ESTIMATORS, bootstrap=True,class_weight='balanced' ,random_state = random_state),}
 
     all_validation_results=[]
     count=0
     for i, num in enumerate(list(numbers)):
+        if i not in iterations_to_run:
+            continue
+        # Resampler seed: fixed at 42 by default (see --vary-resampler-seed).
+        samp_seed = int(num) if args.vary_resampler_seed else random_state
+
         for nek in neks: 
             for feat in feats: 
                 split_df = pd.read_csv(os.path.join(orig_datapath, f"{nek}_{feat}_ORIG.csv"))
@@ -102,10 +131,10 @@ if __name__ =="__main__":
                         rf_type_dict = rf_type_dict_orig
                         if samp == "SMOTE":
                             rf_type_dict= rf_type_dict_SMOTE_UNDER
-                            sampled_df=over_sampling(df=fold_df, random_state=random_state) 
+                            sampled_df=over_sampling(df=fold_df, random_state=samp_seed) 
                         elif samp == 'UNDER': 
                             rf_type_dict= rf_type_dict_SMOTE_UNDER
-                            sampled_df = under_sampling(df=fold_df,random_state=random_state)  
+                            sampled_df = under_sampling(df=fold_df, random_state=samp_seed)  
                         elif samp == 'ORIG': 
                             rf_type_dict = rf_type_dict_orig
                             sampled_df = fold_df
@@ -155,6 +184,7 @@ if __name__ =="__main__":
                                     "nonfeat_cols": id_cols,
                                     "nek": nek, "feat_type": feat, "strategy": samp,
                                     "model_spec": rf_name, "fold": fold, "iteration": i,
+                                    "fold_seed": int(num), "resampler_seed": int(samp_seed),
                                     "n_estimators": int(len(rf_model.estimators_)),
                                     "n_train": int(trainX.shape[0]), "n_val": int(testX.shape[0]),
                                 }, f, indent=2)

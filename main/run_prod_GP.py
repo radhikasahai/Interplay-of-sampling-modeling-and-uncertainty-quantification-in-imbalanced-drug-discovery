@@ -18,6 +18,15 @@ if __name__ == '__main__':
     parser.add_argument("--test", action="store_true")
     parser.add_argument("--n-samples", type=int, default=DEFAULT_N_SAMPLES,
                         help="MC draws for the class probabilities. Keep identical to run_GP_kfold.py.")
+    parser.add_argument("--feats", nargs="+", default=None,
+                        help="override the featurisations, e.g. --feats MFP. The "
+                             "paper narrows to MFP after cross-validation, so the "
+                             "production grid is deliberately smaller than the "
+                             "k-fold grid.")
+    parser.add_argument("--kernels", nargs="+", default=None,
+                        help="override the GP kernels, e.g. --kernels matern. The "
+                             "paper retains the Matern kernel only for the final "
+                             "models used in the UQ analysis.")
     args = parser.parse_args()
 
     start_time = time()
@@ -50,6 +59,11 @@ if __name__ == '__main__':
         feats = ['MOE', 'MFP']
         samps = ['ORIG', 'UNDER', 'SMOTE']
         kernel_type = ['RBF', 'matern']
+
+    if args.feats:
+        feats = args.feats
+    if args.kernels:
+        kernel_type = args.kernels
 
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)
