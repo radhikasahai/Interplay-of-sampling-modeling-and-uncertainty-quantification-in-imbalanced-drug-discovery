@@ -50,6 +50,15 @@ if __name__ == '__main__':
                         help="MC draws for the class probabilities. MUST match "
                              "run_GP_kfold.py, or thresholds selected there will "
                              "be tuned against a different amount of MC noise.")
+    parser.add_argument("--feats", nargs="+", default=None,
+                        help="override the featurisations, e.g. --feats MFP. The "
+                             "paper narrows to MFP after cross-validation, so the "
+                             "production grid is deliberately smaller than the "
+                             "k-fold grid.")
+    parser.add_argument("--kernels", nargs="+", default=None,
+                        help="override the GP kernels, e.g. --kernels matern. The "
+                             "paper retains the Matern kernel only for the final "
+                             "models used in the UQ analysis.")
     parser.add_argument("--thresholds", default=None,
                         help="path to GP_kfold_thresholds.csv. Defaults to the one "
                              "in results_path. Without it only the fixed-0.5 rows "
@@ -84,6 +93,11 @@ if __name__ == '__main__':
         feats = ['MOE', 'MFP']
         samps = ['ORIG', 'UNDER', 'SMOTE']
         kernel_type = ['RBF', 'matern']
+
+    if args.feats:
+        feats = args.feats
+    if args.kernels:
+        kernel_type = args.kernels
 
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)

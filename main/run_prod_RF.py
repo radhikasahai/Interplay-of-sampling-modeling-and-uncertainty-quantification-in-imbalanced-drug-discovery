@@ -44,6 +44,11 @@ FINAL_COLS = ID_RESULT_COLS + METRIC_COLS + RF_EXTRA_COLS
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--feats", nargs="+", default=None,
+                        help="override the featurisations, e.g. --feats MFP. The "
+                             "paper narrows to MFP after cross-validation, so the "
+                             "production grid is deliberately smaller than the "
+                             "k-fold grid.")
     parser.add_argument("--thresholds", default=None,
                         help="path to RF_kfold_thresholds.csv. Defaults to the one "
                              "in results_path. Without it only the fixed-0.5 rows "
@@ -86,6 +91,9 @@ if __name__ == '__main__':
         ]
         feats = ['MOE', 'MFP']
         samps = ['ORIG', 'UNDER', 'SMOTE']
+
+    if args.feats:
+        feats = args.feats
 
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)

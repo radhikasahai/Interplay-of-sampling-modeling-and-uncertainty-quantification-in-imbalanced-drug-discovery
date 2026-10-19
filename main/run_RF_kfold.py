@@ -37,6 +37,16 @@ from time import time
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--iterations", nargs="+", type=int, default=None,
+                        help="subset of repeat indices to run, e.g. --iterations 0 1 2")
+    parser.add_argument("--vary-resampler-seed", action="store_true",
+                        help="seed over/under sampling per repeat instead of fixing it at 42. "
+                             "Off by default, which reproduces prior behaviour: the fold split "
+                             "varies across repeats while the resampler seed does not, so the "
+                             "repeats measure split sensitivity and NOT undersampling "
+                             "realization variance. Turn on to measure the latter.")
+    parser.add_argument("--feats", nargs="+", default=None,
+                        help="override the featurisations to run, e.g. --feats MFP")
     parser.add_argument("--no-individual-preds", action="store_true")
     parser.add_argument("--n-estimators", type=int, default=500,
                         help="trees per forest. MUST match run_prod_RF.py, or the "
@@ -113,10 +123,15 @@ if __name__ == "__main__":
 
     # The k-fold grid must stay a SUPERSET of the production grid: a production
     # configuration with no k-fold counterpart has no CV threshold to apply.
+    # Restrict here only to re-run a subset.
+    if args.feats:
+        feats = args.feats
 
     rng = np.random.default_rng(seed=42)  # Create a Generator object with a seed
     numbers = rng.integers(low=0, high=1_000_000, size=size)  # Generate random numbers
     print(numbers)
+
+    iterations_to_run = args.iterations if args.iterations is not None else list(range(size))
 
     for p in (pickled_model_path, results_path):
         if not os.path.exists(p):
@@ -157,6 +172,10 @@ if __name__ == "__main__":
     all_validation_preds = []
     count = 0
     for i, num in enumerate(list(numbers)):
+        if i not in iterations_to_run:
+            continue
+        # Resampler seed: fixed at 42 by default (see --vary-resampler-seed).
+        samp_seed = int(num) if args.vary_resampler_seed else random_state
 
         for nek in neks:
             for feat in feats:
@@ -175,10 +194,10 @@ if __name__ == "__main__":
                         rf_type_dict_orig, rf_type_dict_SMOTE_UNDER = make_rf_dicts()
                         if samp == "SMOTE":
                             rf_type_dict = rf_type_dict_SMOTE_UNDER
-                            sampled_df = over_sampling(df=fold_df, random_state=random_state)
+                            sampled_df = over_sampling(df=fold_df, random_state=samp_seed)
                         elif samp == 'UNDER':
                             rf_type_dict = rf_type_dict_SMOTE_UNDER
-                            sampled_df = under_sampling(df=fold_df, random_state=random_state)
+                            sampled_df = under_sampling(df=fold_df, random_state=samp_seed)
                         elif samp == 'ORIG':
                             rf_type_dict = rf_type_dict_orig
                             sampled_df = fold_df
@@ -242,6 +261,7 @@ if __name__ == "__main__":
                                     "nonfeat_cols": id_cols,
                                     "nek": nek, "feat_type": feat, "strategy": samp,
                                     "model_spec": rf_name, "fold": fold, "iteration": i,
+                                    "fold_seed": int(num), "resampler_seed": int(samp_seed),
                                     "fold_seed": int(num),
                                     "n_estimators": N_ESTIMATORS,
                                     "n_train": int(trainX.shape[0]), "n_val": int(testX.shape[0]),

@@ -3,8 +3,6 @@ from RF_functions import rf_results, feature_columns
 from threshold_utils import (CRITERIA_INPUTS, KEY_COLS, implied_cost_ratio,
                              labels_at, lookup_threshold, metrics_at,
                              normalize_criterion)
-from imblearn.ensemble import BalancedRandomForestClassifier
-from sklearn.ensemble import RandomForestClassifier
 from pathlib import Path
 import argparse
 import json
@@ -34,6 +32,13 @@ RF_EXTRA_COLS = ['threshold', 'threshold_source', 'threshold_criterion',
                  'implied_cost_ratio', 'implied_cost_ratio_model_scale', 'train_prevalence',
                  'n_estimators', 'n_distinct_scores', 'n_tied_at_threshold']
 FINAL_COLS = ID_RESULT_COLS + METRIC_COLS + RF_EXTRA_COLS
+
+
+# Only the NAMES are needed here: the estimators are loaded from the pickles
+# written by run_prod_RF.py, never constructed. n_estimators is fixed at fit
+# time in run_prod_RF.py.
+RF_SPECS_ORIG = ['RF', 'RF_BalWeight', 'Bstrp_Under_RF', 'Bstrp_Under_RF_BalWeight']
+RF_SPECS_SMOTE_UNDER = ['RF']
 
 
 def verify_features(manifest_path, feat_names, label, skip=False):
@@ -94,7 +99,6 @@ if __name__ == '__main__':
         pickled_model_path = str(repo_root / "models_test")
         results_path = str(repo_root / "results_test")
         neks = ['NEK2_binding']
-        feats = ['MFP']
         samps = ['SMOTE']
     else:
         pickled_model_path = str(repo_root / "models")
@@ -103,7 +107,6 @@ if __name__ == '__main__':
             'NEK2_binding', 'NEK2_inhibition', 'NEK3_binding',
             'NEK5_binding', 'NEK9_binding', 'NEK9_inhibition'
         ]
-        feats = ['MOE', 'MFP']
         samps = ['ORIG', 'UNDER', 'SMOTE']
 
     if not os.path.exists(pickled_model_path):
@@ -111,28 +114,6 @@ if __name__ == '__main__':
 
     if not os.path.exists(results_path):
         os.makedirs(results_path)
-
-    rf_type_dict_orig = {
-        'RF': RandomForestClassifier(bootstrap=True, random_state=random_state),
-        'RF_BalWeight': RandomForestClassifier(bootstrap=True, class_weight='balanced', random_state=random_state),
-        'Bstrp_Under_RF': BalancedRandomForestClassifier(
-            bootstrap=False,
-            replacement=True,
-            sampling_strategy='all',
-            random_state=random_state,
-        ),
-        'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier(
-            bootstrap=False,
-            replacement=True,
-            class_weight='balanced',
-            sampling_strategy='all',
-            random_state=random_state,
-        ),
-    }
-
-    rf_type_dict_smote_under = {
-        'RF': RandomForestClassifier(bootstrap=True, random_state=random_state),
-    }
 
     # Thresholds selected on the k-fold out-of-fold predictions of the
     # matching configuration. This is the one evaluation where the threshold is
@@ -168,11 +149,8 @@ if __name__ == '__main__':
             nb_data_df = data_df.drop(columns=cols_to_drop)
             nb_data_df['subset'] = 'external'
 
-            if samp == 'ORIG':
-                rf_type_dict = rf_type_dict_orig
-            elif samp in {'UNDER', 'SMOTE'}:
-                rf_type_dict = rf_type_dict_smote_under
-            else:
+            rf_specs = RF_SPECS_ORIG if samp == 'ORIG' else RF_SPECS_SMOTE_UNDER
+            if samp not in {'ORIG', 'UNDER', 'SMOTE'}:
                 raise ValueError(f"Unsupported sampling strategy: {samp}")
 
             # Leakage / dtype guard, and the ordered feature list the manifest
@@ -196,7 +174,7 @@ if __name__ == '__main__':
             trainX, _ = array_dict['train']
             test_dist,_,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
 
-            for rf_name, rf_model in rf_type_dict.items():
+            for rf_name in rf_specs:
                 count += 1
                 
                 print(f'{count}. {nek} MFP {samp} {rf_name}')
