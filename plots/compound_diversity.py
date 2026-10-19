@@ -119,8 +119,8 @@ def _load_external(nek, assay, datasets_root):
     Returns None if external data files are absent or the NEK is not covered.
     """
     ext_dir = Path(datasets_root) / '0_external'
-    nanobret_path = ext_dir / 'nanobret_multitask_with_moe_descriptors.csv'
-    nanobret_moe_path = ext_dir / 'nanobret_multitask_with_moe_descriptors.csv'
+    nanobret_path = ext_dir / '20260306_round1_final_pIC50s_for_ML.csv'
+    nanobret_moe_path = ext_dir / '20260306_round1_final_pIC50s_for_ML_with_moe_descriptors.csv'
 
     if not nanobret_path.exists():
         log.info("External data not found: %s", nanobret_path)
@@ -588,7 +588,7 @@ def plot_nn_dist_histograms(metrics, title_prefix='', ax=None):
     ]:
         if metrics.get(key) is not None:
             sns.histplot(metrics[key], stat='density', bins=bins, ax=ax)
-            labels.append(f'{lbl} (mean {np.mean(metrics[key]):.2f})')
+            labels.append(f'{lbl} (med {np.median(metrics[key]):.2f})')
     ax.set_xlabel('Tanimoto NN Distance')
     ax.set_ylabel('Density')
     ax.set_title(f'{title_prefix} — Train/Test/Ext Coverage')
@@ -667,7 +667,7 @@ def plot_dataset_supervenn(datasets_root, nek_assay_combos=None,
     ext_smiles_all = set()
     if external_dir is not None:
         ext_dir = Path(external_dir)
-        nb_path = ext_dir / 'nanobret_multitask_with_moe_descriptors.csv'
+        nb_path = ext_dir / '20260306_round1_final_pIC50s_for_ML.csv'
         if nb_path.exists():
             nb = pd.read_csv(nb_path)
             if 'base_rdkit_smiles' in nb.columns:
