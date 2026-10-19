@@ -24,12 +24,6 @@ from time import time
 #   - the validation fold is asserted to be untouched by resampling
 #
 # Threshold analysis, on top of that:
-#   - Per-compound validation PREDICTIONS are saved, not just scalar metrics,
-#     so out-of-fold thresholds can be selected later without refitting.
-#   - Labels come from (pred_prob_class1 >= threshold) rather than
-#     model.predict(), which broke exact ties toward class 0 and so disagreed
-#     with the probability on those rows.
-#   - N_ESTIMATORS is explicit. See the note below before changing it.
 #   - Decision thresholds are selected from the pooled out-of-fold predictions
 #     and written to RF_kfold_thresholds.csv, which run_prod_RF.py and
 #     run_external_RF.py read so that every model is also scored at its own
@@ -89,7 +83,8 @@ if __name__ == "__main__":
                       'modeling_type', 'fold', 'iteration', 'set']
     RF_EXTRA_COLS = ['threshold', 'threshold_source', 'implied_cost_ratio',
                      'implied_cost_ratio_model_scale', 'train_prevalence',
-                     'n_estimators', 'n_distinct_scores', 'n_tied_at_threshold']
+                     'n_estimators', 'n_mc_fragile', 'frac_mc_fragile',
+                     'n_distinct_scores', 'n_tied_at_threshold']
     final_cols = ID_RESULT_COLS + METRIC_COLS + RF_EXTRA_COLS
     pred_meta_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'subset', 'active', 'fold']
 

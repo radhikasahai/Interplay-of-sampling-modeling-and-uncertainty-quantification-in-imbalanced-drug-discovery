@@ -35,7 +35,7 @@ Schema assumed (verified against all_GP_prod_holdout_preds.csv):
 Scoring convention
 ------------------
 All metrics are computed from `pred_prob_class1`. The pipeline's own
-`prediction` column disagrees with (pred_prob_class1 >= 0.5) in a minority of
+`prediction` column disagrees with (pred_prob_class1 > 0.5) in a minority of
 near-threshold rows, so `audit_label_consistency()` reports that disagreement
 per configuration and you should resolve it before publishing. Mixing the two
 means the confusion-matrix figures and the ROC/PR figures describe slightly
@@ -160,14 +160,14 @@ def load_cv_predictions(cv_glob: str) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 
 def audit_label_consistency(df: pd.DataFrame) -> pd.DataFrame:
-    """Where does the pipeline's `prediction` disagree with score >= 0.5?
+    """Where does the pipeline's `prediction` disagree with score > 0.5?
 
     Non-zero counts mean the hard labels behind your confusion-matrix and
     prediction_type figures come from a different rule than the probabilities
     behind your ROC/PR figures. Resolve before publication.
     """
     d = df.copy()
-    d["implied"] = (d[SCORE] >= 0.5).astype(int)
+    d["implied"] = (d[SCORE] > 0.5).astype(int)
     d["disagree"] = (d["implied"] != d["prediction"]).astype(int)
     out = (
         d.groupby(GROUP_KEYS, as_index=False)
@@ -305,7 +305,7 @@ def threshold_free_panel(y, s, fracs=(0.01, 0.05, 0.10), ks=(10, 25, 50)) -> dic
 def metrics_at_threshold(y, s, t: float) -> dict:
     y = np.asarray(y)
     s = np.asarray(s, dtype=float)
-    pred = (s >= t).astype(int)
+    pred = (s > t).astype(int)
     tp = int(((pred == 1) & (y == 1)).sum())
     fp = int(((pred == 1) & (y == 0)).sum())
     tn = int(((pred == 0) & (y == 0)).sum())
@@ -415,7 +415,7 @@ def ed_auroc(y, s, uq, subset="all", threshold=0.5) -> float:
         y, s, uq = y[m], s[m], uq[m]
     if len(y) == 0:
         return np.nan
-    err = ((s >= threshold).astype(int) != y).astype(int)
+    err = ((s > threshold).astype(int) != y).astype(int)
     if err.sum() in (0, len(err)):
         return np.nan
     return float(roc_auc_score(err, uq))
@@ -616,7 +616,7 @@ def main():
     lab.to_csv(f"{args.out_dir}/audit_label_consistency.csv", index=False)
     bad = lab[lab.n_disagree > 0]
     if len(bad):
-        print(f"\nWARNING: `prediction` disagrees with (score >= 0.5) in "
+        print(f"\nWARNING: `prediction` disagrees with (score > 0.5) in "
               f"{len(bad)} configurations, up to "
               f"{bad.frac_disagree.max():.1%} of rows.")
         print(bad.head(10).to_string(index=False))

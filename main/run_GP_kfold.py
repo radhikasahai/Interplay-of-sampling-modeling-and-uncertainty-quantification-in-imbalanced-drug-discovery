@@ -27,8 +27,6 @@ from time import time
 #   - the validation fold is asserted to be untouched by resampling
 #
 # Threshold analysis, on top of that:
-#   - Per-fold validation PREDICTIONS are saved, not just scalar metrics, so
-#     out-of-fold thresholds can be selected later without refitting.
 #   - Decision thresholds are selected from the pooled out-of-fold predictions
 #     and written to GP_kfold_thresholds.csv, which run_prod_GP.py and
 #     run_external_GP.py read so that every model is also scored at its own
@@ -255,7 +253,7 @@ if __name__ == "__main__":
                             validation_results['set'] = 'foldvalidation'
                             # The GP label is the argmax of the posterior
                             # predictive, which for two classes is exactly
-                            # (pred_prob_class1 >= 0.5). Recording that makes
+                            # (pred_prob_class1 > 0.5). Recording that makes
                             # the row directly comparable to the CV-threshold
                             # rows written after the loop.
                             validation_results['threshold'] = 0.5

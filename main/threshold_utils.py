@@ -105,10 +105,10 @@ LABEL_COL = "true_label"
 # ---------------------------------------------------------------------------
 
 def candidate_thresholds(score) -> np.ndarray:
-    """Every threshold that produces a distinct partition under `score >= t`.
+    """Every threshold that produces a distinct partition under `score > t`.
 
-    Returns the minimum score (predict everything positive) plus the midpoint
-    between each pair of consecutive distinct scores. Midpoints rather than the
+    Returns a value just below the minimum score (predict everything positive)
+    plus the midpoint between each pair of consecutive distinct scores. Midpoints rather than the
     score values themselves: a threshold sitting exactly on an observed score
     is fragile when transferred to new data, where a tied score may fall on
     either side. The midpoint sits in the gap, so the partition it induces is
@@ -121,14 +121,17 @@ def candidate_thresholds(score) -> np.ndarray:
     s = np.unique(np.asarray(score, dtype=float))
     if len(s) == 0:
         return np.array([0.5])
+    # Under `score > t` a threshold equal to the minimum score would leave the
+    # lowest-scoring compounds negative, so step just below it.
+    lowest = np.nextafter(s[:1], -np.inf)
     if len(s) == 1:
-        return s.copy()
+        return lowest
     mids = (s[:-1] + s[1:]) / 2.0
-    return np.concatenate([s[:1], mids])
+    return np.concatenate([lowest, mids])
 
 
 def _confusion_at(y, s, t):
-    pred = (s >= t).astype(int)
+    pred = (s > t).astype(int)
     tp = int(((pred == 1) & (y == 1)).sum())
     fp = int(((pred == 1) & (y == 0)).sum())
     tn = int(((pred == 0) & (y == 0)).sum())
@@ -285,8 +288,8 @@ def select_threshold(y, score, criterion="mcc", target_recall=0.80,
     s_sorted = s[order]
     y_sorted = y[order]
     cum_tp = np.concatenate([[0], np.cumsum(y_sorted)])
-    # k = number of scores >= t, found by binary search on the descending array
-    k = np.searchsorted(-s_sorted, -cands, side="right")
+    # k = number of scores > t, found by binary search on the descending array
+    k = np.searchsorted(-s_sorted, -cands, side="left")
     tp = cum_tp[k]
     fp = k - tp
     fn = n_pos - tp
@@ -500,7 +503,7 @@ def metrics_at(y_true, score, threshold, threshold_source, extra=None,
     This is the single code path used for every threshold-dependent row in the
     study — the fixed-0.5 rows and the CV-threshold rows, in the k-fold,
     production and external runs alike. Labels are always derived as
-    `score >= threshold`, so the confusion-matrix metrics and the ranking
+    `score > threshold`, so the confusion-matrix metrics and the ranking
     metrics in one row always describe the same classifier.
 
     ROC_AUC and average_precision are threshold-independent, so they are
@@ -509,7 +512,7 @@ def metrics_at(y_true, score, threshold, threshold_source, extra=None,
     """
     y = np.asarray(y_true).reshape(-1)
     s = np.asarray(score, dtype=float).reshape(-1)
-    y_pred = (s >= threshold).astype(int)
+    y_pred = (s > threshold).astype(int)
 
     m = calculate_binary_classification_metrics(
         y, y_pred, auc_input=s, include_counts=True)
@@ -547,7 +550,7 @@ def labels_at(y_true, score, threshold):
     from model_utils import prediction_type  # imported here to avoid a cycle
     s = np.asarray(score, dtype=float).reshape(-1)
     y = np.asarray(y_true).reshape(-1)
-    y_pred = (s >= threshold).astype(int)
+    y_pred = (s > threshold).astype(int)
     return y_pred, prediction_type(y, y_pred)
 
 

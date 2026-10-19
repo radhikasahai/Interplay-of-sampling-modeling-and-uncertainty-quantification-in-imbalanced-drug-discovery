@@ -22,9 +22,8 @@ FORBIDDEN_FEATURE_COLS = {
 }
 
 # Default number of Monte Carlo draws used to estimate class probabilities.
-# Must match whatever the production run uses: a threshold selected against
-# 4096-draw scores does not transfer to 256-draw scores, which carry ~4x the
-# Monte Carlo noise.
+# Keep it identical across the k-fold, production and external runs so every
+# reported probability carries the same amount of Monte Carlo noise.
 DEFAULT_N_SAMPLES = 4096
 
 
@@ -159,11 +158,11 @@ class Trainer:
 
         Class probabilities are estimated by Monte Carlo: draw from the latent
         posterior, exponentiate, normalize across classes, then average. The
-        predicted label is that class-1 probability thresholded at `threshold`.
-        At the default 0.5 this is the argmax of the averaged probabilities,
-        i.e. the Bayes decision under the posterior predictive. Any other
-        value is an operating-point choice, selected on out-of-fold
-        predictions (see threshold_utils.py), never on the evaluation set.
+        predicted label is class 1 iff the averaged class-1 probability is
+        > `threshold`. At the default 0.5 this is exactly the argmax of the
+        averaged probabilities (ties to class 0), i.e. the Bayes decision under
+        the posterior predictive, and the same rule rf_predict applies to RF.
+        Any other value is an operating-point choice.
 
         Two changes from the earlier version, both deliberate:
 
@@ -194,12 +193,14 @@ class Trainer:
         Returns:
             class_pred (torch.Tensor): Predicted labels, [n_points].
             probabilities (torch.Tensor): MC-averaged class probabilities, [num_classes, n_points].
-            prob_stds (torch.Tensor): Std of the MC class probabilities, [num_classes, n_points].
+            prob_stds (torch.Tensor): Std of the MC class probabilities,
+                [num_classes, n_points]. This is the GP uncertainty (UQ) measure.
             entropy (torch.Tensor): Predictive entropy, [n_points].
             mc_se (torch.Tensor): Monte Carlo standard error of the averaged
                 probabilities, prob_stds / sqrt(n_samples), [num_classes, n_points].
-                Predictions within ~2 mc_se of 0.5 have labels set by the RNG
-                as much as by the model.
+                Numerical noise of the estimate, not model uncertainty; it
+                shrinks as n_samples grows. Predictions within ~2 mc_se of the
+                threshold have labels set by the RNG as much as by the model.
         """
         self.model.eval()
         self.likelihood.eval()
@@ -223,7 +224,7 @@ class Trainer:
             # only: a single threshold has no meaning otherwise.
             if probabilities.shape[0] != 2:
                 raise ValueError(f"expected two classes, got {probabilities.shape[0]}")
-            class_pred = (probabilities[1] >= threshold).long()
+            class_pred = (probabilities[1] > threshold).long()
 
             probs_safe = probabilities.clamp_min(1e-12)
             entropy = -(probs_safe * probs_safe.log()).sum(dim=0)
@@ -267,10 +268,10 @@ class Trainer:
         # Should be exactly zero now. Kept as a live assertion so any future
         # change that decouples the label from the probability is caught here
         # rather than in the results tables.
-        n_disagree = int(((pred_prob_class1 >= threshold).astype(int) != y_pred).sum())
+        n_disagree = int(((pred_prob_class1 > threshold).astype(int) != y_pred).sum())
         if n_disagree:
             raise AssertionError(
-                f"{n_disagree} labels disagree with (pred_prob_class1 >= {threshold}); "
+                f"{n_disagree} labels disagree with (pred_prob_class1 > {threshold}); "
                 f"the label and the probability have been decoupled again."
             )
 

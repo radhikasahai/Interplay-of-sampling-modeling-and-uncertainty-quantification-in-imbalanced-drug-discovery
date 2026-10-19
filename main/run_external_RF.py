@@ -23,7 +23,8 @@ ID_RESULT_COLS = [
 ]
 RF_EXTRA_COLS = ['threshold', 'threshold_source', 'threshold_criterion',
                  'implied_cost_ratio', 'implied_cost_ratio_model_scale', 'train_prevalence',
-                 'n_estimators', 'n_distinct_scores', 'n_tied_at_threshold']
+                 'n_estimators', 'n_mc_fragile', 'frac_mc_fragile',
+                 'n_distinct_scores', 'n_tied_at_threshold']
 FINAL_COLS = ID_RESULT_COLS + METRIC_COLS + RF_EXTRA_COLS
 
 

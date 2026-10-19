@@ -171,7 +171,7 @@ def main():
                         stds = to_numpy(prob_stds)
                         p1 = probs[1, :]
                         # Recast: Bayes decision under the posterior predictive,
-                        # consistent with p1 >= 0.5 by construction.
+                        # consistent with p1 > 0.5 by construction.
                         pred = probs.argmax(0)
                         y = val_y.detach().cpu().numpy().astype(int).reshape(-1)
 
