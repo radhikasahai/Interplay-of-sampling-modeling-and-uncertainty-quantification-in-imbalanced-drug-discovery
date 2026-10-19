@@ -102,7 +102,7 @@ if __name__ == '__main__':
     # way out.
     ID_RESULT_COLS = ['NEK', 'model', 'strategy', 'feat_type', 'model_spec',
                       'modeling_type', 'set']
-    GP_EXTRA_COLS = ['threshold', 'n_mc_samples', 'n_mc_fragile', 'frac_mc_fragile']
+    GP_EXTRA_COLS = ['threshold', 'n_mc_samples', 'n_prob_fragile', 'frac_prob_fragile']
     final_cols = ID_RESULT_COLS + METRIC_COLS + GP_EXTRA_COLS
 
     random_state = 42

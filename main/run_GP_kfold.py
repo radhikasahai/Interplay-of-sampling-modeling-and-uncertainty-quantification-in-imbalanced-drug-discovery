@@ -54,7 +54,7 @@ if __name__ =="__main__":
     # way out.
     ID_RESULT_COLS = ['NEK', 'model', 'strategy', 'feat_type', 'model_spec',
                       'modeling_type', 'fold', 'iteration', 'set']
-    GP_EXTRA_COLS = ['threshold', 'n_mc_samples', 'n_mc_fragile', 'frac_mc_fragile',
+    GP_EXTRA_COLS = ['threshold', 'n_mc_samples', 'n_prob_fragile', 'frac_prob_fragile',
                      'fit_loss_init', 'fit_loss_final', 'fit_loss_rel_change_last_100',
                      'fit_lengthscale_init', 'fit_lengthscale_final', 'fit_noise_final',
                      'fit_n_iterations_run']

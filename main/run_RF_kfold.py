@@ -51,7 +51,7 @@ if __name__ =="__main__":
     # way out.
     ID_RESULT_COLS = ['NEK', 'model', 'strategy', 'feat_type', 'model_spec',
                       'modeling_type', 'fold', 'iteration', 'set']
-    RF_EXTRA_COLS = ['threshold', 'n_estimators', 'n_mc_fragile', 'frac_mc_fragile',
+    RF_EXTRA_COLS = ['threshold', 'n_estimators', 'n_prob_fragile', 'frac_prob_fragile',
                      'n_distinct_scores', 'n_tied_at_threshold']
     final_cols = ID_RESULT_COLS + METRIC_COLS + RF_EXTRA_COLS
     

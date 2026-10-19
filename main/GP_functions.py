@@ -196,10 +196,10 @@ class Trainer:
             prob_stds (torch.Tensor): Std of the MC class probabilities,
                 [num_classes, n_points]. This is the GP uncertainty (UQ) measure.
             entropy (torch.Tensor): Predictive entropy, [n_points].
-            mc_se (torch.Tensor): Monte Carlo standard error of the averaged
+            prob_se (torch.Tensor): Monte Carlo standard error of the averaged
                 probabilities, prob_stds / sqrt(n_samples), [num_classes, n_points].
                 Numerical noise of the estimate, not model uncertainty; it
-                shrinks as n_samples grows. Predictions within ~2 mc_se of the
+                shrinks as n_samples grows. Predictions within ~2 prob_se of the
                 threshold have labels set by the RNG as much as by the model.
         """
         self.model.eval()
@@ -217,7 +217,7 @@ class Trainer:
             normalized = samples / samples.sum(-2, keepdim=True)
             probabilities = normalized.mean(0)
             prob_stds = normalized.std(0)
-            mc_se = prob_stds / (float(n_samples) ** 0.5)
+            prob_se = prob_stds / (float(n_samples) ** 0.5)
 
             # Label from the probability, so the hard label and every
             # threshold-free metric describe the same classifier. Two classes
@@ -229,7 +229,7 @@ class Trainer:
             probs_safe = probabilities.clamp_min(1e-12)
             entropy = -(probs_safe * probs_safe.log()).sum(dim=0)
 
-        return class_pred, probabilities, prob_stds, entropy, mc_se
+        return class_pred, probabilities, prob_stds, entropy, prob_se
 
     def gp_results(self, x_input, y_true, n_samples=DEFAULT_N_SAMPLES, threshold=0.5,
                    printout=True, mc_seed=None):
@@ -246,7 +246,7 @@ class Trainer:
         Returns:
             (metrics_dict, pred_dict)
         """
-        class_pred, probabilities, prob_stds, entropy, mc_se = self.predict(
+        class_pred, probabilities, prob_stds, entropy, prob_se = self.predict(
             x_input,
             n_samples=n_samples,
             threshold=threshold,
@@ -258,12 +258,12 @@ class Trainer:
         probs_np = to_numpy(probabilities)
         prob_stds_np = to_numpy(prob_stds)
         entropy_np = to_numpy(entropy)
-        mc_se_np = to_numpy(mc_se)
+        prob_se_np = to_numpy(prob_se)
 
         pred_prob_class0 = probs_np[0, :]
         pred_prob_class1 = probs_np[1, :]
         pred_prob_std_class1 = prob_stds_np[1, :]
-        mc_se_class1 = mc_se_np[1, :]
+        prob_se_class1 = prob_se_np[1, :]
 
         # Should be exactly zero now. Kept as a live assertion so any future
         # change that decouples the label from the probability is caught here
@@ -285,10 +285,10 @@ class Trainer:
         )
         # How many labels are inside Monte Carlo noise of the boundary.
         metrics_dict['threshold'] = float(threshold)
-        metrics_dict['n_mc_fragile'] = int(
-            (np.abs(pred_prob_class1 - threshold) < 2 * mc_se_class1).sum())
-        metrics_dict['frac_mc_fragile'] = float(
-            metrics_dict['n_mc_fragile'] / max(len(pred_prob_class1), 1))
+        metrics_dict['n_prob_fragile'] = int(
+            (np.abs(pred_prob_class1 - threshold) < 2 * prob_se_class1).sum())
+        metrics_dict['frac_prob_fragile'] = float(
+            metrics_dict['n_prob_fragile'] / max(len(pred_prob_class1), 1))
         metrics_dict['n_mc_samples'] = int(n_samples)
 
         if printout:
@@ -300,7 +300,7 @@ class Trainer:
             'pred_prob_class0': pred_prob_class0,
             'pred_prob_class1': pred_prob_class1,
             'pred_prob_std_class1': pred_prob_std_class1,
-            'mc_se_class1': mc_se_class1,
+            'prob_se_class1': prob_se_class1,
             'pred_entropy': entropy_np,
             'prediction_type': pred_type
         }
