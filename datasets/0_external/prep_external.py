@@ -21,14 +21,12 @@ if __name__ == "__main__":
     neks = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 'NEK5_binding', 'NEK9_binding', 'NEK9_inhibition']
     all_og_smiles_lists = []
     all_extern_smiles_lists = []
-    new_nek_df=pd.read_csv('final_pIC50s_for_ML_noOut_noDupes_pivot.csv').rename(columns={'Compound':'compound_id', 'smiles': 'base_rdkit_smiles'})
+    new_nek_df=pd.read_csv('20260306_round1_final_pIC50s_for_ML.csv').rename(columns={'Compound':'compound_id', 'smiles': 'base_rdkit_smiles'})
     all_extern_smiles_lists= list(new_nek_df['base_rdkit_smiles'].values)
         
     for nek in neks: 
         og_nek_df = pd.read_csv(os.path.join(f'{og_datapath}{nek}_assay_MOE_descriptors.csv'))
         all_og_smiles_lists.append(og_nek_df['base_rdkit_smiles'].values)
-
-      
         
     all_og_smiles = [] # this is a list of all smiles molecules in 1_deduplicated NEKs
     all_extern_smiles = [] 
@@ -45,7 +43,7 @@ if __name__ == "__main__":
     print(f'nanobret before filtering: {new_nek_df.shape}')
     filtered_extern_df = new_nek_df[~new_nek_df['base_rdkit_smiles'].isin(all_og_smiles)]
     print(f'new nanobret data size after filtering: {filtered_extern_df.shape}')
-    for nek3 in [x for x in filtered_extern_df.columns if x.startswith('NEK')]: 
+    for nek3 in [x for x in filtered_extern_df.columns if x.startswith('NEK') and not 'relation' in x]:
         filtered_extern_df[f'{nek3}_active']=filtered_extern_df[nek3].apply(lambda x: 1 if x>=6 else 0)
    
     keep_cols = ['compound_id', 'base_rdkit_smiles']
@@ -68,7 +66,11 @@ if __name__ == "__main__":
         
         mfp_df = create_mfp(nek_df, file_path=None, filename=None, mfp_radius=2, nBits=2048)
         mfp_df.to_csv(os.path.join('', f'{nek_bi}_MFP_external.csv'),index=False)
-     
+
+        moe_feats=pd.read_csv("20260306_round1_final_pIC50s_for_ML_with_moe_descriptors.csv")
+        moe_df = nek_df.merge(moe_feats, on=['compound_id','base_rdkit_smiles'], how='left')
+        moe_df.to_csv(os.path.join('', f'{nek_bi}_MOE_external.csv'),index=False)
+
     for nek in ['NEK2','NEK9']:
     
         nek_col = [x for x in filtered_extern_df.columns if x.startswith(nek)]
