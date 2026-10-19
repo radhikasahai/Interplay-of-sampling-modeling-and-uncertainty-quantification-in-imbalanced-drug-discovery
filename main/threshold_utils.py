@@ -554,6 +554,91 @@ def labels_at(y_true, score, threshold):
     return y_pred, prediction_type(y, y_pred)
 
 
+# ---------------------------------------------------------------------------
+# Helpers the runners share, so none of them re-implements the 0.5 / CV pair
+# ---------------------------------------------------------------------------
+
+def load_threshold_table(path, runner):
+    """Read the CV threshold table written by `runner`, or None with a note."""
+    import os
+    if path and os.path.exists(path):
+        table = pd.read_csv(path)
+        print(f"loaded {len(table)} CV thresholds from {path}")
+        return table
+    print(f"NOTE: no threshold table at {path}; writing fixed-0.5 rows only. "
+          f"Run {runner} first to produce it.")
+    return None
+
+
+def lookup_cv_threshold(table, criterion, missing, **keys):
+    """lookup_threshold that also records and announces a missing entry."""
+    t_cv, note = lookup_threshold(table, criterion, **keys)
+    if t_cv is None and table is not None:
+        missing.append(note)
+        print(f"   WARNING: {note}; fixed-0.5 row only")
+    return t_cv
+
+
+def annotate_default_row(row, train_prevalence, threshold=0.5):
+    """Label a one-row results frame, scored at the default threshold, so it
+    lines up with the CV-threshold rows. Modifies and returns `row`.
+
+    A 0.5 cutoff on a model's own scale asserts a missed active and a wasted
+    test cost the same. The deployment-scale value differs for a resampled
+    model, so both are recorded (see implied_cost_ratio).
+    """
+    row['threshold_source'] = f'fixed_{threshold}'
+    row['threshold_criterion'] = ''
+    row['implied_cost_ratio_model_scale'] = implied_cost_ratio(threshold)
+    row['train_prevalence'] = train_prevalence
+    row['implied_cost_ratio'] = implied_cost_ratio(
+        threshold, train_prevalence=train_prevalence,
+        deployment_prevalence=row['prevalence'].iloc[0])
+    return row
+
+
+def cv_threshold_row(y_true, score, t_cv, criterion, train_prevalence, meta):
+    """One-row results frame at the CV-selected threshold, from saved
+    probabilities, so it goes through the same scoring path as every other
+    threshold in the study. `meta` carries the id columns (and any extra
+    columns such as n_estimators) copied onto the row."""
+    row = metrics_at(y_true, score, t_cv, f'cv_{criterion}',
+                     train_prevalence=train_prevalence,
+                     extra={**meta, 'threshold_criterion': criterion})
+    return pd.DataFrame([row])
+
+
+def add_cv_label_columns(pred_df, t_cv, score_col=SCORE_COL, label_col=LABEL_COL):
+    """Add threshold_cv / prediction_cv / prediction_type_cv to a per-compound
+    frame, so it supports either operating point without re-scoring."""
+    pred_df['threshold_cv'] = t_cv if t_cv is not None else np.nan
+    if t_cv is not None:
+        yp, pt = labels_at(pred_df[label_col], pred_df[score_col], t_cv)
+        pred_df['prediction_cv'] = yp
+        pred_df['prediction_type_cv'] = pt
+    return pred_df
+
+
+def report_missing_thresholds(missing):
+    if missing:
+        print(f"\nWARNING: {len(missing)} configurations had no CV threshold "
+              f"and were written at 0.5 only:")
+        for note in missing[:10]:
+            print(f"  {note}")
+
+
+def print_threshold_comparison(results, group_cols, title):
+    """Mean metrics per group at 0.5 vs the CV threshold."""
+    print(f"\n=== {title}: 0.5 vs CV threshold ===")
+    print("(ROC_AUC and average_precision are threshold-free, so they are "
+          "identical across the two rows for one model by construction)")
+    cols = ['threshold', 'recall', 'specificity', 'precision_defined',
+            'enrichment_over_base', 'MCC', 'balanced_accuracy',
+            'ROC_AUC', 'average_precision']
+    print(results.groupby(list(group_cols) + ['threshold_source'])[cols]
+          .mean().round(3).to_string())
+
+
 def build_thresholded_rows(preds, thr_summary, emit_criteria, key_cols=KEY_COLS,
                            score_col=SCORE_COL, label_col=LABEL_COL,
                            modeling_type=None):
@@ -635,3 +720,97 @@ THRESHOLD_RESULT_COLS = [
     "implied_cost_ratio", "implied_cost_ratio_model_scale", "train_prevalence",
     "n_distinct_scores", "n_tied_at_threshold",
 ]
+
+
+# ---------------------------------------------------------------------------
+# Everything the k-fold runners do once the out-of-fold predictions exist
+# ---------------------------------------------------------------------------
+
+def add_threshold_cli_args(parser):
+    """The k-fold runners' threshold-selection flags."""
+    parser.add_argument("--target-recall", type=float, default=0.80,
+                        help="required sensitivity for the target_recall criterion. "
+                             "You declare the recall; the testing burden falls out.")
+    parser.add_argument("--target-ppr", type=float, default=0.20,
+                        help="testing budget as a fraction of the set, for the "
+                             "target_ppr criterion. You declare the burden; the "
+                             "recall falls out. The dual of --target-recall.")
+    parser.add_argument("--cost-ratio", type=float, default=None,
+                        help="C_FN/C_FP for the cost_ratio criterion. Omit to derive "
+                             "it from the inverse class ratio of each model's own "
+                             "training set, which is what class_weight='balanced' "
+                             "assumes and which makes the threshold equal the "
+                             "training prevalence.")
+    parser.add_argument("--emit-criteria", nargs="+", default=["balanced_accuracy"],
+                        choices=list(CRITERIA_INPUTS),
+                        help="which CV criteria get their own metric rows in the "
+                             "thresholded results file. All of them are always "
+                             "written to the threshold table, so switching criterion "
+                             "later needs no refit.")
+
+
+def run_threshold_analysis(preds, results_path, modeling_type, args, stamp=None):
+    """Select thresholds from the pooled out-of-fold predictions and write them.
+
+    Selection happens on each iteration's pooled five folds, which together
+    cover every training compound exactly once. The value carried forward is
+    the median across iterations. Thresholds are selected ONLY here, never on
+    the holdout or external sets.
+
+    Writes {modeling_type}_kfold_thresholds(.csv|_per_iteration.csv), the
+    thresholded results file (0.5 and each emitted CV threshold, per fold and
+    pooled) and the fit-to-fit recall spread, and prints the summaries.
+    `stamp` adds constant columns (e.g. n_estimators) to the threshold tables
+    so the production run can check it against its own settings.
+    """
+    import os
+    thr_summary, thr_per_iter = thresholds_from_oof(
+        preds, key_cols=KEY_COLS, criteria=CRITERIA,
+        target_recall=args.target_recall, target_ppr=args.target_ppr,
+        cost_ratio=args.cost_ratio)
+    for k, v in (stamp or {}).items():
+        thr_summary[k] = v
+        thr_per_iter[k] = v
+    thr_summary.to_csv(os.path.join(
+        results_path, f"{modeling_type}_kfold_thresholds.csv"), index=False)
+    thr_per_iter.to_csv(os.path.join(
+        results_path, f"{modeling_type}_kfold_thresholds_per_iteration.csv"), index=False)
+
+    # Written separately from the per-fold fit results so neither file contains
+    # duplicated rows: that one is authoritative for the fit diagnostics, this
+    # one for comparing operating points.
+    thresholded = build_thresholded_rows(
+        preds, thr_summary, emit_criteria=args.emit_criteria,
+        key_cols=KEY_COLS, modeling_type=modeling_type)
+    thresholded.to_csv(os.path.join(
+        results_path, f"all_{modeling_type}_kfold_val_results_thresholded.csv"), index=False)
+
+    print("\n=== CV-selected thresholds (median across iterations) ===")
+    for crit in args.emit_criteria:
+        sub = thr_summary[thr_summary.criterion == crit]
+        if sub.empty:
+            continue
+        print(f"\ncriterion = {crit}")
+        print(sub.groupby(['feat_type', 'strategy', 'model_spec'])
+              [['threshold', 'threshold_iqr', 'threshold_min', 'threshold_max',
+                'train_prevalence', 'elkan_threshold',
+                'threshold_minus_train_prevalence', 'implied_cost_ratio']]
+              .mean().round(4).to_string())
+
+    pooled = thresholded[thresholded.aggregation == 'oof_pooled']
+    if len(pooled):
+        print_threshold_comparison(pooled, ['feat_type', 'strategy', 'model_spec'],
+                                   'pooled out-of-fold performance')
+
+    # Fit-to-fit spread of recall: ORIG and UNDER see the SAME data partitions,
+    # so the split contribution is common to both arms and a comparable spread
+    # bounds how much variance the undersampling realization itself adds.
+    per_fold = thresholded[thresholded.aggregation == 'fold']
+    if len(per_fold):
+        spread = (per_fold[per_fold.prevalence > 0]
+                  .groupby(['feat_type', 'strategy', 'model_spec', 'threshold_source'])
+                  ['recall'].agg(['mean', 'std', 'size']).round(3))
+        spread.to_csv(os.path.join(results_path, f"{modeling_type}_kfold_fit_to_fit_spread.csv"))
+        print("\n=== fit-to-fit recall spread across folds (empty folds excluded) ===")
+        print(spread.to_string())
+    return thr_summary, thresholded

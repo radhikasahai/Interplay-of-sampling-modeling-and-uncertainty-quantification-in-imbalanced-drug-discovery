@@ -132,10 +132,10 @@ def rf_results(model, x_input, y_true, printout=False, threshold=0.5):
     metrics_dict['n_estimators'] = int(len(getattr(model, "estimators_", [])))
     # Labels within two standard errors of the boundary could flip with a
     # different forest seed.
-    metrics_dict['n_mc_fragile'] = int(
+    metrics_dict['n_prob_fragile'] = int(
         (np.abs(pred_prob_class1 - threshold) < 2 * se[1]).sum())
-    metrics_dict['frac_mc_fragile'] = float(
-        metrics_dict['n_mc_fragile'] / max(len(pred_prob_class1), 1))
+    metrics_dict['frac_prob_fragile'] = float(
+        metrics_dict['n_prob_fragile'] / max(len(pred_prob_class1), 1))
     # Ranking resolution: with few trees many compounds share a score, which
     # caps how well any early-retrieval metric can be estimated.
     metrics_dict['n_distinct_scores'] = int(len(np.unique(pred_prob_class1)))
@@ -150,7 +150,7 @@ def rf_results(model, x_input, y_true, printout=False, threshold=0.5):
         'pred_prob_class0': probabilities[0],
         'pred_prob_class1': pred_prob_class1,
         'pred_prob_std_class1': prob_stds[1],
-        'mc_se_class1': se[1],
+        'prob_se_class1': se[1],
         'pred_entropy': entropy,
         'prediction_type': pred_type
     }

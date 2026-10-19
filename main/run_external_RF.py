@@ -1,31 +1,23 @@
 from create_datasets import get_arrays
 from RF_functions import rf_results, feature_columns
 from model_utils import METRIC_COLS
-from threshold_utils import (CRITERIA_INPUTS, KEY_COLS, implied_cost_ratio,
-                             labels_at, lookup_threshold, metrics_at,
-                             normalize_criterion)
+from threshold_utils import (CRITERIA_INPUTS, THRESHOLD_RESULT_COLS,
+                             add_cv_label_columns, annotate_default_row,
+                             cv_threshold_row, load_threshold_table,
+                             lookup_cv_threshold, normalize_criterion,
+                             print_threshold_comparison,
+                             report_missing_thresholds)
 from pathlib import Path
 import argparse
 import json
 import os
 import pickle
-import numpy as np
 import pandas as pd
 from time import time
 
 import sys
 sys.path.append(str(Path(__file__).resolve().parents[1] / "plots"))
 from distance_distributions import calc_AD_kmean_dist_new
-
-
-ID_RESULT_COLS = [
-    'NEK', 'model', 'strategy', 'feat_type', 'model_spec', 'modeling_type', 'set',
-]
-RF_EXTRA_COLS = ['threshold', 'threshold_source', 'threshold_criterion',
-                 'implied_cost_ratio', 'implied_cost_ratio_model_scale', 'train_prevalence',
-                 'n_estimators', 'n_mc_fragile', 'frac_mc_fragile',
-                 'n_distinct_scores', 'n_tied_at_threshold']
-FINAL_COLS = ID_RESULT_COLS + METRIC_COLS + RF_EXTRA_COLS
 
 
 # Only the NAMES are needed here: the estimators are loaded from the pickles
@@ -86,6 +78,15 @@ if __name__ == '__main__':
     datasets_root = repo_root / "datasets"
 
     id_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'subset','active']
+    # Column list built from groups rather than hand-listed, so a metric added
+    # to calculate_binary_classification_metrics is not silently dropped on the
+    # way out.
+    ID_RESULT_COLS = ['NEK', 'model', 'strategy', 'feat_type', 'model_spec',
+                      'modeling_type', 'set']
+    RF_EXTRA_COLS = ['threshold', 'n_estimators', 'n_prob_fragile', 'frac_prob_fragile',
+                     'n_distinct_scores', 'n_tied_at_threshold']
+    final_cols = ID_RESULT_COLS + METRIC_COLS + RF_EXTRA_COLS
+    final_cols += [c for c in THRESHOLD_RESULT_COLS if c not in final_cols]
 
     random_state = 42
 
@@ -93,6 +94,7 @@ if __name__ == '__main__':
         pickled_model_path = str(repo_root / "models_test")
         results_path = str(repo_root / "results_test")
         neks = ['NEK2_binding']
+        feats = ['MFP']
         samps = ['SMOTE']
     else:
         pickled_model_path = str(repo_root / "models")
@@ -101,6 +103,7 @@ if __name__ == '__main__':
             'NEK2_binding', 'NEK2_inhibition', 'NEK3_binding',
             'NEK5_binding', 'NEK9_binding', 'NEK9_inhibition'
         ]
+        feats = ['MOE', 'MFP']
         samps = ['ORIG', 'UNDER', 'SMOTE']
 
     if not os.path.exists(pickled_model_path):
@@ -114,14 +117,9 @@ if __name__ == '__main__':
     # genuinely out of sample twice over: it was chosen on CV folds of the
     # training partition, and it is applied to compounds that are neither in
     # the training data nor drawn from the same assay modality.
-    thr_path = args.thresholds or os.path.join(results_path, "RF_kfold_thresholds.csv")
-    if os.path.exists(thr_path):
-        thr_table = pd.read_csv(thr_path)
-        print(f"loaded {len(thr_table)} CV thresholds from {thr_path}")
-    else:
-        thr_table = None
-        print(f"NOTE: no threshold table at {thr_path}; writing fixed-0.5 rows only. "
-              f"Run run_RF_kfold.py first to produce it.")
+    thr_table = load_threshold_table(
+        args.thresholds or os.path.join(results_path, "RF_kfold_thresholds.csv"),
+        "run_RF_kfold.py")
     missing_thresholds = []
 
     all_test_results = []
@@ -182,49 +180,28 @@ if __name__ == '__main__':
                     model = pickle.load(f)
                 external_metrics, external_pred = rf_results(model, testX, testy, printout=False, threshold=0.5)
 
-                meta = {
-                    'NEK': nek, 'model': f'{holdout_root_name}_{rf_name}', 'feat_type': 'MFP',
-                    'strategy': samp, 'model_spec': rf_name,
-                    'modeling_type': 'RF', 'set': 'external',
-                }
-                t_cv, thr_note = (None, "no threshold table")
-                if thr_table is not None:
-                    t_cv, thr_note = lookup_threshold(
-                        thr_table, args.threshold_criterion, key_cols=KEY_COLS,
-                        NEK=nek, modeling_type='RF', feat_type='MFP',
-                        strategy=samp, model_spec=rf_name)
-                    if t_cv is None:
-                        missing_thresholds.append(thr_note)
-                        print(f"   WARNING: {thr_note}; fixed-0.5 row only")
+                test_results = pd.DataFrame(external_metrics, index=[0])
+                test_results['model'] = f'{holdout_root_name}_{rf_name}'
+                test_results['NEK'] = nek
+                test_results['feat_type'] = 'MFP'
+                test_results['strategy'] = samp
+                test_results['model_spec'] = rf_name
+                test_results['modeling_type'] = 'RF'
+                test_results['set'] = 'external'
+                annotate_default_row(test_results, train_prev)
+                all_test_results.append(test_results.reindex(columns=final_cols))
 
-                # Row 1: the library-default operating point.
-                row05 = pd.DataFrame(external_metrics, index=[0])
-                for k, v in meta.items():
-                    row05[k] = v
-                row05['threshold_source'] = 'fixed_0.5'
-                row05['threshold_criterion'] = ''
-                # A 0.5 cutoff on this model's own scale asserts a missed
-                # active and a wasted test cost the same. Set explicitly
-                # because this row comes from the model function, not from
-                # metrics_at. The deployment-scale value differs for a
-                # resampled model.
-                row05['implied_cost_ratio_model_scale'] = implied_cost_ratio(0.5)
-                row05['train_prevalence'] = train_prev
-                row05['implied_cost_ratio'] = implied_cost_ratio(
-                    0.5, train_prevalence=train_prev,
-                    deployment_prevalence=row05['prevalence'].iloc[0])
-                all_test_results.append(row05.reindex(columns=FINAL_COLS))
-
-                # Row 2: the CV-selected operating point.
+                t_cv = lookup_cv_threshold(
+                    thr_table, args.threshold_criterion, missing_thresholds,
+                    NEK=nek, modeling_type='RF', feat_type='MFP',
+                    strategy=samp, model_spec=rf_name)
                 if t_cv is not None:
-                    row_cv = metrics_at(
+                    meta = {k: test_results[k].iloc[0] for k in ID_RESULT_COLS}
+                    meta['n_estimators'] = int(len(getattr(model, "estimators_", [])))
+                    all_test_results.append(cv_threshold_row(
                         external_pred['true_label'], external_pred['pred_prob_class1'],
-                        t_cv, f'cv_{args.threshold_criterion}',
-                        train_prevalence=train_prev,
-                        extra={**meta,
-                               'threshold_criterion': args.threshold_criterion,
-                               'n_estimators': int(len(getattr(model, "estimators_", [])))})
-                    all_test_results.append(pd.DataFrame([row_cv]).reindex(columns=FINAL_COLS))
+                        t_cv, args.threshold_criterion, train_prev, meta
+                    ).reindex(columns=final_cols))
 
                 # Fresh copy per model; reassigning nb_data_df here would strip
                 # its feature columns for every later iteration of this loop.
@@ -237,20 +214,12 @@ if __name__ == '__main__':
                 pred_df['set']='external'
                 pred_df['ADdist'] = test_dist
                 test_preds = pred_df.join(pd.DataFrame(external_pred))
-                # Labels at the CV threshold alongside the 0.5 labels, so a
-                # per-compound file supports either operating point without
-                # re-scoring the model.
-                test_preds['threshold_cv'] = t_cv if t_cv is not None else np.nan
-                if t_cv is not None:
-                    yp, pt = labels_at(test_preds['true_label'],
-                                       test_preds['pred_prob_class1'], t_cv)
-                    test_preds['prediction_cv'] = yp
-                    test_preds['prediction_type_cv'] = pt
+                add_cv_label_columns(test_preds, t_cv)
                 all_test_preds.append(test_preds)
 
                 test_preds.to_csv(os.path.join(results_path, f"{holdout_root_name}_{rf_name}_prod_external_preds.csv"),index=False,)
 
-    all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=FINAL_COLS)
+    all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
     all_test_results.to_csv(os.path.join(results_path, "all_RF_prod_external_results.csv"), index=False)
     all_test_preds = pd.concat(all_test_preds, ignore_index=True)
     all_test_preds.to_csv(os.path.join(results_path, "all_RF_prod_external_preds.csv"), index=False)
@@ -269,20 +238,9 @@ if __name__ == '__main__':
           "same external compounds for binding and inhibition, so a mean across "
           "six datasets double-counts two label sets.")
 
-    if missing_thresholds:
-        print(f"\nWARNING: {len(missing_thresholds)} configurations had no CV "
-              f"threshold and were written at 0.5 only:")
-        for note in missing_thresholds[:10]:
-            print(f"  {note}")
-
-    print("\n=== external performance: 0.5 vs CV threshold ===")
-    print("(ROC_AUC and average_precision are threshold-free, so they are "
-          "identical across the two rows for one model by construction)")
-    print(all_test_results
-          .groupby(['strategy', 'model_spec', 'threshold_source'])
-          [['threshold', 'recall', 'specificity', 'precision_defined',
-            'enrichment_over_base', 'MCC', 'balanced_accuracy',
-            'ROC_AUC', 'average_precision']].mean().round(3).to_string())
+    report_missing_thresholds(missing_thresholds)
+    print_threshold_comparison(all_test_results, ['strategy', 'model_spec'],
+                               'external performance')
 
     end_time = time()
     elapsed_time = end_time - start_time
