@@ -25,6 +25,8 @@ from time import time
 if __name__ =="__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--no-individual-preds", action="store_true",
+                        help="skip the per-fold prediction CSVs and keep only the concatenated file")
     parser.add_argument("--iterations", nargs="+", type=int, default=None,
                         help="subset of repeat indices to run, e.g. --iterations 0 1 2")
     parser.add_argument("--vary-resampler-seed", action="store_true",
@@ -101,7 +103,13 @@ if __name__ =="__main__":
     if not os.path.exists(results_path):
         os.makedirs(results_path)
 
+    pred_meta_cols = ['NEK', 'compound_id', 'base_rdkit_smiles', 'subset', 'active', 'fold']
+    preds_dir = os.path.join(results_path, "kfold_preds_GP")
+    if not args.no_individual_preds and not os.path.exists(preds_dir):
+        os.makedirs(preds_dir)
+
     all_validation_results=[]
+    all_validation_preds = []
     count=0
     for i, num in enumerate(list(numbers)):
         if i not in iterations_to_run:
@@ -150,6 +158,8 @@ if __name__ =="__main__":
                         tensor_dict = make_torch_tens_float(df = sampled_df, subsets=['train', 'test'], nonfeat_cols = id_cols)
                         trainX, train_y = tensor_dict['train']
                         testX, test_y = tensor_dict['test']
+                        val_meta = (sampled_df.loc[sampled_df['subset'] == 'test']
+                                    .reset_index(drop=True)[pred_meta_cols])
                         feat_names = tensor_dict['feature_names']
                         
                         for kernel in kernel_type: 
@@ -190,9 +200,11 @@ if __name__ =="__main__":
                                     "n_train": int(trainX.shape[0]), "n_val": int(testX.shape[0]),
                                 }, f, indent=2)
 
+                            model_id = f'{nek}_{feat}_{samp}_{fold}_{kernel}_it{i}'
+
                             validation_results = pd.DataFrame(test_metrics, index=[0])
                             validation_results['NEK'] = nek
-                            validation_results['model'] = f'{nek}_{feat}_{samp}_{fold}_{kernel}_it{i}'
+                            validation_results['model'] = model_id
                             validation_results['feat_type'] = feat
                             validation_results['strategy'] = samp
                             validation_results['model_spec'] = kernel
@@ -201,7 +213,23 @@ if __name__ =="__main__":
                             validation_results['modeling_type'] = 'GP'
                             validation_results['set'] = 'foldvalidation'
                             # Keep first result row as a one-row DataFrame for clean concat later.
-                            all_validation_results.append(validation_results[final_cols])
+                            all_validation_results.append(validation_results.reindex(columns=final_cols))
+
+                            # Per-compound out-of-fold predictions.
+                            pred_df = val_meta.copy()
+                            pred_df['model'] = model_id
+                            pred_df['feat_type'] = feat
+                            pred_df['strategy'] = samp
+                            pred_df['model_spec'] = kernel
+                            pred_df['modeling_type'] = 'GP'
+                            pred_df['set'] = 'foldvalidation'
+                            pred_df['iteration'] = i
+                            pred_df = pred_df.join(pd.DataFrame(test_preds))
+                            all_validation_preds.append(pred_df)
+
+                            if not args.no_individual_preds:
+                                pred_df.to_csv(os.path.join(
+                                    preds_dir, f"{model_id}_val_preds.csv"), index=False)
 
                             if count > 0 and count%100==0:
                                 print(f"Completed {count} models. Saving intermediate results...")
@@ -211,11 +239,37 @@ if __name__ =="__main__":
                                     if str(existing_file) != current_intermediate_file:
                                         existing_file.unlink()
                                 intermediate_results.to_csv(current_intermediate_file, index=False)
+                                # Predictions too: a long run should not be able
+                                # to lose everything on the last fold.
+                                intermediate_preds = pd.concat(all_validation_preds, ignore_index=True)
+                                current_pred_file = os.path.join(results_path, f"intermediate_GP_kfold_val_preds_{count}.csv")
+                                for existing_file in Path(results_path).glob("intermediate_GP_kfold_val_preds_*.csv"):
+                                    if str(existing_file) != current_pred_file:
+                                        existing_file.unlink()
+                                intermediate_preds.to_csv(current_pred_file, index=False)
 
     all_validation_results = pd.concat(all_validation_results, ignore_index=True)
     all_validation_results = all_validation_results.reindex(columns=final_cols)
     all_validation_results.to_csv(os.path.join(results_path, "all_GP_kfold_val_results.csv"), index=False)                 
     
+    all_validation_preds = pd.concat(all_validation_preds, ignore_index=True)
+    all_validation_preds.to_csv(os.path.join(results_path, "all_GP_kfold_val_preds.csv"), index=False)
+
+    # Out-of-fold coverage check. Within one iteration, each compound must be
+    # held out exactly once per (NEK, feat, strategy, model). n != n_unique
+    # means the fold split did not partition cleanly.
+    cov = (all_validation_preds
+           .groupby(['iteration', 'NEK', 'feat_type', 'strategy', 'model_spec'])
+           .agg(n=('compound_id', 'size'), n_unique=('compound_id', 'nunique'),
+                n_folds=('fold', 'nunique'), prevalence=('true_label', 'mean')))
+    cov['complete_oof'] = cov['n'] == cov['n_unique']
+    cov.to_csv(os.path.join(results_path, "all_GP_kfold_oof_coverage.csv"))
+    if not cov['complete_oof'].all():
+        print("\nWARNING: duplicate compounds within an iteration; see "
+              "all_GP_kfold_oof_coverage.csv")
+    else:
+        print(f"\nOOF coverage OK across {len(cov)} configuration/iteration cells")
+
     end_time = time()
     elapsed_time = end_time - start_time
     print(f"Total execution time: {elapsed_time:.2f} seconds") 
