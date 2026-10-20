@@ -102,13 +102,13 @@ if __name__ == '__main__':
         orig = {
             'RF': RandomForestClassifier(
                 bootstrap=True, random_state=random_state, n_estimators=N_ESTIMATORS),
-            'RF_BalWeight': RandomForestClassifier(
+            'RF_W': RandomForestClassifier(
                 bootstrap=True, class_weight='balanced', random_state=random_state,
                 n_estimators=N_ESTIMATORS),
-            'Bstrp_Under_RF': BalancedRandomForestClassifier(
+            'BRF': BalancedRandomForestClassifier(
                 bootstrap=False, replacement=True, sampling_strategy='all',
                 random_state=random_state, n_estimators=N_ESTIMATORS),
-            'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier(
+            'BRF_W': BalancedRandomForestClassifier(
                 bootstrap=False, replacement=True, class_weight='balanced',
                 sampling_strategy='all', random_state=random_state,
                 n_estimators=N_ESTIMATORS),

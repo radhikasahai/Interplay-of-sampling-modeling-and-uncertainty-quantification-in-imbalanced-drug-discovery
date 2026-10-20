@@ -58,14 +58,14 @@ if __name__ == '__main__':
 
     rf_type_dict_orig = {
         'RF': RandomForestClassifier(bootstrap=True, random_state=random_state),
-        'RF_BalWeight': RandomForestClassifier(bootstrap=True, class_weight='balanced', random_state=random_state),
-        'Bstrp_Under_RF': BalancedRandomForestClassifier(
+        'RF_W': RandomForestClassifier(bootstrap=True, class_weight='balanced', random_state=random_state),
+        'BRF': BalancedRandomForestClassifier(
             bootstrap=False,
             replacement=True,
             sampling_strategy='all',
             random_state=random_state,
         ),
-        'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier(
+        'BRF_W': BalancedRandomForestClassifier(
             bootstrap=False,
             replacement=True,
             class_weight='balanced',

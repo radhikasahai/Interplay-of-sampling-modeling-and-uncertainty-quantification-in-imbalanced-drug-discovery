@@ -40,7 +40,7 @@ if __name__ =="__main__":
     parser.add_argument("--feats", nargs="+", default=None,
                         help="override the featurisations to run, e.g. --feats MFP")
     parser.add_argument("--kernels", nargs="+", default=None,
-                        help="override the GP kernels to run, e.g. --kernels matern")
+                        help="override the GP kernels to run, e.g. --kernels GP_M")
     parser.add_argument("--n-samples", type=int, default=DEFAULT_N_SAMPLES,
                         help="MC draws for the class probabilities. Keep identical to run_prod_GP.py.")
     add_threshold_cli_args(parser)
@@ -76,7 +76,7 @@ if __name__ =="__main__":
         feats = ['MFP']
         folds= [1]
         samps = ['ORIG', 'SMOTE']
-        kernel_type = ['matern']
+        kernel_type = ['GP_M']
     else:
         size=10
         pickled_model_path = str(repo_root / "models/")
@@ -86,7 +86,7 @@ if __name__ =="__main__":
         feats = ['MOE','MFP']
         folds= [1,2,3,4,5]
         samps = ['ORIG', 'UNDER', 'SMOTE']
-        kernel_type = ['RBF','matern' ]
+        kernel_type = ['GP_RBF','GP_M' ]
 
     # The k-fold grid should stay a SUPERSET of the production grid. Restrict
     # here only to re-run a subset.
