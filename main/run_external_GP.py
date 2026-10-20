@@ -48,7 +48,7 @@ def verify_features(manifest_path, feat_names, label, skip=False):
             f"produces wrong predictions.")
 
 
-def load_and_predict(model_path, likelihood_path, testX, testy, kernel='matern', n_samples=DEFAULT_N_SAMPLES, mc_seed=None):
+def load_and_predict(model_path, likelihood_path, testX, testy, kernel='GP_M', n_samples=DEFAULT_N_SAMPLES, mc_seed=None):
     """
     Get pickled model+likelihood and run predictions new datasets
 
@@ -56,7 +56,7 @@ def load_and_predict(model_path, likelihood_path, testX, testy, kernel='matern',
         model_path (str): path topickled model file
         likelihood_path (str): Path to the pickled likelihood file.
         testX (torch.Tensor), testy (torch.Tensor)
-        kernel (str): Kernel type RBF or matern
+        kernel (str): Kernel label GP_M or GP_RBF
         n_samples (int): MC draws for the class probabilities
         mc_seed (int, optional): seeds the MC draw so reruns reproduce
     @returns
@@ -85,9 +85,9 @@ if __name__ == '__main__':
     parser.add_argument("--test", action="store_true")
     parser.add_argument("--n-samples", type=int, default=DEFAULT_N_SAMPLES,
                         help="MC draws for the class probabilities. Keep identical to run_prod_GP.py.")
-    parser.add_argument("--kernels", "--kernel", dest="kernels", nargs="+", default=["matern"],
-                        help="GP kernel(s) to evaluate externally, e.g. --kernel RBF or "
-                             "--kernels RBF matern. Default matern only, matching the "
+    parser.add_argument("--kernels", "--kernel", dest="kernels", nargs="+", default=["GP_M"],
+                        help="GP kernel(s) to evaluate externally, e.g. --kernel GP_RBF or "
+                             "--kernels GP_RBF GP_M. Default GP_M only, matching the "
                              "manuscript's external column.")
     parser.add_argument("--skip-manifest-check", action="store_true")
     args = parser.parse_args()
@@ -120,7 +120,7 @@ if __name__ == '__main__':
             'NEK5_binding', 'NEK9_binding', 'NEK9_inhibition'
         ]
         samps = ['ORIG', 'UNDER', 'SMOTE']
-        # kernel_type = ['RBF', 'matern']
+        # kernel_type = ['GP_RBF', 'GP_M']
 
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)
@@ -190,7 +190,7 @@ if __name__ == '__main__':
                 test_preds = pred_df.join(pd.DataFrame(external_pred))
                 all_test_preds.append(test_preds)
 
-                test_preds.to_csv(os.path.join(results_path, f"{holdout_root_name}_GP_{kernel}_prod_external_preds.csv"), index=False)
+                test_preds.to_csv(os.path.join(results_path, f"{holdout_root_name}_{kernel}_prod_external_preds.csv"), index=False)
 
     all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
     all_test_results.to_csv(os.path.join(results_path, "all_GP_prod_external_results.csv"), index=False)

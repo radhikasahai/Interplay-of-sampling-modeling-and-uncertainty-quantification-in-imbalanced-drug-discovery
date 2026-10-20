@@ -48,6 +48,11 @@ def feature_columns(df, nonfeat_cols):
     return cols
 
 
+# Model labels used for model_spec values, file names and --kernels flags, and
+# the gpytorch kernel each one builds.
+GP_KERNEL_BY_LABEL = {'GP_M': 'matern', 'GP_RBF': 'RBF'}
+
+
 class DirichletGPModel(ExactGP):
     """
     A Dirichlet Gaussian Process (GP) model for multi-class classification.
@@ -62,22 +67,24 @@ class DirichletGPModel(ExactGP):
         train_y (torch.Tensor): Training data labels.
         likelihood (gpytorch.likelihoods.Likelihood): The likelihood function.
         num_classes (int): The number of classes for the classification task.
+        kernal (str): 'GP_M' (Matern, nu=0.5) or 'GP_RBF'.
     """
 
     def __init__(self, train_x, train_y, likelihood, num_classes, kernal):
         super(DirichletGPModel, self).__init__(train_x, train_y, likelihood)
         self.mean_module = ConstantMean(batch_shape=torch.Size((num_classes,)))
-        if kernal == 'matern':
+        kernel_type = GP_KERNEL_BY_LABEL.get(kernal)
+        if kernel_type == 'matern':
             self.covar_module = ScaleKernel(MaternKernel(nu=0.5, batch_shape=torch.Size((num_classes,))),
                 batch_shape=torch.Size((num_classes,))
             )
-        elif kernal == 'RBF':
+        elif kernel_type == 'RBF':
             self.covar_module = ScaleKernel(
             RBFKernel(batch_shape=torch.Size((num_classes,))),
             batch_shape=torch.Size((num_classes,)),)
 
         else:
-            raise ValueError(f"Invalid kernel type: {kernal}. Supported kernels are 'matern' and 'RBF'.")
+            raise ValueError(f"Invalid kernel: {kernal!r}. Supported kernels are {list(GP_KERNEL_BY_LABEL)}.")
 
     def forward(self, x):
         """
@@ -360,7 +367,7 @@ def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300,
         trainy (torch.Tensor): The training data labels.
         testX (torch.Tensor): The test data features.
         testy (torch.Tensor): The test data labels.
-        kernal (str): 'matern' or 'RBF'.
+        kernal (str): 'GP_M' or 'GP_RBF'.
         n_iterations (int): Adam steps. Default 300.
         n_samples (int): Monte Carlo draws for prediction.
         threshold (float): Decision threshold on the class-1 probability.

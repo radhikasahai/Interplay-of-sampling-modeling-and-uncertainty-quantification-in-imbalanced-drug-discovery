@@ -17,7 +17,7 @@ from distance_distributions import calc_AD_kmean_dist_new
 # Only the NAMES are needed here: the estimators are loaded from the pickles
 # written by run_prod_RF.py, never constructed. n_estimators is fixed at fit
 # time in run_prod_RF.py.
-RF_SPECS_ORIG = ['RF', 'RF_BalWeight', 'Bstrp_Under_RF', 'Bstrp_Under_RF_BalWeight']
+RF_SPECS_ORIG = ['RF', 'RF_W', 'BRF', 'BRF_W']
 RF_SPECS_SMOTE_UNDER = ['RF']
 
 

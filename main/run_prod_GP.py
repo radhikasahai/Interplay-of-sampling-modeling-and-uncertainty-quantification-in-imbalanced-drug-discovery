@@ -25,7 +25,7 @@ if __name__ == '__main__':
                              "production grid is deliberately smaller than the "
                              "k-fold grid.")
     parser.add_argument("--kernels", nargs="+", default=None,
-                        help="override the GP kernels, e.g. --kernels matern. The "
+                        help="override the GP kernels, e.g. --kernels GP_M. The "
                              "paper retains the Matern kernel only for the final "
                              "models used in the UQ analysis.")
     args = parser.parse_args()
@@ -54,7 +54,7 @@ if __name__ == '__main__':
         neks = ['NEK2_binding','NEK5_binding', 'NEK2_inhibition']
         feats = ['MFP']
         samps = ['ORIG', 'UNDER', "SMOTE"]
-        kernel_type = ['matern']
+        kernel_type = ['GP_M']
     else:
         pickled_model_path = str(repo_root / "models")
         results_path = str(repo_root / "results")
@@ -64,7 +64,7 @@ if __name__ == '__main__':
         ]
         feats = ['MOE', 'MFP']
         samps = ['ORIG', 'UNDER', 'SMOTE']
-        kernel_type = ['RBF', 'matern']
+        kernel_type = ['GP_RBF', 'GP_M']
 
     if args.feats:
         feats = args.feats
@@ -185,8 +185,8 @@ if __name__ == '__main__':
                     test_preds=test_df.join(pd.DataFrame(test_preds))
                     all_test_preds.append(test_preds)
 
-                    train_preds.to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_prod_train_preds.csv"), index=False)
-                    test_preds.to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_prod_holdout_preds.csv"), index=False)
+                    train_preds.to_csv(os.path.join(results_path, f"{root_name}_{kernel}_prod_train_preds.csv"), index=False)
+                    test_preds.to_csv(os.path.join(results_path, f"{root_name}_{kernel}_prod_holdout_preds.csv"), index=False)
 
     all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
     all_train_results = pd.concat(all_train_results, ignore_index=True).reindex(columns=final_cols)
