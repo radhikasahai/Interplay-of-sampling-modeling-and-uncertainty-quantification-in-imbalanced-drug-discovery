@@ -8,6 +8,7 @@ from threshold_utils import (CRITERIA_INPUTS, THRESHOLD_RESULT_COLS,
                              report_missing_thresholds)
 from pathlib import Path
 import argparse
+import itertools
 import json
 import os
 import pickle
@@ -102,6 +103,10 @@ if __name__ == '__main__':
                              "are written.")
     parser.add_argument("--threshold-criterion", default="balanced_accuracy", choices=list(CRITERIA_INPUTS),
                         help="which CV criterion's threshold to apply alongside 0.5")
+    parser.add_argument("--feats", nargs="+", default=["MFP"],
+                        help="featurisations to score, e.g. --feats MFP MOE. A NEK without an "
+                             "external file for a featurisation is skipped (prep_external.py "
+                             "builds MOE external files for the binding NEKs only).")
     args = parser.parse_args()
     args.threshold_criterion = normalize_criterion(args.threshold_criterion)
 
@@ -156,14 +161,18 @@ if __name__ == '__main__':
     all_test_preds = []
     count = 0
 
-    for nek in neks:
+    for nek, feat in itertools.product(neks, args.feats):
         for samp in samps:
-            holdout_root_name = f'{nek}_MFP_{samp}'
+            holdout_root_name = f'{nek}_{feat}_{samp}'
+            ext_path = os.path.join(datasets_root, '0_external', f'{nek}_{feat}_external.csv')
+            if not os.path.exists(ext_path):
+                print(f'skip {nek} {feat}: no external file {ext_path}')
+                continue
             holdout_train_df = pd.read_csv(datasets_root / samp / f'{holdout_root_name}.csv')
             # Drop the label columns, or they enter the ADdist feature space.
             holdout_train_df = holdout_train_df.drop(columns=[
                 c for c in ['pct_binding', 'pct_inhibition'] if c in holdout_train_df.columns])
-            root_name = f'{nek}_MFP_external'
+            root_name = f'{nek}_{feat}_external'
             samp_dir = '0_external'
             data_path = os.path.join(datasets_root, '0_external', f"{root_name}.csv")
             data_df = pd.read_csv(data_path)
@@ -190,7 +199,7 @@ if __name__ == '__main__':
             for kernel in args.kernels:
                 count += 1
                 label = f'{holdout_root_name}_{kernel}'
-                print(f'{count}. {nek} MFP {samp} {kernel}')
+                print(f'{count}. {nek} {feat} {samp} {kernel}')
 
                 verify_features(f'{pickled_model_path}/{label}_features.json',
                                 feat_names, label, args.skip_manifest_check)
@@ -202,7 +211,7 @@ if __name__ == '__main__':
                 test_results = pd.DataFrame(external_metrics, index=[0])
                 test_results['NEK'] = nek
                 test_results['model'] = label
-                test_results['feat_type'] = 'MFP'
+                test_results['feat_type'] = feat
                 test_results['strategy'] = samp
                 test_results['model_spec'] = kernel
                 test_results['modeling_type'] = 'GP'
@@ -212,7 +221,7 @@ if __name__ == '__main__':
 
                 t_cv = lookup_cv_threshold(
                     thr_table, args.threshold_criterion, missing_thresholds,
-                    NEK=nek, modeling_type='GP', feat_type='MFP',
+                    NEK=nek, modeling_type='GP', feat_type=feat,
                     strategy=samp, model_spec=kernel)
                 if t_cv is not None:
                     meta = {k: test_results[k].iloc[0] for k in ID_RESULT_COLS}
@@ -224,7 +233,7 @@ if __name__ == '__main__':
 
                 pred_df = nb_data_df[id_cols].reset_index(drop=True).copy()
                 pred_df['model'] = label
-                pred_df['feat_type'] = 'MFP'
+                pred_df['feat_type'] = feat
                 pred_df['strategy'] = samp
                 pred_df['model_spec'] = kernel
                 pred_df['modeling_type'] = 'GP'
