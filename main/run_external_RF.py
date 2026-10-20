@@ -3,6 +3,7 @@ from RF_functions import rf_results, feature_columns
 from model_utils import METRIC_COLS
 from pathlib import Path
 import argparse
+import itertools
 import json
 import os
 import pickle
@@ -58,6 +59,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", action="store_true")
     parser.add_argument("--skip-manifest-check", action="store_true")
+    parser.add_argument("--feats", nargs="+", default=["MFP"],
+                        help="featurisations to score, e.g. --feats MFP MOE. A NEK without an "
+                             "external file for a featurisation is skipped (prep_external.py "
+                             "builds MOE external files for the binding NEKs only).")
     args = parser.parse_args()
 
     start_time = time()
@@ -102,14 +107,18 @@ if __name__ == '__main__':
     all_test_preds = []
     count = 0
 
-    for nek in neks:
+    for nek, feat in itertools.product(neks, args.feats):
         for samp in samps:
-            holdout_root_name = f'{nek}_MFP_{samp}'
+            holdout_root_name = f'{nek}_{feat}_{samp}'
+            ext_path = os.path.join(datasets_root, '0_external', f'{nek}_{feat}_external.csv')
+            if not os.path.exists(ext_path):
+                print(f'skip {nek} {feat}: no external file {ext_path}')
+                continue
             holdout_train_df = pd.read_csv(datasets_root / samp / f'{holdout_root_name}.csv')
             # Drop the label columns, or they enter the ADdist feature space.
             holdout_train_df = holdout_train_df.drop(columns=[
                 c for c in ['pct_binding', 'pct_inhibition'] if c in holdout_train_df.columns])
-            root_name = f'{nek}_MFP_external'
+            root_name = f'{nek}_{feat}_external'
             samp_dir = '0_external' 
             data_path = datasets_root / samp_dir / f"{root_name}.csv"
             data_df = pd.read_csv(data_path)
@@ -139,7 +148,7 @@ if __name__ == '__main__':
             for rf_name in rf_specs:
                 count += 1
                 
-                print(f'{count}. {nek} MFP {samp} {rf_name}')
+                print(f'{count}. {nek} {feat} {samp} {rf_name}')
                 # print(nb_data_df['subset'].value_counts())
 
                 verify_features(
@@ -153,7 +162,7 @@ if __name__ == '__main__':
                 test_results = pd.DataFrame(external_metrics, index=[0])
                 test_results['model'] = f'{holdout_root_name}_{rf_name}'
                 test_results['NEK'] = nek
-                test_results['feat_type'] = 'MFP'
+                test_results['feat_type'] = feat
                 test_results['strategy'] = samp
                 test_results['model_spec'] = rf_name
                 test_results['modeling_type'] = 'RF'
@@ -164,7 +173,7 @@ if __name__ == '__main__':
                 # its feature columns for every later iteration of this loop.
                 pred_df = nb_data_df[id_cols].reset_index(drop=True).copy()
                 pred_df['model']=f'{holdout_root_name}_{rf_name}'
-                pred_df['feat_type']='MFP'
+                pred_df['feat_type']=feat
                 pred_df['strategy']=samp
                 pred_df['model_spec']=rf_name
                 pred_df['modeling_type']='RF'
