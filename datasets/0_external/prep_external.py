@@ -1,5 +1,6 @@
 import pandas as pd 
 import os 
+import pickle
 import sys
 sys.path.append('../../main/')
 from create_datasets import *
@@ -51,39 +52,46 @@ if __name__ == "__main__":
         keep_cols.append(nek4)
     filtered_extern_df = filtered_extern_df[keep_cols]
     
-    for nek in neks2: 
-        
+    moe_feats = pd.read_csv("20260306_round1_final_pIC50s_for_ML_with_moe_descriptors.csv")
+    scaler_dir = '../2_pickled_scalers/'
+
+
+    def write_external(nek_bi, nek_df):
+        """Write the MFP and MOE external files for one NEK dataset.
+
+        The models are fit on MOE descriptors standardised with that NEK's
+        TRAINING scaler (2_pickled_scalers/{nek}_MOE_scaler.pkl), so the
+        external descriptors must go through the same scaler; feeding raw
+        descriptors silently gives wrong predictions (trees split on scaled
+        thresholds, the GP kernel sees a different length scale).
+        """
+        mfp_df = create_mfp(nek_df, file_path=None, filename=None, mfp_radius=2, nBits=2048)
+        mfp_df.to_csv(os.path.join('', f'{nek_bi}_MFP_external.csv'), index=False)
+
+        moe_df = nek_df.merge(moe_feats, on=['compound_id', 'base_rdkit_smiles'], how='left')
+        with open(os.path.join(scaler_dir, f'{nek_bi}_MOE_scaler.pkl'), 'rb') as f:
+            scaler = pickle.load(f)
+        cols = list(scaler.feature_names_in_)
+        missing = [c for c in cols if c not in moe_df.columns]
+        if missing:
+            raise ValueError(f'{nek_bi}: {len(missing)} scaler features missing from the MOE table, e.g. {missing[:5]}')
+        if moe_df[cols].isna().any().any():
+            raise ValueError(f'{nek_bi}: {int(moe_df[cols].isna().any(axis=1).sum())} compounds have no MOE descriptors')
+        moe_df[cols] = scaler.transform(moe_df[cols])
+        moe_df = moe_df[['compound_id', 'base_rdkit_smiles', 'active', 'NEK'] + cols]
+        moe_df.to_csv(os.path.join('', f'{nek_bi}_MOE_external.csv'), index=False)
+
+
+    # The external table has ONE activity column per NEK, so the binding and
+    # inhibition datasets of a NEK share the same compounds AND the same labels;
+    # only the feature scaling (and the model that scores them) differs.
+    for nek in neks2:
         nek_col = [x for x in filtered_extern_df.columns if x.startswith(nek)]
         print(nek_col[0])
-        
-        nek_bi = f'{nek}_binding'
-    
         nek_df = filtered_extern_df.rename(columns={nek_col[0]: 'active'})
-        print(nek_df.columns)
-
         nek_df = nek_df[['compound_id', 'base_rdkit_smiles', 'active']]
-        nek_df['NEK'] = nek_bi
-        
-        mfp_df = create_mfp(nek_df, file_path=None, filename=None, mfp_radius=2, nBits=2048)
-        mfp_df.to_csv(os.path.join('', f'{nek_bi}_MFP_external.csv'),index=False)
-
-        moe_feats=pd.read_csv("20260306_round1_final_pIC50s_for_ML_with_moe_descriptors.csv")
-        moe_df = nek_df.merge(moe_feats, on=['compound_id','base_rdkit_smiles'], how='left')
-        moe_df.to_csv(os.path.join('', f'{nek_bi}_MOE_external.csv'),index=False)
-
-    for nek in ['NEK2','NEK9']:
-    
-        nek_col = [x for x in filtered_extern_df.columns if x.startswith(nek)]
-        print(nek_col[0])
-        
-        nek_bi = f'{nek}_inhibition'
-    
-        nek_df = filtered_extern_df.rename(columns={nek_col[0]: 'active'})
-        print(nek_df.columns)
-
-        nek_df = nek_df[['compound_id', 'base_rdkit_smiles', 'active']]
-        nek_df['NEK'] = nek_bi
-        
-        mfp_df = create_mfp(nek_df, file_path=None, filename=None, mfp_radius=2, nBits=2048)
-        mfp_df.to_csv(os.path.join('', f'{nek_bi}_MFP_external.csv'),index=False)
-     
+        for kind in (['binding', 'inhibition'] if nek in ('NEK2', 'NEK9') else ['binding']):
+            nek_bi = f'{nek}_{kind}'
+            nek_df_k = nek_df.copy()
+            nek_df_k['NEK'] = nek_bi
+            write_external(nek_bi, nek_df_k)
