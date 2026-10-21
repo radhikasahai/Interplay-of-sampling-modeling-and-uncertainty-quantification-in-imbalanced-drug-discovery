@@ -10,6 +10,10 @@ B. Threshold-free ranking quality (ROC AUC, average precision, and recall within
    SAME resampled compounds, per NEK, then averaged over the six NEKs.
 C. Does sampling matter? Paired bootstrap differences ORIG vs UNDER vs SMOTE.
 D. Noise floor: spread of the OOF AUC across the 10 repeats.
+F. Significance with multiple-comparison control (MFP models only): Friedman omnibus
+   test over NEKs, Holm-corrected paired-bootstrap and Wilcoxon comparisons with the
+   best model, and Hansen's model confidence set (models not distinguishable from
+   the best at 90%/95% after accounting for all pairwise comparisons).
 E. Do MOE features do better than MFP? Paired bootstrap difference MFP - MOE
    for every model/strategy (all six NEKs; holdout and external).
 
@@ -34,7 +38,7 @@ RES, OUT = "results", "plots/model_agreement"
 os.makedirs(OUT, exist_ok=True)
 NEKS = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 'NEK5_binding', 'NEK9_binding', 'NEK9_inhibition']
 SPLITS = ['holdout', 'external']
-B_OOF, B_PROD = 300, 1000
+B_OOF, B_PROD = 1000, 1000
 rng = np.random.default_rng(0)
 pd.set_option('display.width', 250)
 USE = ['NEK', 'compound_id', 'feat_type', 'strategy', 'model_spec', 'true_label', 'pred_prob_class1']
@@ -42,16 +46,17 @@ USE = ['NEK', 'compound_id', 'feat_type', 'strategy', 'model_spec', 'true_label'
 SKIP = {'RF_W-SMOTE', 'RF_W-UNDER', 'noBstrp_Under_RF-ORIG'}
 
 
-# MOE GP_RBF-UNDER failed to train on 5 of 6 NEKs (lengthscale stuck at its 0.693 initial value,
-# noise ~3.9, 84-96% of labels within MC noise, AUC ~0.5): an optimisation failure, not a performance result.
-FAILED = {('MOE', 'GP_RBF-UNDER')}
+# MOE GP_RBF-UNDER failed to train with the default recipe (lengthscale left at GPyTorch's 0.693 start,
+# noise ~3.9, 84-96% of labels within MC noise, AUC ~0.5 on 5/6 NEKs in k-fold, 3/6 in prod). It is a real
+# failure of that configuration, so it stays in every table and plot, flagged. A rerun with the lengthscale
+# initialised at the median pairwise training distance (results/extra_gp_kfold_fix/) is shown as its own row.
+FAILED = {'MOE GP_RBF-UNDER'}
 
 
 def cfg(d):
     d['spec'] = d.model_spec + '-' + d.strategy
     d = d[~d.spec.isin(SKIP)].copy()
     d['config'] = d.feat_type + ' ' + d.spec
-    d = d[~d.apply(lambda r: (r.feat_type, r.spec) in FAILED, axis=1)]
     return d
 
 
@@ -60,10 +65,22 @@ oof_parts = [cfg(pd.read_csv(f"{RES}/all_{f}_kfold_val_preds.csv", usecols=USE +
 extra = sorted(glob.glob(f"{RES}/extra_gp_kfold/*preds.csv"))
 for f in extra:
     oof_parts.append(cfg(pd.read_csv(f, usecols=USE + ['iteration'])))
+for f in sorted(glob.glob(f"{RES}/extra_gp_kfold_fix/*preds.csv")):
+    d = pd.read_csv(f, usecols=USE + ['iteration'])
+    d['model_spec'] = d.model_spec + '(median-init)'
+    oof_parts.append(cfg(d))
 print("extra GP k-fold files:", [os.path.basename(f) for f in extra] or "none yet")
 oof = pd.concat(oof_parts, ignore_index=True)
 prod = {s: pd.concat([cfg(pd.read_csv(f"{RES}/all_{f}_prod_{s}_preds.csv", usecols=USE)) for f in ('RF', 'GP')],
                      ignore_index=True) for s in SPLITS}
+# MOE GP_RBF-UNDER retrained for holdout / external with the lengthscale started at the median pairwise training
+# distance (results/extra_gp_prod_fix/, same recipe as the k-fold rerun in extra_gp_kfold_fix/)
+for s in SPLITS:
+    f = f"{RES}/extra_gp_prod_fix/all_GP_prod_{s}_preds.csv"
+    if os.path.exists(f):
+        d = pd.read_csv(f, usecols=USE)
+        d['model_spec'] = d.model_spec + '(median-init)'
+        prod[s] = pd.concat([prod[s], cfg(d)], ignore_index=True)
 oof_cfgs = sorted(oof.config.unique())
 print("OOF configs:", len(oof_cfgs), "| holdout:", prod['holdout'].config.nunique(), "| external:", prod['external'].config.nunique(), "\n")
 
@@ -201,6 +218,7 @@ for name, data, B in [('OOF', OOF, B_OOF)] + [(s, PROD[s], B_PROD) for s in PROD
                          recall_top5=obs[c][2], recall_top10=obs[c][3], recall_top10_lo=np.percentile(draws[c][:, 3], 2.5),
                          recall_top10_hi=np.percentile(draws[c][:, 3], 97.5), recall_top20=obs[c][4]))
     t = pd.DataFrame(rows).sort_values('AUC', ascending=False)
+    t['failed_to_train'] = t.config.isin(FAILED)
     t.to_csv(f"{OUT}/rank_quality_{name.lower()}.csv", index=False)
     print(f"--- {name}: best AUC = {best} ---")
     print(t.round(3).to_string(index=False), "\n")
@@ -255,27 +273,140 @@ fe['txt'] = fe['diff'].round(3).astype(str) + np.where((fe.lo > 0) | (fe.hi < 0)
 print(fe.pivot_table(index=['model', 'metric'], columns='set', values='txt', aggfunc='first').to_string())
 print("\n(* = 95% CI excludes 0)\n")
 
-# ------------------------------------------------------------- forest plot, shared y-axis
+# ======================================================== F. significance
+print("=" * 100, "\nF. Is the best model really better? (MFP models; multiple-comparison control)\n")
+from scipy.stats import friedmanchisquare, wilcoxon  # noqa: E402
+
+
+def holm(p):
+    p = np.asarray(p, float)
+    order_ = np.argsort(p)
+    adj = np.empty_like(p)
+    running = 0.0
+    for rank, i in enumerate(order_):
+        running = max(running, (len(p) - rank) * p[i])
+        adj[i] = min(1.0, running)
+    return adj
+
+
+def model_confidence_set(X, obs, alphas=(0.10, 0.05), rng_=None):
+    """Hansen-Lunde-Nason model confidence set. X: (B, m) bootstrap draws of a higher-is-better metric,
+    obs: (m,) observed values. Returns the MCS p-value of each model (larger = harder to eliminate)."""
+    m = X.shape[1]
+    alive = list(range(m))
+    pvals = np.zeros(m)
+    running = 0.0
+    while len(alive) > 1:
+        Xs, os_ = X[:, alive], obs[alive]
+        d_obs = os_[None, :] - os_[:, None]                      # d_ij = metric_j - metric_i (i worse than j when > 0)
+        d_b = Xs[:, None, :] - Xs[:, :, None] * 1.0             # (B, i, j) = X_bj - X_bi
+        sd = d_b.std(axis=0, ddof=1)
+        sd[sd == 0] = 1e-12
+        t_obs = d_obs / sd
+        T = np.abs(t_obs).max()
+        T_null = (np.abs((d_b - d_obs[None]) / sd[None])).max(axis=(1, 2))
+        p = (T_null >= T).mean()
+        running = max(running, p)
+        worst = int(np.argmax(t_obs.max(axis=1)))                # model most significantly worse than some other
+        pvals[alive[worst]] = running
+        alive.pop(worst)
+    pvals[alive[0]] = 1.0
+    return pvals
+
+
+F_rows, mcs_rows, friedman_rows = [], [], []
+for name, (obs, draws) in results.items():
+    cfgs = [c for c in obs if c.startswith('MFP ')]
+    data = OOF if name == 'OOF' else PROD[name]
+    for k, mn in [(0, 'AUC'), (1, 'AP'), (3, 'R@10%')]:
+        o = np.array([obs[c][k] for c in cfgs])
+        X = np.column_stack([draws[c][:, k] for c in cfgs])
+        best_i = int(np.argmax(o))
+        # --- per-NEK matrix for the rank-based tests (blocks = NEKs)
+        M = np.array([[metric_means(*data[n])[c][k] if False else None for c in cfgs] for n in NEKS[:0]]) if False else None
+        per_nek = []
+        for n in NEKS:
+            y_, S_ = data[n]
+            mm = metric_means(y_, {c: S_[c] for c in cfgs})
+            per_nek.append([mm[c][k] for c in cfgs])
+        per_nek = np.array(per_nek)                                 # (6 NEKs, m models)
+        fr = friedmanchisquare(*per_nek.T)
+        kendall_w = fr.statistic / (len(NEKS) * (len(cfgs) - 1))
+        friedman_rows.append(dict(set=name, metric=mn, n_models=len(cfgs), chi2=fr.statistic, p=fr.pvalue, kendall_W=kendall_w))
+        # --- paired bootstrap p-values vs the best model, Holm-corrected
+        others = [i for i in range(len(cfgs)) if i != best_i]
+        d = X[:, others] - X[:, [best_i]]                         # best - other draws; p that 'other >= best'
+        p_boot = np.array([2 * min((d[:, j] <= 0).mean(), (d[:, j] >= 0).mean()) for j in range(len(others))])
+        p_boot = np.clip(p_boot, 1.0 / len(X), 1.0)
+        p_holm = holm(p_boot)
+        # --- Wilcoxon signed-rank across the 6 NEKs vs the best model, Holm-corrected
+        p_wil = np.array([wilcoxon(per_nek[:, best_i], per_nek[:, i]).pvalue if np.any(per_nek[:, best_i] != per_nek[:, i]) else 1.0
+                          for i in others])
+        p_wil_holm = holm(p_wil)
+        mcs = model_confidence_set(X, o)
+        for pos, i in enumerate(others):
+            F_rows.append(dict(set=name, metric=mn, best=cfgs[best_i], model=cfgs[i], diff_vs_best=o[i] - o[best_i],
+                               p_bootstrap=p_boot[pos], p_bootstrap_holm=p_holm[pos],
+                               p_wilcoxon_NEKs=p_wil[pos], p_wilcoxon_holm=p_wil_holm[pos]))
+        for i in range(len(cfgs)):
+            mcs_rows.append(dict(set=name, metric=mn, model=cfgs[i], value=o[i], mcs_p=mcs[i],
+                                 in_90_set=mcs[i] >= 0.10, in_95_set=mcs[i] >= 0.05))
+Fdf, MCS, FR = pd.DataFrame(F_rows), pd.DataFrame(mcs_rows), pd.DataFrame(friedman_rows)
+Fdf.to_csv(f"{OUT}/significance_vs_best.csv", index=False)
+MCS.to_csv(f"{OUT}/model_confidence_set.csv", index=False)
+FR.to_csv(f"{OUT}/friedman_omnibus.csv", index=False)
+print("--- Friedman omnibus test across models (blocks = the 6 NEKs; Kendall W = agreement of the rankings) ---")
+print(FR.round(4).to_string(index=False), "\n")
+for name in results:
+    print(f"--- {name}: model confidence set (members at 90% / 95%); MCS p-value = how hard the model is to eliminate ---")
+    sub = MCS[MCS.set == name].pivot(index='model', columns='metric', values='mcs_p')[['AUC', 'AP', 'R@10%']]
+    sub['AUC order'] = MCS[(MCS.set == name) & (MCS.metric == 'AUC')].set_index('model').value
+    print(sub.sort_values('AUC order', ascending=False).drop(columns='AUC order').round(3).to_string(), "\n")
+print("--- Paired-bootstrap comparisons with the best model, AUC, Holm-corrected across the models ---")
+for name in results:
+    t = Fdf[(Fdf.set == name) & (Fdf.metric == 'AUC')]
+    print(f"{name}: best = {t.best.iloc[0]}")
+    print(t[['model', 'diff_vs_best', 'p_bootstrap', 'p_bootstrap_holm', 'p_wilcoxon_NEKs', 'p_wilcoxon_holm']]
+          .sort_values('diff_vs_best', ascending=False).round(4).to_string(index=False), "\n")
+
+# ------------------------------------------------------------- forest plot, shared y and x axes
 order = sorted(oof_cfgs, key=lambda c: results['OOF'][0][c][0])          # best at the top
 names = list(results)
-metrics = [(0, 'ROC AUC'), (1, 'average precision'), (3, 'recall in the top 10% of the ranking')]
-fig, axes = plt.subplots(len(metrics), len(names), figsize=(5.2 * len(names), 0.3 * len(order) * len(metrics) + 3), sharey=True)
-for j, name in enumerate(names):
-    obs, draws = results[name]
-    for i, (k, mname) in enumerate(metrics):
+metrics = [(0, 'ROC AUC'), (1, 'average precision'), (2, 'recall in the top 5% of the ranking'),
+           (3, 'recall in the top 10% of the ranking'), (4, 'recall in the top 20% of the ranking')]
+fig, axes = plt.subplots(len(metrics), len(names), figsize=(5.2 * len(names), 0.3 * len(order) * len(metrics) + 3),
+                         sharey=True, sharex='row')
+for i, (k, mname) in enumerate(metrics):
+    # one x range per metric row, wide enough for every panel (OOF, holdout, external)
+    ok = {n: [c for c in results[n][0] if c not in FAILED] for n in names}
+    lo_all = min(np.percentile(results[n][1][c][:, k], 2.5) for n in names for c in ok[n])
+    hi_all = max(np.percentile(results[n][1][c][:, k], 97.5) for n in names for c in ok[n])
+    pad = 0.04 * (hi_all - lo_all)
+    axes[i, 0].set_xlim(lo_all - pad, hi_all + pad)
+    for j, name in enumerate(names):
+        obs, draws = results[name]
         ax = axes[i, j]
         for y_pos, c in enumerate(order):
             if c not in obs:
                 continue
             col = '#e08a1e' if ' GP' in c else '#3b78b5'
             lo, hi = np.percentile(draws[c][:, k], [2.5, 97.5])
+            if c in FAILED:
+                ax.axhspan(y_pos - .45, y_pos + .45, color='#d62728', alpha=.10, lw=0)
+                if obs[c][k] < lo_all - pad:      # off-scale: annotate instead of stretching the axis
+                    ax.annotate(f"failed to train  <- {obs[c][k]:.2f}", (lo_all - pad, y_pos), xytext=(3, 0),
+                                textcoords='offset points', va='center', fontsize=8, color='#d62728')
+                    continue
             ax.hlines(y_pos, lo, hi, colors=col, lw=2)
             ax.scatter(obs[c][k], y_pos, c=col, marker='o' if c.startswith('MFP') else 's', zorder=3)
         ax.set_title(f"{name} - {mname}", fontsize=9)
         ax.grid(axis='x', alpha=.3)
-axes[0, 0].set_yticks(range(len(order)), order, fontsize=8)
+        ax.tick_params(labelbottom=True)
+axes[0, 0].set_yticks(range(len(order)), [c + ('  [failed to train]' if c in FAILED else '') for c in order], fontsize=8)
 fig.suptitle("Threshold-free performance, 95% paired-bootstrap CIs (mean over NEKs; blue = RF, orange = GP; "
-             "circle = MFP, square = MOE)\nsame y-axis in every panel; blank = not run there (GP_RBF and GP on MOE exist for OOF only)", fontsize=10)
+             "circle = MFP, square = MOE)\nsame y-axis in every panel and same x-axis along each row; blank = not run there; "
+             "red band = failed to train (off-scale values annotated); (median-init) = lengthscale started at the median training distance",
+             fontsize=10, y=1.00)
 fig.tight_layout()
-fig.savefig(f"{OUT}/model_performance_forest.png", dpi=110)
-print(f"wrote tables and {OUT}/model_performance_forest.png")
+fig.savefig(f"{OUT}/model_performance_forest_all.png", dpi=100, bbox_inches="tight")
+print(f"wrote tables and {OUT}/model_performance_forest_all.png")
