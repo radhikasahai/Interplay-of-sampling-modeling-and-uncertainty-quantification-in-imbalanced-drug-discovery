@@ -70,7 +70,7 @@ class DirichletGPModel(ExactGP):
         kernal (str): 'GP_M' (Matern, nu=0.5) or 'GP_RBF'.
     """
 
-    def __init__(self, train_x, train_y, likelihood, num_classes, kernal):
+    def __init__(self, train_x, train_y, likelihood, num_classes, kernal, lengthscale_init=None):
         super(DirichletGPModel, self).__init__(train_x, train_y, likelihood)
         self.mean_module = ConstantMean(batch_shape=torch.Size((num_classes,)))
         kernel_type = GP_KERNEL_BY_LABEL.get(kernal)
@@ -85,6 +85,8 @@ class DirichletGPModel(ExactGP):
 
         else:
             raise ValueError(f"Invalid kernel: {kernal!r}. Supported kernels are {list(GP_KERNEL_BY_LABEL)}.")
+        if lengthscale_init is not None:
+            self.covar_module.base_kernel.lengthscale = float(lengthscale_init)
 
     def forward(self, x):
         """
@@ -358,7 +360,7 @@ def make_torch_tens_float(df=None, subsets=['train', 'test'], nonfeat_cols=None)
 @timing
 def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300,
               n_samples=DEFAULT_N_SAMPLES, threshold=0.5, printout=False,
-              random_state=42, score_train=True):
+              random_state=42, score_train=True, lengthscale_init=None):
     """
     Train a Dirichlet Gaussian Process model and evaluate it.
 
@@ -368,6 +370,11 @@ def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300,
         testX (torch.Tensor): The test data features.
         testy (torch.Tensor): The test data labels.
         kernal (str): 'GP_M' or 'GP_RBF'.
+        lengthscale_init (None, float or 'median'): starting value of the kernel lengthscale.
+            None keeps GPyTorch's default (softplus(0) = 0.693). 'median' starts at the median pairwise
+            Euclidean distance of (a seeded subsample of up to 1000 of) the training inputs. The default start is far
+            below the distances between 2048-bit fingerprints or scaled descriptors, and the RBF kernel can then fail
+            to move off it (fit_lengthscale_final stays at fit_lengthscale_init, noise grows, AUC near 0.5).
         n_iterations (int): Adam steps. Default 300.
         n_samples (int): Monte Carlo draws for prediction.
         threshold (float): Decision threshold on the class-1 probability.
@@ -388,8 +395,13 @@ def gp_models(trainX, trainy, testX, testy, kernal, n_iterations=300,
     np.random.seed(random_state)
 
     likelihood = DirichletClassificationLikelihood(trainy.long(), learn_additional_noise=True)
+    if lengthscale_init == 'median':
+        # median pairwise Euclidean distance of (a subsample of) the training inputs
+        idx = torch.randperm(len(trainX), generator=torch.Generator().manual_seed(random_state))[:1000]
+        lengthscale_init = torch.pdist(trainX[idx]).median().item()
+        print(f'lengthscale init (median pairwise distance): {lengthscale_init:.3f}')
     model = DirichletGPModel(trainX, likelihood.transformed_targets, likelihood,
-                             num_classes=likelihood.num_classes, kernal=kernal)
+                             num_classes=likelihood.num_classes, kernal=kernal, lengthscale_init=lengthscale_init)
     trainer = Trainer(model, likelihood, n_iterations)
     trainer.train(trainX)
 
