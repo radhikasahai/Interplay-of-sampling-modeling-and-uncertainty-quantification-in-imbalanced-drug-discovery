@@ -32,8 +32,9 @@ if __name__ == '__main__':
                              "paper narrows to MFP after cross-validation, so the "
                              "production grid is deliberately smaller than the "
                              "k-fold grid.")
-    parser.add_argument("--n-estimators", type=int, default=500,
-                        help="trees per forest. Keep identical to run_RF_kfold.py.")
+    parser.add_argument("--n-estimators", type=int, default=100,
+                        help="trees per forest (default 100, sklearn's default; pass 500 for finer-grained "
+                             "probabilities). Keep identical to run_RF_kfold.py.")
     parser.add_argument("--thresholds", default=None,
                         help="path to RF_kfold_thresholds.csv. Defaults to the one "
                              "in results_path. Without it only the fixed-0.5 rows "

@@ -38,8 +38,9 @@ if __name__ =="__main__":
                              "variance. Turn on to measure the latter.")
     parser.add_argument("--feats", nargs="+", default=None,
                         help="override the featurisations to run, e.g. --feats MFP")
-    parser.add_argument("--n-estimators", type=int, default=500,
-                        help="trees per forest. Keep identical to run_prod_RF.py.")
+    parser.add_argument("--n-estimators", type=int, default=100,
+                        help="trees per forest (default 100, sklearn's default; pass 500 for finer-grained "
+                             "probabilities). Keep identical to run_prod_RF.py.")
     add_threshold_cli_args(parser)
     args = parser.parse_args()
 
