@@ -1,0 +1,7 @@
+feat_type,strategy,model_spec,threshold_source,mean,std,size
+MFP,ORIG,GP_M,cv_balanced_accuracy,0.69,0.182,300
+MFP,ORIG,GP_M,fixed_0.5,0.002,0.008,300
+MFP,SMOTE,GP_M,cv_balanced_accuracy,0.683,0.186,300
+MFP,SMOTE,GP_M,fixed_0.5,0.321,0.267,300
+MFP,UNDER,GP_M,cv_balanced_accuracy,0.704,0.184,300
+MFP,UNDER,GP_M,fixed_0.5,0.731,0.165,300
