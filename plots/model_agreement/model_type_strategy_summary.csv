@@ -1,0 +1,7 @@
+NEK,actives,caught_by_all_6,caught_by_some,caught_by_none,only_RF-ORIG,only_RF-UNDER,only_RF-SMOTE,only_GP_M-ORIG,only_GP_M-UNDER,only_GP_M-SMOTE
+NEK2_binding,42,12,27,3,0,0,1,0,0,3
+NEK2_inhibition,59,47,11,1,0,0,0,0,1,0
+NEK3_binding,48,41,5,2,0,0,0,0,0,0
+NEK5_binding,157,122,32,3,0,1,1,0,0,1
+NEK9_binding,54,46,7,1,0,0,0,0,0,0
+NEK9_inhibition,50,35,13,2,0,0,0,0,0,0
