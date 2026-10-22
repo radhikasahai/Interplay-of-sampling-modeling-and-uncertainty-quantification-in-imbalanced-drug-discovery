@@ -25,8 +25,9 @@ if __name__ == '__main__':
                              "paper narrows to MFP after cross-validation, so the "
                              "production grid is deliberately smaller than the "
                              "k-fold grid.")
-    parser.add_argument("--n-estimators", type=int, default=500,
-                        help="trees per forest. Keep identical to run_RF_kfold.py.")
+    parser.add_argument("--n-estimators", type=int, default=100,
+                        help="trees per forest (default 100, sklearn's default; pass 500 for finer-grained "
+                             "probabilities). Keep identical to run_RF_kfold.py.")
     args = parser.parse_args()
 
     start_time = time()
