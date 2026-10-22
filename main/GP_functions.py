@@ -53,6 +53,18 @@ def feature_columns(df, nonfeat_cols):
 GP_KERNEL_BY_LABEL = {'GP_M': 'matern', 'GP_RBF': 'RBF'}
 
 
+def parse_lengthscale_init(value):
+    """CLI value -> gp_models(lengthscale_init=...): None, 'median', or a positive float."""
+    if value is None or str(value).lower() in ('none', 'default'):
+        return None
+    if str(value).lower() == 'median':
+        return 'median'
+    out = float(value)
+    if out <= 0:
+        raise ValueError(f"lengthscale init must be positive, got {value!r}")
+    return out
+
+
 class DirichletGPModel(ExactGP):
     """
     A Dirichlet Gaussian Process (GP) model for multi-class classification.

@@ -44,7 +44,13 @@ if __name__ =="__main__":
     parser.add_argument("--n-samples", type=int, default=DEFAULT_N_SAMPLES,
                         help="MC draws for the class probabilities. Keep identical to run_prod_GP.py.")
     add_threshold_cli_args(parser)
+    parser.add_argument("--lengthscale-init", default=None,
+                        help="starting kernel lengthscale: 'median' (median pairwise training distance) or a "
+                             "number. Default keeps GPyTorch's start (0.693), which can leave the RBF kernel stuck "
+                             "on small resampled training sets. Results are written to the usual files, so combine "
+                             "with --feats / --kernels and keep the default run's outputs elsewhere.")
     args = parser.parse_args()
+    lengthscale_init = parse_lengthscale_init(args.lengthscale_init)
 
     start_time= time()
     repo_root = Path(__file__).resolve().parents[1]
@@ -190,6 +196,7 @@ if __name__ =="__main__":
                                 threshold=0.5,
                                 random_state=random_state,
                                 score_train=False,
+                                lengthscale_init=lengthscale_init,
                             )
                             with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}.pkl"), 'wb') as f: 
                                 pickle.dump(model,f)

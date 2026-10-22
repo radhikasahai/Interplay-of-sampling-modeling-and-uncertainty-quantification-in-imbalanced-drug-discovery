@@ -1,4 +1,4 @@
-from GP_functions import make_torch_tens_float, gp_models, DEFAULT_N_SAMPLES
+from GP_functions import make_torch_tens_float, gp_models, DEFAULT_N_SAMPLES, parse_lengthscale_init
 from model_utils import METRIC_COLS
 from threshold_utils import (CRITERIA_INPUTS, THRESHOLD_RESULT_COLS,
                              add_cv_label_columns, annotate_default_row,
@@ -25,6 +25,11 @@ if __name__ == '__main__':
     parser.add_argument("--test", action="store_true")
     parser.add_argument("--n-samples", type=int, default=DEFAULT_N_SAMPLES,
                         help="MC draws for the class probabilities. Keep identical to run_GP_kfold.py.")
+    parser.add_argument("--lengthscale-init", default=None,
+                        help="starting kernel lengthscale: 'median' (median pairwise training distance) or a "
+                             "number. Default keeps GPyTorch's start (0.693), which can leave the RBF kernel stuck "
+                             "on small resampled training sets. Results are written to the usual files, so combine "
+                             "with --feats / --kernels and keep the default run's outputs elsewhere.")
     parser.add_argument("--feats", nargs="+", default=None,
                         help="override the featurisations, e.g. --feats MFP. The "
                              "paper narrows to MFP after cross-validation, so the "
@@ -42,6 +47,7 @@ if __name__ == '__main__':
                         help="which CV criterion's threshold to apply alongside 0.5")
     args = parser.parse_args()
     args.threshold_criterion = normalize_criterion(args.threshold_criterion)
+    lengthscale_init = parse_lengthscale_init(args.lengthscale_init)
 
     start_time = time()
     repo_root = Path(__file__).resolve().parents[1]
@@ -147,6 +153,7 @@ if __name__ == '__main__':
                         threshold=0.5,
                         printout=False,
                         random_state=random_state,
+                        lengthscale_init=lengthscale_init,
                     )
                     with open(os.path.join(pickled_model_path, f"{root_name}_{kernel}.pkl"), 'wb') as f: 
                         pickle.dump(model,f)
