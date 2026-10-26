@@ -28,6 +28,8 @@ if __name__ == '__main__':
     parser.add_argument("--n-estimators", type=int, default=100,
                         help="trees per forest (default 100, sklearn's default; pass 500 for finer-grained "
                              "probabilities). Keep identical to run_RF_kfold.py.")
+    parser.add_argument("--neks", nargs="+", default=None,
+                        help="override the datasets to run, e.g. --neks NEK2_inhibition NEK9_inhibition")
     args = parser.parse_args()
 
     start_time = time()
@@ -70,6 +72,9 @@ if __name__ == '__main__':
 
     if args.feats:
         feats = args.feats
+
+    if args.neks:
+        neks = args.neks
 
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)

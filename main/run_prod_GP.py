@@ -33,6 +33,8 @@ if __name__ == '__main__':
                         help="override the GP kernels, e.g. --kernels GP_M. The "
                              "paper retains the Matern kernel only for the final "
                              "models used in the UQ analysis.")
+    parser.add_argument("--neks", nargs="+", default=None,
+                        help="override the datasets to run, e.g. --neks NEK2_inhibition NEK9_inhibition")
     args = parser.parse_args()
     lengthscale_init = parse_lengthscale_init(args.lengthscale_init)
 
@@ -76,6 +78,9 @@ if __name__ == '__main__':
         feats = args.feats
     if args.kernels:
         kernel_type = args.kernels
+
+    if args.neks:
+        neks = args.neks
 
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)

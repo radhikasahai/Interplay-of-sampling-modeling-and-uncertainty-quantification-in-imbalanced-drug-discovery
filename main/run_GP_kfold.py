@@ -46,6 +46,8 @@ if __name__ =="__main__":
                              "number. Default keeps GPyTorch's start (0.693), which can leave the RBF kernel stuck "
                              "on small resampled training sets. Results are written to the usual files, so combine "
                              "with --feats / --kernels and keep the default run's outputs elsewhere.")
+    parser.add_argument("--neks", nargs="+", default=None,
+                        help="override the datasets to run, e.g. --neks NEK2_inhibition NEK9_inhibition")
     args = parser.parse_args()
     lengthscale_init = parse_lengthscale_init(args.lengthscale_init)
 
@@ -103,6 +105,9 @@ if __name__ =="__main__":
 
     iterations_to_run = args.iterations if args.iterations is not None else list(range(size))
     
+    if args.neks:
+        neks = args.neks
+
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)
     

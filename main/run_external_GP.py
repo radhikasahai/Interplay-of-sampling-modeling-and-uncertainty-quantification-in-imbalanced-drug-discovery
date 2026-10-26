@@ -95,6 +95,8 @@ if __name__ == '__main__':
                         help="featurisations to score, e.g. --feats MFP MOE. A NEK without an "
                              "external file for a featurisation is skipped (prep_external.py "
                              "builds MOE external files for the binding NEKs only).")
+    parser.add_argument("--neks", nargs="+", default=None,
+                        help="override the datasets to run, e.g. --neks NEK2_inhibition NEK9_inhibition")
     args = parser.parse_args()
 
     start_time = time()
@@ -126,6 +128,9 @@ if __name__ == '__main__':
         ]
         samps = ['ORIG', 'UNDER', 'SMOTE']
         # kernel_type = ['GP_RBF', 'GP_M']
+
+    if args.neks:
+        neks = args.neks
 
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)
