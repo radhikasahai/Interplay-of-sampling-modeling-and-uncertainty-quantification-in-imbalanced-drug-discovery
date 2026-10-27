@@ -44,6 +44,11 @@ if __name__ == "__main__":
     print(f'nanobret before filtering: {new_nek_df.shape}')
     filtered_extern_df = new_nek_df[~new_nek_df['base_rdkit_smiles'].isin(all_og_smiles)]
     print(f'new nanobret data size after filtering: {filtered_extern_df.shape}')
+    # Compounds not tested on a NEK have a NaN pIC50, which the >= 6 rule below
+    # labels inactive. Keep only the shared set measured on all four modelled NEKs.
+    pic50_cols = [f'{n}_mean_pIC50' for n in neks2]
+    filtered_extern_df = filtered_extern_df[filtered_extern_df[pic50_cols].notna().all(axis=1)]
+    print(f'shared set measured on {neks2}: {filtered_extern_df.shape}')
     for nek3 in [x for x in filtered_extern_df.columns if x.startswith('NEK') and not 'relation' in x]:
         filtered_extern_df[f'{nek3}_active']=filtered_extern_df[nek3].apply(lambda x: 1 if x>=6 else 0)
    
