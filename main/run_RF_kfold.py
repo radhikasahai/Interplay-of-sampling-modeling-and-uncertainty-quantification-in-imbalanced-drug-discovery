@@ -1,4 +1,4 @@
-from create_datasets import create_kfolds, over_sampling, under_sampling, get_arrays
+from create_datasets import create_kfolds, over_sampling, under_sampling, get_arrays, load_unscaled_moe, scale_fold
 from RF_functions import *
 from pathlib import Path
 import argparse
@@ -149,7 +149,13 @@ if __name__ =="__main__":
 
         for nek in neks: 
             for feat in feats: 
-                split_df = pd.read_csv(os.path.join(orig_datapath, f"{nek}_{feat}_ORIG.csv"))
+                # MOE: raw descriptors, scaled inside each fold below. The
+                # ORIG MOE file was scaled on the whole 80% train split, so
+                # using it here would leak the validation fold's statistics.
+                if feat == 'MOE':
+                    split_df = load_unscaled_moe(nek, datasets_root)
+                else:
+                    split_df = pd.read_csv(os.path.join(orig_datapath, f"{nek}_{feat}_ORIG.csv"))
                 cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in split_df.columns]
                 split_df = split_df.drop(columns=cols_to_drop)
                 train = split_df.loc[split_df['subset'] == 'train'].copy()  # take only the training data (80%)
@@ -159,6 +165,9 @@ if __name__ =="__main__":
                     fold_df = folded_train_df.copy()
                     fold_df.loc[:, "subset"] = fold_df["fold"].apply(lambda x: "test" if x == fold else "train")
                     n_val_expected = int((fold_df["subset"] == "test").sum())
+                    if feat == 'MOE':
+                        # fit on the 4 training folds only, before resampling
+                        fold_df, _ = scale_fold(fold_df, id_cols)
                     
                     for samp in samps:
                         rf_type_dict_orig, rf_type_dict_SMOTE_UNDER = make_rf_dicts()
