@@ -1,7 +1,8 @@
 """Training active fraction vs ROC-AUC per NEK dataset and sampling strategy (MFP): cross-validation, holdout
-and external side by side, one point per dataset and strategy (mean ROC-AUC over that strategy's final models;
-ORIG has 6, UNDER and SMOTE 3 each). Circles are binding, squares inhibition. Prints Spearman rho against the
-active fraction and the number of training actives, over all 12 models and per strategy.
+and external side by side, one point per dataset and strategy (mean ROC-AUC over that strategy's final models,
+error bars min to max; ORIG has 6 models, UNDER and SMOTE 3 each). Circles are binding, squares inhibition.
+Prints Spearman rho against the active fraction and the number of training actives, over all 12 models and per
+strategy.
 Run from this folder: python plot_active_fraction_vs_auc.py"""
 import numpy as np
 import pandas as pd
@@ -54,30 +55,33 @@ for s in sets:
     sub = df[df.set == s]
     for strat in ['all'] + strategies:
         ss = sub if strat == 'all' else sub[sub.strategy == strat]
-        m = ss.groupby('NEK').ROC_AUC.mean().loc[neks]
+        g = ss.groupby('NEK').ROC_AUC
+        m, lo, hi = g.mean().loc[neks], g.min().loc[neks], g.max().loc[neks]
         rho = spearmanr(frac[neks], m)[0]
         print(f'{s:9s} {strat:6s}: rho(active fraction) = {rho:.2f}, rho(n actives) = {spearmanr(n_act[neks], m)[0]:.2f}')
         for n in neks:
             rows.append({'set': s, 'strategy': strat, 'NEK': n, 'train_active_fraction': round(frac[n], 4),
                          'train_n_actives': n_act[n], 'roc_auc_mean': round(m[n], 3),
+                         'roc_auc_min': round(lo[n], 3), 'roc_auc_max': round(hi[n], 3),
                          'spearman_rho_fraction': round(rho, 2)})
 out = pd.DataFrame(rows)
 out.to_csv('active_fraction_vs_roc_auc.csv', index=False)
 
-# one point per dataset and sampling strategy (mean over that strategy's models), lines join datasets in
-# order of active fraction; small x offsets keep the three strategies apart
-offset = {'ORIG': -0.15, 'UNDER': 0.0, 'SMOTE': 0.15}
+# one point per dataset and sampling strategy (mean over that strategy's models), error bars span the min to
+# max over those models; small x offsets keep the three strategies' error bars apart
+offset = {'ORIG': -0.12, 'UNDER': 0.0, 'SMOTE': 0.12}
 label_nudge = {'NEK2_binding': -0.2, 'NEK9_binding': 0.2}
 order = frac[neks].sort_values().index
 fig, axs = plt.subplots(1, 3, figsize=(FIG_W, 2.9), sharex=True, layout='constrained')
 for ax, s in zip(axs, sets):
     for strat in strategies:
         o = out[(out.set == s) & (out.strategy == strat)].set_index('NEK').loc[order]
-        xs = 100 * o.train_active_fraction + offset[strat]
-        ax.plot(xs, o.roc_auc_mean, color=strat_colors[strat], linewidth=0.8, alpha=0.6, zorder=1)
         for n in order:
-            ax.scatter(100 * frac[n] + offset[strat], o.loc[n, 'roc_auc_mean'], marker=nek_marker[n], s=18,
-                       color=strat_colors[strat], edgecolor='gray', linewidth=0.4, zorder=2)
+            y = o.loc[n, 'roc_auc_mean']
+            ax.errorbar(100 * frac[n] + offset[strat], y,
+                        yerr=[[y - o.loc[n, 'roc_auc_min']], [o.loc[n, 'roc_auc_max'] - y]],
+                        fmt=nek_marker[n], color=strat_colors[strat], markersize=4, markeredgecolor='gray',
+                        markeredgewidth=0.4, elinewidth=0.8, capsize=1.5)
     rho = out[out.set == s].groupby('strategy').spearman_rho_fraction.first()
     ax.text(0.97, 0.03, '\n'.join(f'{k}  \u03c1 = {rho[k]:.2f}' for k in ['all'] + strategies),
             transform=ax.transAxes, ha='right', va='bottom', fontsize=6.5, linespacing=1.4)
@@ -92,7 +96,7 @@ for ax, s in zip(axs, sets):
 axs[0].set_ylabel('Mean ROC-AUC')
 axs[0].set_xlim(3, 11.5)
 handles = [plt.Line2D([0], [0], color=strat_colors[k], marker='o', markersize=4, markeredgecolor='gray',
-                      markeredgewidth=0.4, linewidth=0.8, label=k) for k in strategies]
+                      markeredgewidth=0.4, linestyle='None', label=k) for k in strategies]
 handles += [plt.Line2D([0], [0], color='0.6', marker=mk, markersize=4, linestyle='None', label=lab)
             for mk, lab in [('o', 'binding'), ('s', 'inhibition')]]
 fig.legend(handles=handles, loc='outside lower center', ncol=5, frameon=False)
