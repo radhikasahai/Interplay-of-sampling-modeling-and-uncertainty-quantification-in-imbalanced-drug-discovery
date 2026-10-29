@@ -1,7 +1,8 @@
-"""Training active fraction vs ROC-AUC per NEK dataset: one dot per dataset, ROC-AUC averaged over the
-12 final models (MFP), holdout and external side by side. Error bars span the min to max over the 12 models.
-Also prints Spearman rho for the mean over all models and for each sampling strategy separately, and for the
-number of training actives. Run from this folder: python plot_active_fraction_vs_auc.py"""
+"""Training active fraction vs ROC-AUC per NEK dataset and sampling strategy (MFP): cross-validation, holdout
+and external side by side, one point per dataset and strategy (mean ROC-AUC over that strategy's final models;
+ORIG has 6, UNDER and SMOTE 3 each). Circles are binding, squares inhibition. Prints Spearman rho against the
+active fraction and the number of training actives, over all 12 models and per strategy.
+Run from this folder: python plot_active_fraction_vs_auc.py"""
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -29,44 +30,71 @@ for n in neks:
 frac = pd.Series({n: v[0] for n, v in train.items()})
 n_act = pd.Series({n: v[1] for n, v in train.items()})
 
-sets = ['holdout', 'external']
-df = pd.concat([pd.read_csv(f'../../results/all_{m}_prod_{s}_results.csv') for m in ['GP', 'RF'] for s in sets])
-df = df[df.feat_type == 'MFP']
-assert df.groupby(['set', 'NEK']).size().eq(12).all()
+strategies = ['ORIG', 'UNDER', 'SMOTE']
+# Fig 4 sampling-strategy colors
+strat_colors = {'ORIG': 'cornflowerblue', 'UNDER': 'orange', 'SMOTE': 'hotpink'}
+nek_short = {'NEK2_binding': 'NEK2 b', 'NEK3_binding': 'NEK3 b', 'NEK5_binding': 'NEK5 b',
+             'NEK9_binding': 'NEK9 b', 'NEK2_inhibition': 'NEK2 i', 'NEK9_inhibition': 'NEK9 i'}
+
+sets = ['kfold', 'holdout', 'external']
+set_title = {'kfold': 'Cross-validation', 'holdout': 'Holdout', 'external': 'External'}
+df = pd.concat([pd.read_csv(f'../../results/all_{m}_prod_{s}_results.csv') for m in ['GP', 'RF']
+                for s in ['holdout', 'external']])
+kf = pd.concat([pd.read_csv(f'../../results/all_{m}_kfold_val_results.csv') for m in ['GP', 'RF']])
+kf = kf[(kf.feat_type == 'MFP')]
+# same 12 configurations as the final models: mean over the 5 folds x 10 repeats
+kf = kf.groupby(['NEK', 'strategy', 'model_spec'], as_index=False).ROC_AUC.mean().assign(set='kfold')
+df = pd.concat([df[df.feat_type == 'MFP'], kf])
+final = set(map(tuple, df[df.set == 'holdout'][['strategy', 'model_spec']].drop_duplicates().values))
+df = df[[(a, b) in final for a, b in zip(df.strategy, df.model_spec)]]
+assert len(final) == 12 and df.groupby(['set', 'NEK']).size().eq(12).all()
 
 rows = []
 for s in sets:
     sub = df[df.set == s]
-    g = sub.groupby('NEK').ROC_AUC
-    summ = pd.DataFrame({'mean': g.mean(), 'min': g.min(), 'max': g.max()}).loc[neks]
-    rho_frac = spearmanr(frac[neks], summ['mean'])[0]
-    rho_n = spearmanr(n_act[neks], summ['mean'])[0]
-    print(f'{s}: rho(active fraction) = {rho_frac:.2f}, rho(n actives) = {rho_n:.2f}')
-    for strat in ['ORIG', 'UNDER', 'SMOTE']:
-        m = sub[sub.strategy == strat].groupby('NEK').ROC_AUC.mean().loc[neks]
-        print(f'   {strat}: rho(active fraction) = {spearmanr(frac[neks], m)[0]:.2f}')
-    for n in neks:
-        rows.append({'set': s, 'NEK': n, 'train_active_fraction': round(frac[n], 4), 'train_n_actives': n_act[n],
-                     'roc_auc_mean': round(summ.loc[n, 'mean'], 3), 'roc_auc_min': round(summ.loc[n, 'min'], 3),
-                     'roc_auc_max': round(summ.loc[n, 'max'], 3), 'spearman_rho_fraction': round(rho_frac, 2)})
+    for strat in ['all'] + strategies:
+        ss = sub if strat == 'all' else sub[sub.strategy == strat]
+        m = ss.groupby('NEK').ROC_AUC.mean().loc[neks]
+        rho = spearmanr(frac[neks], m)[0]
+        print(f'{s:9s} {strat:6s}: rho(active fraction) = {rho:.2f}, rho(n actives) = {spearmanr(n_act[neks], m)[0]:.2f}')
+        for n in neks:
+            rows.append({'set': s, 'strategy': strat, 'NEK': n, 'train_active_fraction': round(frac[n], 4),
+                         'train_n_actives': n_act[n], 'roc_auc_mean': round(m[n], 3),
+                         'spearman_rho_fraction': round(rho, 2)})
 out = pd.DataFrame(rows)
 out.to_csv('active_fraction_vs_roc_auc.csv', index=False)
-print(out.to_string(index=False))
 
-fig, axs = plt.subplots(1, 2, figsize=(FIG_W, 2.6), sharex=True, layout='constrained')
+# one point per dataset and sampling strategy (mean over that strategy's models), lines join datasets in
+# order of active fraction; small x offsets keep the three strategies apart
+offset = {'ORIG': -0.15, 'UNDER': 0.0, 'SMOTE': 0.15}
+label_nudge = {'NEK2_binding': -0.2, 'NEK9_binding': 0.2}
+order = frac[neks].sort_values().index
+fig, axs = plt.subplots(1, 3, figsize=(FIG_W, 2.9), sharex=True, layout='constrained')
 for ax, s in zip(axs, sets):
-    o = out[out.set == s].set_index('NEK')
-    for n in neks:
-        y = o.loc[n, 'roc_auc_mean']
-        ax.errorbar(100 * o.loc[n, 'train_active_fraction'], y,
-                    yerr=[[y - o.loc[n, 'roc_auc_min']], [o.loc[n, 'roc_auc_max'] - y]],
-                    fmt=nek_marker[n], color=nek_palette[n], markersize=6, markeredgecolor='gray',
-                    markeredgewidth=0.5, ecolor='0.6', elinewidth=0.8, capsize=2, label=n.replace('_', ' '))
-    ax.set_title(f'{s.capitalize()}  (Spearman ρ = {o.spearman_rho_fraction.iloc[0]:.2f}, n = 6)')
+    for strat in strategies:
+        o = out[(out.set == s) & (out.strategy == strat)].set_index('NEK').loc[order]
+        xs = 100 * o.train_active_fraction + offset[strat]
+        ax.plot(xs, o.roc_auc_mean, color=strat_colors[strat], linewidth=0.8, alpha=0.6, zorder=1)
+        for n in order:
+            ax.scatter(100 * frac[n] + offset[strat], o.loc[n, 'roc_auc_mean'], marker=nek_marker[n], s=18,
+                       color=strat_colors[strat], edgecolor='gray', linewidth=0.4, zorder=2)
+    rho = out[out.set == s].groupby('strategy').spearman_rho_fraction.first()
+    ax.text(0.97, 0.03, '\n'.join(f'{k}  \u03c1 = {rho[k]:.2f}' for k in ['all'] + strategies),
+            transform=ax.transAxes, ha='right', va='bottom', fontsize=6.5, linespacing=1.4)
+    ax.set_title(set_title[s])
     ax.set_xlabel('Training set actives (%)')
     ax.grid(color='0.92', linewidth=0.6)
-axs[0].set_ylabel('ROC-AUC (mean of 12 models)')
+    # dataset names on a top axis at each dataset's active fraction
+    top = ax.secondary_xaxis('top')
+    top.set_xticks([100 * frac[n] + label_nudge.get(n, 0) for n in neks], [nek_short[n] for n in neks],
+                   rotation=90, fontsize=6, color='0.35')
+    top.tick_params(length=0, pad=1)
+axs[0].set_ylabel('Mean ROC-AUC')
 axs[0].set_xlim(3, 11.5)
-fig.legend(*axs[0].get_legend_handles_labels(), loc='outside right center', frameon=False)
-fig.suptitle('Training active fraction vs ROC-AUC per NEK dataset (MFP)')
+handles = [plt.Line2D([0], [0], color=strat_colors[k], marker='o', markersize=4, markeredgecolor='gray',
+                      markeredgewidth=0.4, linewidth=0.8, label=k) for k in strategies]
+handles += [plt.Line2D([0], [0], color='0.6', marker=mk, markersize=4, linestyle='None', label=lab)
+            for mk, lab in [('o', 'binding'), ('s', 'inhibition')]]
+fig.legend(handles=handles, loc='outside lower center', ncol=5, frameon=False)
+fig.suptitle('Training active fraction vs ROC-AUC per NEK dataset and sampling strategy (MFP)')
 fig.savefig('active_fraction_vs_roc_auc.png')
