@@ -68,8 +68,7 @@ out = pd.DataFrame(rows)
 out.to_csv('active_fraction_vs_roc_auc.csv', index=False)
 
 # one point per dataset and sampling strategy (mean over that strategy's models), error bars span the min to
-# max over those models; small x offsets keep the three strategies' error bars apart
-offset = {'ORIG': -0.12, 'UNDER': 0.0, 'SMOTE': 0.12}
+# max over those models
 label_nudge = {'NEK2_binding': -0.2, 'NEK9_binding': 0.2}
 order = frac[neks].sort_values().index
 fig, axs = plt.subplots(1, 3, figsize=(FIG_W, 2.9), sharex=True, layout='constrained')
@@ -78,7 +77,7 @@ for ax, s in zip(axs, sets):
         o = out[(out.set == s) & (out.strategy == strat)].set_index('NEK').loc[order]
         for n in order:
             y = o.loc[n, 'roc_auc_mean']
-            ax.errorbar(100 * frac[n] + offset[strat], y,
+            ax.errorbar(100 * frac[n], y,
                         yerr=[[y - o.loc[n, 'roc_auc_min']], [o.loc[n, 'roc_auc_max'] - y]],
                         fmt=nek_marker[n], color=strat_colors[strat], markersize=4, markeredgecolor='gray',
                         markeredgewidth=0.4, elinewidth=0.8, capsize=1.5)
