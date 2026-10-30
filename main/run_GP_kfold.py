@@ -1,4 +1,4 @@
-from create_datasets import create_kfolds, over_sampling, under_sampling, get_arrays
+from create_datasets import create_kfolds, over_sampling, under_sampling, get_arrays, load_unscaled_moe, scale_fold
 from GP_functions import *
 from threshold_utils import (THRESHOLD_RESULT_COLS, add_threshold_cli_args,
                              annotate_default_row, run_threshold_analysis)
@@ -49,6 +49,8 @@ if __name__ =="__main__":
                              "number. Default keeps GPyTorch's start (0.693), which can leave the RBF kernel stuck "
                              "on small resampled training sets. Results are written to the usual files, so combine "
                              "with --feats / --kernels and keep the default run's outputs elsewhere.")
+    parser.add_argument("--neks", nargs="+", default=None,
+                        help="override the datasets to run, e.g. --neks NEK2_inhibition NEK9_inhibition")
     args = parser.parse_args()
     lengthscale_init = parse_lengthscale_init(args.lengthscale_init)
 
@@ -107,6 +109,9 @@ if __name__ =="__main__":
 
     iterations_to_run = args.iterations if args.iterations is not None else list(range(size))
     
+    if args.neks:
+        neks = args.neks
+
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)
     
@@ -129,7 +134,13 @@ if __name__ =="__main__":
 
         for nek in neks: 
             for feat in feats: 
-                split_df = pd.read_csv(os.path.join(orig_datapath, f"{nek}_{feat}_ORIG.csv"))
+                # MOE: raw descriptors, scaled inside each fold below. The
+                # ORIG MOE file was scaled on the whole 80% train split, so
+                # using it here would leak the validation fold's statistics.
+                if feat == 'MOE':
+                    split_df = load_unscaled_moe(nek, datasets_root)
+                else:
+                    split_df = pd.read_csv(os.path.join(orig_datapath, f"{nek}_{feat}_ORIG.csv"))
                 cols_to_drop = [c for c in ['pct_binding', 'pct_inhibition'] if c in split_df.columns]
                 split_df = split_df.drop(columns=cols_to_drop)
                 train = split_df.loc[split_df['subset'] == 'train'].copy()  # take only the training data (80%)
@@ -139,6 +150,9 @@ if __name__ =="__main__":
                     fold_df = folded_train_df.copy()
                     fold_df.loc[:, "subset"] = fold_df["fold"].apply(lambda x: "test" if x == fold else "train")
                     n_val_expected = int((fold_df["subset"] == "test").sum())
+                    if feat == 'MOE':
+                        # fit on the 4 training folds only, before resampling
+                        fold_df, _ = scale_fold(fold_df, id_cols)
                     
                     for samp in samps:
                         if samp == "SMOTE":

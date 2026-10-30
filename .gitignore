@@ -21,3 +21,6 @@ __pycache__/
 
 # # Ignore vscode workspace
 *.code-workspace
+
+# Jupyter checkpoints
+.ipynb_checkpoints/

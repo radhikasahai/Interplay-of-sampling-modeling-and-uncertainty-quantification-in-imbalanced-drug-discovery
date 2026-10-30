@@ -142,6 +142,34 @@ def create_kfolds(df, num_splits=5, random_state=42):
     return df
 
 
+def load_unscaled_moe(nek, datasets_root):
+    """ORIG MOE split file (same rows, order, subset labels) with the scaled
+    descriptors replaced by the raw ones from 1_deduplicated. For the k-fold,
+    where the scaler has to be fit per fold; the prod/holdout/external models
+    keep using the scaled ORIG file and its pickled scaler."""
+    datasets_root = Path(datasets_root)
+    split_df = pd.read_csv(datasets_root / "ORIG" / f"{nek}_MOE_ORIG.csv")
+    raw_df = pd.read_csv(datasets_root / "1_deduplicated" / f"{nek}_assay_MOE_descriptors.csv")
+    id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active"]
+    feat_cols = [c for c in split_df.columns if c not in id_cols]
+    merged = split_df[id_cols].merge(raw_df[["compound_id"] + feat_cols], on="compound_id", how="left")
+    if len(merged) != len(split_df) or merged[feat_cols].isna().any().any():
+        raise ValueError(f"{nek}: raw MOE descriptors do not cover the ORIG split")
+    return merged[split_df.columns]
+
+
+def scale_fold(df, nonfeat_cols):
+    """Fit StandardScaler on the subset=='train' rows only (the k-fold's
+    training folds) and apply it to every row, so the validation fold is
+    transformed with statistics it did not contribute to."""
+    feat_cols = [c for c in df.columns if c not in nonfeat_cols]
+    is_train = df["subset"] == "train"
+    scaler = StandardScaler().fit(df.loc[is_train, feat_cols])
+    df = df.copy()
+    df[feat_cols] = scaler.transform(df[feat_cols])
+    return df, scaler
+
+
 def over_sampling(df=None, file_path="../datasets/1_deduplicated/", filename="NEK2_binding_assay.csv", random_state=42):
     """Oversample the (already scaled) dataset using SMOTE 
     Keeps the feature names and id cols

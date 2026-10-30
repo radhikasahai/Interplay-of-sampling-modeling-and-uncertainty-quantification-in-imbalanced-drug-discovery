@@ -41,6 +41,8 @@ if __name__ == '__main__':
                              "are written.")
     parser.add_argument("--threshold-criterion", default="balanced_accuracy", choices=list(CRITERIA_INPUTS),
                         help="which CV criterion's threshold to apply alongside 0.5")
+    parser.add_argument("--neks", nargs="+", default=None,
+                        help="override the datasets to run, e.g. --neks NEK2_inhibition NEK9_inhibition")
     args = parser.parse_args()
     args.threshold_criterion = normalize_criterion(args.threshold_criterion)
 
@@ -85,6 +87,9 @@ if __name__ == '__main__':
 
     if args.feats:
         feats = args.feats
+
+    if args.neks:
+        neks = args.neks
 
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)

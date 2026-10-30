@@ -93,9 +93,8 @@ METRIC_COLS = [
     "cm", "TN", "FP", "FN", "TP",
     "recall", "1-specificity", "specificity", "accuracy",
     "precision", "precision_defined", "n_predicted_positive", "prevalence",
-    "enrichment_over_base",
     "f1", "MCC", "balanced_accuracy",
-    "ROC_AUC", "average_precision", "average_precision_over_base",
+    "ROC_AUC", "average_precision",
 ]
 
 
@@ -133,7 +132,7 @@ def calculate_binary_classification_metrics(y_true, y_pred, auc_input=None, incl
     auc_values = y_pred_np if auc_input is None else to_numpy(auc_input).reshape(-1)
     cm_flat = [int(tn), int(fp), int(fn), int(tp)]
 
-    enrich, precision_defined, prevalence, n_pred_pos = enrichment_over_base(tp, tn, fp, fn)
+    _, precision_defined, prevalence, n_pred_pos = enrichment_over_base(tp, tn, fp, fn)
 
     metrics = {
         "accuracy": _safe_metric(accuracy_score, y_true_np, y_pred_np),
@@ -144,25 +143,17 @@ def calculate_binary_classification_metrics(y_true, y_pred, auc_input=None, incl
         "precision_defined": precision_defined,
         "n_predicted_positive": n_pred_pos,
         "prevalence": prevalence,
-        "enrichment_over_base": enrich,
         "recall": _safe_metric(recall_score, y_true_np, y_pred_np),
         "specificity": specificity,
         "1-specificity": spec_minus_1,
         "f1": _safe_metric(f1_score, y_true_np, y_pred_np),
         "ROC_AUC": _safe_metric(roc_auc_score, y_true_np, auc_values),
-        # Average precision: the threshold-free counterpart to precision. Its
-        # no-skill baseline IS the prevalence, so raw AP is not comparable
-        # across datasets of differing prevalence; average_precision_over_base
-        # is (AP / prevalence) and is.
+        # Average precision: the threshold-free counterpart to precision.
         "average_precision": _safe_metric(average_precision_score, y_true_np, auc_values),
         "MCC": _safe_metric(matthews_corrcoef, y_true_np, y_pred_np),
         "balanced_accuracy": _safe_metric(balanced_accuracy_score, y_true_np, y_pred_np),
         "cm": [cm_flat],
     }
-    ap = metrics["average_precision"]
-    metrics["average_precision_over_base"] = (
-        ap / prevalence if (ap is not None and prevalence) else None)
-
     if include_counts:
         metrics.update({"TN": tn, "FN": fn, "FP": fp, "TP": tp})
 
@@ -174,17 +165,15 @@ def print_metrics(metrics):
     acc = metrics['accuracy']
     precision = metrics['precision']
     recall = metrics['recall']
-    enrich = metrics.get('enrichment_over_base')
     ap = metrics.get('average_precision')
     cm = metrics['cm'][0]
     spec_str = f"{spec:.4f}" if spec is not None else "None"
     acc_str = f"{acc:.4f}" if acc is not None else "None"
     precision_str = f"{precision:.4f}" if precision is not None else "None"
     recall_str = f"{recall:.4f}" if recall is not None else "None"
-    enrich_str = f"{enrich:.2f}" if enrich is not None else "undefined"
     ap_str = f"{ap:.4f}" if ap is not None else "None"
     print(
         f"accuracy: {acc_str}, precision: {precision_str}, "
         f"recall: {recall_str}, specificity: {spec_str}, "
-        f"AP: {ap_str}, enrichment: {enrich_str}, cm: {cm}"
+        f"AP: {ap_str}, cm: {cm}"
     )
