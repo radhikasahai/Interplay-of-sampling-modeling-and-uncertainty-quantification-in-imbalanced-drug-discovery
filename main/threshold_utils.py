@@ -633,7 +633,7 @@ def print_threshold_comparison(results, group_cols, title):
     print("(ROC_AUC and average_precision are threshold-free, so they are "
           "identical across the two rows for one model by construction)")
     cols = ['threshold', 'recall', 'specificity', 'precision_defined',
-            'enrichment_over_base', 'MCC', 'balanced_accuracy',
+            'MCC', 'balanced_accuracy',
             'ROC_AUC', 'average_precision']
     print(results.groupby(list(group_cols) + ['threshold_source'])[cols]
           .mean().round(3).to_string())
