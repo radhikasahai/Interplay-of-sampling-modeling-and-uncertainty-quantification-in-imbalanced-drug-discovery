@@ -16,7 +16,6 @@ the paper reports the 9 MFP configurations carried forward to final models.
 | `all_{RF,GP}_prod_holdout_results.csv` | one per NEK × configuration | Final-model metrics on the 20% holdout set | Table 3, Fig 5, Tables S6 and S7 |
 | `all_{RF,GP}_prod_external_results.csv` | one per NEK × configuration | Final-model metrics on the NanoBRET external set (387 shared compounds; NEK2 and NEK9 binding and inhibition models are scored on the same NanoBRET dataset) | Table 3, Fig 5, Tables S6 and S7 |
 | `all_{RF,GP}_prod_{train,holdout,external}_preds.csv` | one per compound × configuration | Per-compound predictions, class probabilities, uncertainty (`pred_prob_std_class1`, `prob_se_class1`, `pred_entropy`), applicability-domain distance (`ADdist`), true label and outcome (`prediction_type`: TP, TN, FP, FN) | Figs 6 to 8, Tables 4, S8, S9 |
-| `binding_censored_mle_check.csv` | one per binding compound | Re-derivation of percent binding at 1 µM by censored maximum likelihood; `old_active` vs `new_active` shows no label changes | reviewer response (not in the SI) |
 
 The external prediction files contain the NanoBRET structures (`base_rdkit_smiles`); see the release plan before making the repository public.
 
