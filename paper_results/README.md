@@ -40,11 +40,11 @@ Computed in the section notebooks under `plots/paper_plots/` and written to `plo
 | Table | Notebook | CSV |
 | --- | --- | --- |
 | S2 label agreement | `plots/dataset_agreement.py` | `plots/dataset_agreement_pairs.csv` |
-| S3A, S3B nearest-neighbor Tanimoto distances | `section_4-1_plots_02-03.ipynb` | `tableS_nn_tanimoto_medians.csv`, `tableS_nn_actives_summary.csv`, `tableS_nn_actives_per_compound.csv` |
-| S4, S5 cross-validation per dataset and pooled | `section_4-2_kfoldroc.ipynb` | `tableS_kfold_per_dataset.csv`, `tableS_kfold_pooled.csv` |
-| S6, S7 final models per dataset and by endpoint | `final_sec-4-3.ipynb` | `tableS_final_per_dataset.csv`, `../metrics_all_final_mean_binding_v_inhibition.csv` |
-| S8 uncertainty per dataset | `section_4-4_UQscatter.ipynb` | `tableS_uncertainty_per_dataset.csv` |
-| S9 ED-AUROC per dataset | `section_4-5_ED-ROC.ipynb` | `tableS_ed_auroc_per_dataset.csv` |
-| S10 ED-AUROC bootstrap intervals | `section_4-5_ED_bootstrap.py` | `tableS_per_dataset_ED_bootstrap.csv` |
+| S3A, S3B nearest-neighbor Tanimoto distances | `fig_2_3.ipynb` | `table_S3A_nn_tanimoto_medians.csv`, `table_S3B_nn_actives_summary.csv`, `table_S3B_nn_actives_per_compound.csv` |
+| S4, S5 cross-validation per dataset and pooled | `fig_4.ipynb` | `table_S4_kfold_per_dataset.csv`, `table_S5_kfold_pooled.csv` |
+| S6, S7 final models per dataset and by endpoint | `table_3_fig_5.ipynb` | `table_S6_final_per_dataset.csv`, `../table_S7_final_binding_vs_inhibition.csv` |
+| S8 uncertainty per dataset | `fig_6.ipynb` | `table_S8_uncertainty_per_dataset.csv` |
+| S9 ED-AUROC per dataset | `fig_8_table_4.ipynb` | `table_S9_ed_auroc_per_dataset.csv` |
+| S10 ED-AUROC bootstrap intervals | `fig_8_ED_bootstrap.py` | `table_S10_per_dataset_ED_bootstrap.csv` |
 
 The Google Sheet "UQ Paper SI and Tables" is the source of truth for the typeset tables.
