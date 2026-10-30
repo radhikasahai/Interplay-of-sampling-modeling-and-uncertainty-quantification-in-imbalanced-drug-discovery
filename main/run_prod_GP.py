@@ -186,7 +186,7 @@ if __name__ == '__main__':
                             f"{root_name}: get_arrays produced {testX_np.shape[1]} features, "
                             f"make_torch_tens_float produced {len(feat_names)}. The ADdist "
                             f"values would describe a different feature space than the model.")
-                    train_dist,_,_ = calc_AD_kmean_dist_new(trainX_np, trainX_np, k=7)
+                    train_dist,_,_ = calc_AD_kmean_dist_new(trainX_np, trainX_np, k=7, exclude_self=True)
                     test_dist, _,_ = calc_AD_kmean_dist_new(trainX_np, testX_np, k=7)
                 
                     train_results = pd.DataFrame(train_metrics, index=[0])
