@@ -716,7 +716,10 @@ def plot_dataset_supervenn(datasets_root, nek_assay_combos=None,
     if supervenn_kwargs:
         defaults.update(supervenn_kwargs)
 
-    supervenn(smiles_sets, set_annotations=labels, **defaults)
+    # Plot integer ids (assigned in sorted order): str hashes vary per process, which
+    # changes the order of tied-size chunks from run to run.
+    ids = {s: i for i, s in enumerate(sorted(set().union(*smiles_sets)))}
+    supervenn([{ids[s] for s in smi} for smi in smiles_sets], set_annotations=labels, **defaults)
     return fig, smiles_sets, labels
 
 
