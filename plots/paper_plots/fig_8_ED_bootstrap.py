@@ -1,5 +1,5 @@
 # Section 4.5: error-detection ROC / ED-AUROC with bootstrap 95% CIs, pooled across the six NEK models and per dataset.
-# Run from plots/paper_plots:  python3 section_4-5_ED_bootstrap.py [B]
+# Run from plots/paper_plots:  python3 fig_8_ED_bootstrap.py [B]
 #
 # Inputs: ../../results/all_{RF,GP}_prod_{holdout,external}_preds.csv, MFP models (same model set as Fig 8).
 # Each NEK model is scored against its own NEK's labels; error = prediction != true_label; score = pred_prob_std_class1.
@@ -13,10 +13,10 @@
 #   per-dataset one NEK model at a time; resample that dataset's compounds
 #
 # Outputs (paper_figs/):
-#   fig45_pooled_ED_ROC_bootstrap.png      2x2 pooled ED ROC (Fig 8 layout) with 95% compound-bootstrap bands
-#   fig45_pooled_ED_AUROC_forest.png       pooled ED-AUROC, compound vs stratified CIs
-#   figS_per_dataset_ED_AUROC_forest.png   SI: ED-AUROC per NEK model/dataset
-#   fig45_pooled_ED_bootstrap.csv, tableS_per_dataset_ED_bootstrap.csv
+#   fig_8_pooled_ED_ROC_bootstrap.png      2x2 pooled ED ROC (Fig 8 layout) with 95% compound-bootstrap bands
+#   fig_8_pooled_ED_AUROC_forest.png       pooled ED-AUROC, compound vs stratified CIs
+#   fig_S5_per_dataset_ED_AUROC_forest.png   SI: ED-AUROC per NEK model/dataset
+#   fig_8_pooled_ED_bootstrap.csv, table_S10_per_dataset_ED_bootstrap.csv
 import sys
 import numpy as np
 import pandas as pd
@@ -133,10 +133,10 @@ for split in ['holdout', 'external']:
     print('done', split, flush=True)
 
 P = pd.DataFrame(pooled)
-P.round(3).to_csv('paper_figs/fig45_pooled_ED_bootstrap.csv', index=False)
+P.round(3).to_csv('paper_figs/fig_8_pooled_ED_bootstrap.csv', index=False)
 D = pd.DataFrame(per_ds)
 D['few'] = D[['n_errors', 'n_correct']].min(axis=1) < 5
-D.round(3).to_csv('paper_figs/tableS_per_dataset_ED_bootstrap.csv', index=False)
+D.round(3).to_csv('paper_figs/table_S10_per_dataset_ED_bootstrap.csv', index=False)
 
 
 def get(df, **kw):
@@ -165,7 +165,7 @@ fig.suptitle('Pooled NEK Datasets: Error Detection (Probability Std. Dev.)')
 plt.tight_layout(rect=[0, 0, 0.8, 1])
 handles = [Line2D([0], [0], color=model_colors[m], lw=2) for m in KEEP]
 fig.legend(handles, KEEP, loc='center left', bbox_to_anchor=(0.8, 0.5), title='Model', frameon=False)
-fig.savefig('paper_figs/fig45_pooled_ED_ROC_bootstrap.png')
+fig.savefig('paper_figs/fig_8_pooled_ED_ROC_bootstrap.png')
 plt.close(fig)
 
 # Pooled ED-AUROC with 95% CIs: compound bootstrap (filled) and stratified by dataset (open)
@@ -192,7 +192,7 @@ plt.tight_layout(rect=[0, 0.04, 1, 1])
 fig.legend([Line2D([0], [0], marker='o', color='k', ms=3, lw=1), Line2D([0], [0], marker='o', mfc='white', color='k', ms=3, lw=1)],
            ['Compound bootstrap', 'Compound bootstrap within each dataset'], loc='upper center', ncol=2, frameon=False,
            bbox_to_anchor=(0.5, 0.0))
-fig.savefig('paper_figs/fig45_pooled_ED_AUROC_forest.png')
+fig.savefig('paper_figs/fig_8_pooled_ED_AUROC_forest.png')
 plt.close(fig)
 
 # SI: ED-AUROC per NEK model/dataset
@@ -225,7 +225,7 @@ fig.suptitle('Error-Detection AUROC per NEK Dataset')
 plt.tight_layout(rect=[0, 0.03, 1, 1])
 fig.text(0.5, -0.005, 'Open markers: fewer than 5 errors or fewer than 5 correct predictions. n/a: no errors or no correct predictions.',
          ha='center', fontsize=6.5)
-fig.savefig('paper_figs/figS_per_dataset_ED_AUROC_forest.png')
+fig.savefig('paper_figs/fig_S5_per_dataset_ED_AUROC_forest.png')
 plt.close(fig)
 
 print(P.round(3).to_string())

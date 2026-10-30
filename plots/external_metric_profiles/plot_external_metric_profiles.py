@@ -26,7 +26,7 @@ df['model'] = df['strategy'] + ' ' + df['model_spec'].map(spec_label)
 metrics = ['ROC_AUC', 'average_precision', 'balanced_accuracy', 'recall', 'specificity', 'precision', 'f1', 'MCC']
 metric_names = ['ROC-AUC', 'PR-AUC', 'Bal. acc.', 'Recall', 'Specificity', 'Precision', 'F1', 'MCC']
 
-# Fig 4 (section_4-2_kfoldroc) model colors, used for the panel titles
+# Fig 4 (fig_4) model colors, used for the panel titles
 model_colors = {'ORIG GP-RBF': 'cornflowerblue', 'ORIG GP-M': 'cornflowerblue', 'ORIG RF': 'steelblue',
                 'UNDER GP-RBF': 'orange', 'UNDER GP-M': 'orange', 'UNDER RF': 'orange',
                 'SMOTE GP-RBF': 'hotpink', 'SMOTE GP-M': 'hotpink', 'SMOTE RF': 'hotpink',
