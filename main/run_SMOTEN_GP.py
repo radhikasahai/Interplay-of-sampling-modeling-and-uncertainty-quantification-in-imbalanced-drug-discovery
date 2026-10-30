@@ -97,7 +97,7 @@ if __name__ == '__main__':
                     array_dict = get_arrays(df=data_df, subsets=['train', 'test'], nonfeat_cols=id_cols)
                     trainX, _ = array_dict['train']
                     testX, _ = array_dict['test']
-                    train_dist,_,_ = calc_AD_kmean_dist_new(trainX, trainX, k=7)
+                    train_dist,_,_ = calc_AD_kmean_dist_new(trainX, trainX, k=7, exclude_self=True)
                     test_dist, _,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
                 
                     train_results = pd.DataFrame(train_metrics, index=[0])

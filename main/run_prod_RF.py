@@ -148,7 +148,7 @@ if __name__ == '__main__':
                         f"feature_columns says {len(feat_names)}. Check nonfeat_cols "
                         f"handling in create_datasets.get_arrays.")
 
-                train_dist,_,_ = calc_AD_kmean_dist_new(trainX, trainX, k=7)
+                train_dist,_,_ = calc_AD_kmean_dist_new(trainX, trainX, k=7, exclude_self=True)
                 test_dist,_,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
 
                 for rf_name, rf_model in rf_type_dict.items():
