@@ -44,6 +44,25 @@ def main():
 
     cache = {}
     summary = []
+
+    def adi_for(nek, feat, samp):
+        """ADI per compound id for the train, holdout and external sets of one dataset."""
+        key = (nek, feat, samp)
+        if key not in cache:
+            df = pd.read_csv(Path(args.datasets) / samp / f'{nek}_{feat}_{samp}.csv')
+            tr, te = df[df['subset'] == 'train'], df[df['subset'] == 'test']
+            train_X = features(tr)
+            res = {'train': calc_AD_kmean_dist_new(train_X, train_X, k=K, exclude_self=True)[0],
+                   'holdout': calc_AD_kmean_dist_new(train_X, features(te), k=K)[0]}
+            ids = {'train': tr['compound_id'].to_numpy(), 'holdout': te['compound_id'].to_numpy()}
+            ext = Path(args.datasets) / '0_external' / f'{nek}_{feat}_external.csv'
+            if ext.exists():
+                ext_df = pd.read_csv(ext)
+                res['external'] = calc_AD_kmean_dist_new(train_X, features(ext_df), k=K)[0]
+                ids['external'] = ext_df['compound_id'].to_numpy()
+            cache[key] = (res, ids)
+        return cache[key]
+
     for f in sorted(Path(args.results).glob('NEK*_preds.csv')):
         parts = f.name.split('_')
         nek, feat, samp = '_'.join(parts[:2]), parts[2], parts[3]
@@ -55,17 +74,7 @@ def main():
             which = 'external'
         else:
             continue
-        key = (nek, feat, samp)
-        if key not in cache:
-            df = pd.read_csv(Path(args.datasets) / samp / f'{nek}_{feat}_{samp}.csv')
-            train_X = features(df[df['subset'] == 'train'])
-            res = {'train': calc_AD_kmean_dist_new(train_X, train_X, k=K, exclude_self=True)[0],
-                   'holdout': calc_AD_kmean_dist_new(train_X, features(df[df['subset'] == 'test']), k=K)[0]}
-            ext = Path(args.datasets) / '0_external' / f'{nek}_{feat}_external.csv'
-            if ext.exists():
-                res['external'] = calc_AD_kmean_dist_new(train_X, features(pd.read_csv(ext)), k=K)[0]
-            cache[key] = res
-        new = cache[key].get(which)
+        new = adi_for(nek, feat, samp)[0].get(which)
         if new is None:
             continue
         pred = pd.read_csv(f)
@@ -76,10 +85,28 @@ def main():
         pred.to_csv(out_dir / f.name, index=False)
         summary.append((nek, feat, samp, which, old.mean(), new.mean(), spearmanr(old, new)[0]))
 
+    # aggregated all_{RF,GP}_prod_{train,holdout,external}_preds.csv: look the value up by compound id
+    for f in sorted(Path(args.results).glob('all_*_prod_*_preds.csv')):
+        agg = pd.read_csv(f)
+        old = agg['ADdist'].to_numpy().copy()
+        new = np.full(len(agg), np.nan)
+        for (nek, feat, samp, which), grp in agg.groupby(['NEK', 'feat_type', 'strategy', 'set']):
+            res, ids = adi_for(nek, feat, samp)
+            lookup = pd.Series(res[which], index=ids[which])
+            if not lookup.index.is_unique:
+                raise ValueError(f'{f.name}: compound ids not unique in {nek} {feat} {samp} {which}')
+            new[grp.index.to_numpy()] = lookup.reindex(grp['compound_id']).to_numpy()
+        if np.isnan(new).any():
+            raise ValueError(f'{f.name}: {int(np.isnan(new).sum())} rows without a recomputed ADI')
+        agg['ADdist'] = new
+        agg.to_csv(out_dir / f.name, index=False)
+        summary.append((f.name, '', '', 'aggregate', old.mean(), new.mean(), spearmanr(old, new)[0]))
+
     s = pd.DataFrame(summary, columns=['nek', 'feat', 'samp', 'set', 'old_mean', 'new_mean', 'spearman'])
     s = s.drop_duplicates(['nek', 'feat', 'samp', 'set'])
     s.to_csv(out_dir / 'adi_recompute_summary.csv', index=False)
-    print(s.groupby(['samp', 'set'])[['old_mean', 'new_mean', 'spearman']].agg(['mean', 'min']).round(3).to_string())
+    print(s[s['set'] != 'aggregate'].groupby(['samp', 'set'])[['old_mean', 'new_mean', 'spearman']].agg(['mean', 'min']).round(3).to_string())
+    print(s[s['set'] == 'aggregate'].round(3).to_string(index=False))
     print(f'wrote {len(summary)} files to {out_dir}')
 
 
