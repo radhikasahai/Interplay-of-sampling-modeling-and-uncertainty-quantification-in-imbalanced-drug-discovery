@@ -10,6 +10,7 @@ from sklearn.metrics import (
     precision_score,
     recall_score,
     roc_auc_score,
+    average_precision_score,
 )
 
 
@@ -52,6 +53,51 @@ def specificity_score(tn, fp):
     return tn / denom
 
 
+def enrichment_over_base(tp, tn, fp, fn):
+    """Precision divided by the active base rate: the fold-enrichment of a
+    model's positive predictions over picking compounds at random.
+
+    Returns (enrichment, precision, prevalence, n_predicted_positive).
+
+    Both precision and enrichment are None when the model predicts no
+    positives, because TP/(TP+FP) is 0/0 and undefined, not zero. This differs
+    from sklearn's precision_score, which returns 0.0 in that case; averaging
+    those zeros across datasets understates nothing and overstates nothing, it
+    simply reports a quantity that does not exist. 'Enrichment is undefined
+    because the model returns no positive predictions' is the informative
+    statement, so n_predicted_positive is returned alongside to make the
+    denominator visible.
+
+    Interpretation: 1.0 is no better than random selection at the test set's
+    own prevalence; below 1.0 is worse than random. Unlike precision,
+    enrichment is comparable across datasets of differing prevalence, so use
+    it for any cross-dataset mean and report precision per dataset.
+    """
+    tp, tn, fp, fn = int(tp), int(tn), int(fp), int(fn)
+    n = tp + tn + fp + fn
+    n_pred_pos = tp + fp
+    prevalence = (tp + fn) / n if n else None
+    if n_pred_pos == 0:
+        return None, None, prevalence, 0
+    precision = tp / n_pred_pos
+    if not prevalence:
+        return None, precision, prevalence, n_pred_pos
+    return precision / prevalence, precision, prevalence, n_pred_pos
+
+
+# Metric columns written to every results file, in order. Shared by the k-fold,
+# production and external runners so a metric added to
+# calculate_binary_classification_metrics is not silently dropped by a
+# hand-written column subset.
+METRIC_COLS = [
+    "cm", "TN", "FP", "FN", "TP",
+    "recall", "1-specificity", "specificity", "accuracy",
+    "precision", "precision_defined", "n_predicted_positive", "prevalence",
+    "f1", "MCC", "balanced_accuracy",
+    "ROC_AUC", "average_precision",
+]
+
+
 def prediction_type(true_labels, y_pred):
     return np.where(
         (true_labels == 0) & (y_pred == 0),
@@ -86,19 +132,28 @@ def calculate_binary_classification_metrics(y_true, y_pred, auc_input=None, incl
     auc_values = y_pred_np if auc_input is None else to_numpy(auc_input).reshape(-1)
     cm_flat = [int(tn), int(fp), int(fn), int(tp)]
 
+    _, precision_defined, prevalence, n_pred_pos = enrichment_over_base(tp, tn, fp, fn)
+
     metrics = {
         "accuracy": _safe_metric(accuracy_score, y_true_np, y_pred_np),
+        # sklearn's precision: 0.0 when nothing is predicted positive
         "precision": _safe_metric(precision_score, y_true_np, y_pred_np),
+        # same quantity, but None rather than 0.0 when undefined; prefer this
+        # for cross-dataset means
+        "precision_defined": precision_defined,
+        "n_predicted_positive": n_pred_pos,
+        "prevalence": prevalence,
         "recall": _safe_metric(recall_score, y_true_np, y_pred_np),
         "specificity": specificity,
         "1-specificity": spec_minus_1,
         "f1": _safe_metric(f1_score, y_true_np, y_pred_np),
         "ROC_AUC": _safe_metric(roc_auc_score, y_true_np, auc_values),
+        # Average precision: the threshold-free counterpart to precision.
+        "average_precision": _safe_metric(average_precision_score, y_true_np, auc_values),
         "MCC": _safe_metric(matthews_corrcoef, y_true_np, y_pred_np),
         "balanced_accuracy": _safe_metric(balanced_accuracy_score, y_true_np, y_pred_np),
         "cm": [cm_flat],
     }
-
     if include_counts:
         metrics.update({"TN": tn, "FN": fn, "FP": fp, "TP": tp})
 
@@ -110,12 +165,15 @@ def print_metrics(metrics):
     acc = metrics['accuracy']
     precision = metrics['precision']
     recall = metrics['recall']
+    ap = metrics.get('average_precision')
     cm = metrics['cm'][0]
     spec_str = f"{spec:.4f}" if spec is not None else "None"
     acc_str = f"{acc:.4f}" if acc is not None else "None"
     precision_str = f"{precision:.4f}" if precision is not None else "None"
     recall_str = f"{recall:.4f}" if recall is not None else "None"
+    ap_str = f"{ap:.4f}" if ap is not None else "None"
     print(
         f"accuracy: {acc_str}, precision: {precision_str}, "
-        f"recall: {recall_str}, specificity: {spec_str}, cm: {cm}"
+        f"recall: {recall_str}, specificity: {spec_str}, "
+        f"AP: {ap_str}, cm: {cm}"
     )

@@ -58,14 +58,14 @@ if __name__ == '__main__':
 
     rf_type_dict_orig = {
         'RF': RandomForestClassifier(bootstrap=True, random_state=random_state),
-        'RF_BalWeight': RandomForestClassifier(bootstrap=True, class_weight='balanced', random_state=random_state),
-        'Bstrp_Under_RF': BalancedRandomForestClassifier(
+        'RF_W': RandomForestClassifier(bootstrap=True, class_weight='balanced', random_state=random_state),
+        'BRF': BalancedRandomForestClassifier(
             bootstrap=False,
             replacement=True,
             sampling_strategy='all',
             random_state=random_state,
         ),
-        'Bstrp_Under_RF_BalWeight': BalancedRandomForestClassifier(
+        'BRF_W': BalancedRandomForestClassifier(
             bootstrap=False,
             replacement=True,
             class_weight='balanced',
@@ -105,7 +105,7 @@ if __name__ == '__main__':
                 trainX, train_y = array_dict['train']
                 testX, test_y = array_dict['test']
 
-                train_dist,_,_ = calc_AD_kmean_dist_new(trainX, trainX, k=7)
+                train_dist,_,_ = calc_AD_kmean_dist_new(trainX, trainX, k=7, exclude_self=True)
                 test_dist,_,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
 
                 for rf_name, rf_model in rf_type_dict.items():
@@ -114,7 +114,7 @@ if __name__ == '__main__':
                     print(f'{count}. {nek} {feat} {samp} {rf_name}')
                     print(data_df['subset'].value_counts())
 
-                    rf_model, train_metrics, test_metrics, train_preds, test_preds = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False, compute_uq=True)
+                    rf_model, train_metrics, test_metrics, train_preds, test_preds = rf_models(rf_model, trainX, train_y, testX, test_y, printout=False)
 
                     with open(os.path.join(pickled_model_path, f"{root_name}_{rf_name}.pkl"), 'wb') as f:
                         pickle.dump(rf_model, f)

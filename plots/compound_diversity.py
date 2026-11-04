@@ -45,7 +45,7 @@ def load_combined_dataset(nek, assay, datasets_root, include_external=True):
         Path to the ``datasets/`` directory.
     include_external : bool
         If True, append external (nanobret) hold-out test compounds from
-        ``datasets/0_external/`` (requires ``nanobret_multitask.csv``).
+        ``datasets/0_external/`` (the prepared ``{nek}_{assay}_MFP_external.csv``).
 
     Returns
     -------
@@ -113,29 +113,23 @@ def load_combined_dataset(nek, assay, datasets_root, include_external=True):
 def _load_external(nek, assay, datasets_root):
     """Load external (nanobret) test compounds for a given NEK/assay.
 
+    Compounds and labels come from the prepared ``{nek}_{assay}_MFP_external.csv``
+    written by prep_external.py, i.e. exactly the set the models are scored on.
     Generates ECFP fingerprints on the fly. MOE descriptors are joined from
-    ``nanobret_multitask_with_moe_descriptors.csv`` when available.
+    ``20260306_round1_final_pIC50s_for_ML_with_moe_descriptors.csv`` when available.
 
-    Returns None if external data files are absent or the NEK is not covered.
+    Returns None if the prepared external file is absent.
     """
     ext_dir = Path(datasets_root) / '0_external'
-    nanobret_path = ext_dir / 'nanobret_multitask_with_moe_descriptors.csv'
-    nanobret_moe_path = ext_dir / 'nanobret_multitask_with_moe_descriptors.csv'
+    ext_path = ext_dir / f'{nek}_{assay}_MFP_external.csv'
+    nanobret_moe_path = ext_dir / '20260306_round1_final_pIC50s_for_ML_with_moe_descriptors.csv'
 
-    if not nanobret_path.exists():
-        log.info("External data not found: %s", nanobret_path)
+    if not ext_path.exists():
+        log.info("External data not found: %s", ext_path)
         return None
 
-    nb = pd.read_csv(nanobret_path)
-    pic50_col = f'{nek}_mean_pIC50'
-    if pic50_col not in nb.columns:
-        log.info("No external data for %s: column %s not found", nek, pic50_col)
-        return None
-
-    nb = nb[nb[pic50_col].notna()].copy()
+    nb = pd.read_csv(ext_path, usecols=['compound_id', 'base_rdkit_smiles', 'active'])
     nb['subset'] = 'external'
-    nb['active'] = (nb[pic50_col] >= 6).astype(int)
-    nb = nb[['compound_id', 'base_rdkit_smiles', 'active', 'subset']].copy()
 
     # Merge MOE descriptors if available; drop pIC50 columns that would clash
     if nanobret_moe_path.exists():
@@ -588,7 +582,7 @@ def plot_nn_dist_histograms(metrics, title_prefix='', ax=None):
     ]:
         if metrics.get(key) is not None:
             sns.histplot(metrics[key], stat='density', bins=bins, ax=ax)
-            labels.append(f'{lbl} (mean {np.mean(metrics[key]):.2f})')
+            labels.append(f'{lbl} (med {np.median(metrics[key]):.2f})')
     ax.set_xlabel('Tanimoto NN Distance')
     ax.set_ylabel('Density')
     ax.set_title(f'{title_prefix} — Train/Test/Ext Coverage')
@@ -663,15 +657,16 @@ def plot_dataset_supervenn(datasets_root, nek_assay_combos=None,
     smiles_sets = []
     labels = []
 
-    # Collect external SMILES first so we can filter them
+    # Collect external SMILES first so we can filter them: the scored external
+    # set, i.e. the prepared {nek}_{assay}_MFP_external.csv files (prep_external.py)
     ext_smiles_all = set()
     if external_dir is not None:
         ext_dir = Path(external_dir)
-        nb_path = ext_dir / 'nanobret_multitask_with_moe_descriptors.csv'
-        if nb_path.exists():
-            nb = pd.read_csv(nb_path)
-            if 'base_rdkit_smiles' in nb.columns:
-                ext_smiles_all = set(nb['base_rdkit_smiles'].dropna())
+        for nek, assay in nek_assay_combos:
+            ext_path = ext_dir / f'{nek}_{assay}_MFP_external.csv'
+            if ext_path.exists():
+                ext = pd.read_csv(ext_path, usecols=['base_rdkit_smiles'])
+                ext_smiles_all |= set(ext['base_rdkit_smiles'].dropna())
 
     # Collect per-dataset SMILES (train + test only, excluding SMOTE synthetics)
     all_dataset_smiles = set()
@@ -721,7 +716,10 @@ def plot_dataset_supervenn(datasets_root, nek_assay_combos=None,
     if supervenn_kwargs:
         defaults.update(supervenn_kwargs)
 
-    supervenn(smiles_sets, set_annotations=labels, **defaults)
+    # Plot integer ids (assigned in sorted order): str hashes vary per process, which
+    # changes the order of tied-size chunks from run to run.
+    ids = {s: i for i, s in enumerate(sorted(set().union(*smiles_sets)))}
+    supervenn([{ids[s] for s in smi} for smi in smiles_sets], set_annotations=labels, **defaults)
     return fig, smiles_sets, labels
 
 

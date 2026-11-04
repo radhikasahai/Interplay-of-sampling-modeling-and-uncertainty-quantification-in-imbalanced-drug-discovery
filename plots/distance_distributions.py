@@ -17,34 +17,43 @@ import sys
 
 
 # ---------------------------------------------
-# calc_AD_kmean_dist_new is adapted from AMPL code
-# the kn_idx are looked up differently
+# calc_AD_kmean_dist_new is adapted from AMPL code (calc_AD_kmean_dist).
+# Same z-score applicability domain index: the mean distance of a compound to its
+# k nearest training compounds, standardized against the same quantity for the
+# training compounds themselves. A training compound's own zero self-distance is
+# never one of its k neighbours.
 # ---------------------------------------------
-def calc_AD_kmean_dist_new(train_dset, pred_dset, k, train_dset_pair_distance=None, dist_metric="euclidean"):
+def calc_AD_kmean_dist_new(train_dset, pred_dset, k, train_dset_pair_distance=None, dist_metric="euclidean",
+                           exclude_self=False):
     """
-    calculate the probability of the prediction dataset fall in the the domain of traning set. Use Euclidean distance of the K nearest neighbours.
+    Z-score applicability domain index of each row of pred_dset relative to train_dset.
+    Uses the distance (Euclidean by default) to the k nearest neighbours in train_dset.
     train_dset and pred_dset should be in 2D numpy array format where each row is a compound.
+
+    exclude_self: set True when pred_dset is train_dset (scoring the training compounds
+    themselves) so each row's zero distance to itself is not counted as a neighbour.
+    Other duplicate rows still count. Test and external sets use the default False.
     """
     if train_dset_pair_distance is None:
-        # calcualate the pairwise distance of training set
+        # calculate the pairwise distance of training set
         train_dset_pair_distance = pairwise_distances(X=train_dset, metric=dist_metric)
 
-    train_kmean_dis = []
-    
-    for i in range(len(train_dset_pair_distance)):
-        kn_idx = np.argpartition(train_dset_pair_distance[i], k+1)
-        dis = np.mean(train_dset_pair_distance[i][kn_idx[:k+1]])
-        train_kmean_dis.append(dis)
+    # reference distribution: mean distance to the k nearest *other* training compounds
+    masked = np.array(train_dset_pair_distance, dtype=float)
+    np.fill_diagonal(masked, np.inf)
+    train_kmean_dis = np.mean(np.partition(masked, k - 1, axis=1)[:, :k], axis=1)
     train_dset_distribution = sp.stats.norm.fit(train_kmean_dis)
-    # pairwise distance between train and pred set
-    pred_size = len(pred_dset)
+    train_dset_std = train_dset_distribution[1] if train_dset_distribution[1] != 0 else 1e-6
+
+    # pairwise distance between pred and train set
     train_pred_dis = pairwise_distances(X=pred_dset, Y=train_dset, metric=dist_metric)
-    pred_kmean_dis_score = np.zeros(pred_size)
-    for i in range(pred_size):
-        pred_km_dis = np.mean(np.sort(train_pred_dis[i])[:k])
-        train_dset_std = train_dset_distribution[1] if train_dset_distribution[1] != 0 else 1e-6
-        pred_kmean_dis_score[i] = max(1e-6, (pred_km_dis - train_dset_distribution[0]) / train_dset_std)
-    return pred_kmean_dis_score, train_kmean_dis, train_dset_pair_distance
+    if exclude_self:
+        if train_pred_dis.shape[0] != train_pred_dis.shape[1]:
+            raise ValueError("exclude_self=True needs pred_dset to be train_dset")
+        np.fill_diagonal(train_pred_dis, np.inf)
+    pred_km_dis = np.mean(np.partition(train_pred_dis, k - 1, axis=1)[:, :k], axis=1)
+    pred_kmean_dis_score = np.maximum(1e-6, (pred_km_dis - train_dset_distribution[0]) / train_dset_std)
+    return pred_kmean_dis_score, list(train_kmean_dis), train_dset_pair_distance
 
 
 # method to translate ecfp fingerprints in DF back to bitvectors

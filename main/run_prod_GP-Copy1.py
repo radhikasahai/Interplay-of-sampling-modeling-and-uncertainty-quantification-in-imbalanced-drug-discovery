@@ -1,4 +1,4 @@
-from GP_functions import make_torch_tens_float, gp_models
+from GP_functions import make_torch_tens_float, gp_models, DEFAULT_N_SAMPLES
 from pathlib import Path
 import argparse
 import os
@@ -31,7 +31,7 @@ if __name__ == '__main__':
         neks = ['NEK2_binding','NEK5_binding', 'NEK2_inhibition']
         feats = ['MFP']
         samps = ['ORIG', 'UNDER', "SMOTE"]
-        kernel_type = ['matern']
+        kernel_type = ['GP_M']
     else:
         pickled_model_path = str(repo_root / "models")
         results_path = str(repo_root / "results")
@@ -41,7 +41,7 @@ if __name__ == '__main__':
         ]
         feats = ['MOE', 'MFP']
         samps = ['ORIG', 'UNDER', 'SMOTE']
-        kernel_type = ['RBF', 'matern']
+        kernel_type = ['GP_RBF', 'GP_M']
 
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)
@@ -79,8 +79,7 @@ if __name__ == '__main__':
                         testy,
                         kernel,
                         n_iterations=300,
-                        n_samples=256,
-                        compute_uq=True,
+                        n_samples=DEFAULT_N_SAMPLES,
                         printout=False,
                         random_state=random_state,
                     )
@@ -110,8 +109,8 @@ if __name__ == '__main__':
                     test_results['set'] = 'holdout'
                     all_test_results.append(test_results[final_cols])
 
-                    # pd.DataFrame(train_preds).to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_prod_train_preds.csv"), index=False)
-                    # pd.DataFrame(test_preds).to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_prod_holdout_preds.csv"), index=False)
+                    # pd.DataFrame(train_preds).to_csv(os.path.join(results_path, f"{root_name}_{kernel}_prod_train_preds.csv"), index=False)
+                    # pd.DataFrame(test_preds).to_csv(os.path.join(results_path, f"{root_name}_{kernel}_prod_holdout_preds.csv"), index=False)
 
     all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
     all_train_results = pd.concat(all_train_results, ignore_index=True).reindex(columns=final_cols)

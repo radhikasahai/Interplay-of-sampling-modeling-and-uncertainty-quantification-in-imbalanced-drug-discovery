@@ -1,4 +1,4 @@
-from GP_functions import make_torch_tens_float, gp_models
+from GP_functions import make_torch_tens_float, gp_models, DEFAULT_N_SAMPLES
 from create_datasets import get_arrays
 from pathlib import Path
 import argparse
@@ -36,7 +36,7 @@ if __name__ == '__main__':
         neks = ['NEK2_binding','NEK5_binding', 'NEK2_inhibition']
         feats = ['MFP']
         samps = ["SMOTEN"]
-        kernel_type = ['matern']
+        kernel_type = ['GP_M']
     else:
         pickled_model_path = str(repo_root / "results_test/results_SMOTEN/")
         results_path = str(repo_root / "results_test/results_SMOTEN/")
@@ -46,7 +46,7 @@ if __name__ == '__main__':
         ]
         feats = ['MFP']
         samps = ['SMOTEN']
-        kernel_type = ['RBF', 'matern']
+        kernel_type = ['GP_RBF', 'GP_M']
 
     if not os.path.exists(pickled_model_path):
         os.makedirs(pickled_model_path)
@@ -85,8 +85,7 @@ if __name__ == '__main__':
                         testy,
                         kernel,
                         n_iterations=300,
-                        n_samples=256,
-                        compute_uq=True,
+                        n_samples=DEFAULT_N_SAMPLES,
                         printout=False,
                         random_state=random_state,
                     )
@@ -98,7 +97,7 @@ if __name__ == '__main__':
                     array_dict = get_arrays(df=data_df, subsets=['train', 'test'], nonfeat_cols=id_cols)
                     trainX, _ = array_dict['train']
                     testX, _ = array_dict['test']
-                    train_dist,_,_ = calc_AD_kmean_dist_new(trainX, trainX, k=7)
+                    train_dist,_,_ = calc_AD_kmean_dist_new(trainX, trainX, k=7, exclude_self=True)
                     test_dist, _,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
                 
                     train_results = pd.DataFrame(train_metrics, index=[0])
@@ -143,8 +142,8 @@ if __name__ == '__main__':
                     test_preds=test_df.join(pd.DataFrame(test_preds))
                     all_test_preds.append(test_preds)
 
-                    train_preds.to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_prod_train_preds.csv"), index=False)
-                    test_preds.to_csv(os.path.join(results_path, f"{root_name}_GP_{kernel}_prod_holdout_preds.csv"), index=False)
+                    train_preds.to_csv(os.path.join(results_path, f"{root_name}_{kernel}_prod_train_preds.csv"), index=False)
+                    test_preds.to_csv(os.path.join(results_path, f"{root_name}_{kernel}_prod_holdout_preds.csv"), index=False)
 
     all_test_results = pd.concat(all_test_results, ignore_index=True).reindex(columns=final_cols)
     all_train_results = pd.concat(all_train_results, ignore_index=True).reindex(columns=final_cols)

@@ -1,0 +1,17 @@
+
+== binding
+                        pair  n_shared  n_active_a  n_active_b  n_active_both  jaccard  raw_agreement  cohen_kappa   mcc  spearman_pct
+NEK2_binding vs NEK3_binding      1403          56          81              8    0.062          0.914        0.073 0.074         0.067
+NEK2_binding vs NEK5_binding      1237          56          97             17    0.125          0.904        0.175 0.182         0.273
+NEK2_binding vs NEK9_binding      1408          57          61             14    0.135          0.936        0.204 0.204         0.315
+NEK3_binding vs NEK5_binding      1233          77          96             37    0.272          0.920        0.385 0.388         0.164
+NEK3_binding vs NEK9_binding      1404          81          61             20    0.164          0.927        0.244 0.247         0.031
+NEK5_binding vs NEK9_binding      1237          97          56             25    0.195          0.917        0.286 0.298         0.389
+{'n_shared_all': 1233, 'fleiss_kappa': 0.233, 'fleiss_ci_low': 0.164, 'fleiss_ci_high': 0.293, 'n_active_any': 199, 'n_active_all': 5}
+actives by number of datasets they are active in: {1: 142, 2: 34, 3: 18, 4: 5}
+
+== inhibition
+                              pair  n_shared  n_active_a  n_active_b  n_active_both  jaccard  raw_agreement  cohen_kappa  mcc  spearman_pct
+NEK2_inhibition vs NEK9_inhibition       386          30          40             28    0.667          0.964        0.781 0.79         0.677
+{'n_shared_all': 386, 'fleiss_kappa': 0.78, 'fleiss_ci_low': 0.657, 'fleiss_ci_high': 0.886, 'n_active_any': 42, 'n_active_all': 28}
+actives by number of datasets they are active in: {1: 14, 2: 28}
