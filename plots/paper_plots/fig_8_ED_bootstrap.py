@@ -1,8 +1,11 @@
-# Section 4.5: error-detection ROC / ED-AUROC with bootstrap 95% CIs, pooled across the six NEK models and per dataset.
-# Run from plots/paper_plots:  python3 fig_8_ED_bootstrap.py [B]
+# Section 4.5: error-detection ROC / ED-AUROC with bootstrap 95% CIs, pooled across the six NEK models and per dataset,
+# by predicted class: all predictions, predicted positives (errors are false positives) and predicted negatives (errors are
+# false negatives). The true class is not used. Score: the SD (default) or the ADI (SI).
+# Run from plots/paper_plots:  python3 fig_8_ED_bootstrap.py [B] [SD|ADI]
 #
 # Inputs: ../../results/all_{RF,GP}_prod_{holdout,external}_preds.csv, MFP models (same model set as Fig 8).
-# Each NEK model is scored against its own NEK's labels; error = prediction != true_label; score = pred_prob_std_class1.
+# Each NEK model is scored against its own NEK's labels; error = prediction != true_label; score = SD (pred_prob_std_class1)
+# or ADI (ADdist; higher ADI flagged first, so an ED-AUROC below 0.5 means the errors sit at low ADI).
 # The external set is four NanoBRET datasets (NEK2, NEK3, NEK5, NEK9) on the same 387 compounds; the NEK2 and NEK9
 # datasets each score both the binding and the inhibition model.
 #
@@ -13,10 +16,11 @@
 #   per-dataset one NEK model at a time; resample that dataset's compounds
 #
 # Outputs (paper_figs/):
-#   fig_8_pooled_ED_ROC_bootstrap.png      2x2 pooled ED ROC (Fig 8 layout) with 95% compound-bootstrap bands
+#   fig_8_pooled_ED_ROC_bootstrap.png      2x3 pooled ED ROC (Fig 8 layout) with 95% compound-bootstrap bands
 #   fig_8_pooled_ED_AUROC_forest.png       pooled ED-AUROC, compound vs stratified CIs
 #   fig_S5_per_dataset_ED_AUROC_forest.png   SI: ED-AUROC per NEK model/dataset
 #   fig_8_pooled_ED_bootstrap.csv, table_S10_per_dataset_ED_bootstrap.csv
+#   (the ADI run adds the suffix _ADI to every file name)
 import sys
 import numpy as np
 import pandas as pd
@@ -26,6 +30,8 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
 B = int(sys.argv[1]) if len(sys.argv) > 1 else 2000
+SCORE = sys.argv[2] if len(sys.argv) > 2 else 'SD'
+SCORE_COL, SUFFIX = {'SD': ('pred_prob_std_class1', ''), 'ADI': ('ADdist', '_ADI')}[SCORE]
 rng = np.random.default_rng(0)
 
 # Paper figure style (same as the section notebooks)
@@ -46,10 +52,9 @@ model_colors = {'ORIG RF': 'steelblue', 'ORIG RF-W': 'darkcyan',
 neks = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 'NEK5_binding', 'NEK9_binding', 'NEK9_inhibition']
 nek_names = {'NEK2_binding': 'NEK2 Binding', 'NEK2_inhibition': 'NEK2 Inhibition', 'NEK3_binding': 'NEK3 Binding',
              'NEK5_binding': 'NEK5 Binding', 'NEK9_binding': 'NEK9 Binding', 'NEK9_inhibition': 'NEK9 Inhibition'}
-panels = [('holdout', 'All', 'Holdout, All Compounds'),
-          ('holdout', 'Active', 'Holdout, Active Compounds'),
-          ('external', 'All', 'External, All Compounds'),
-          ('external', 'Active', 'External, Active Compounds')]
+GROUPS = ['All', 'Predicted positive', 'Predicted negative']
+SHORT = {'All': 'All', 'Predicted positive': 'Pred. positive', 'Predicted negative': 'Pred. negative'}
+panels = [(split, g, f'{split.capitalize()}: {SHORT[g]}') for split in ['holdout', 'external'] for g in GROUPS]
 GRID = np.linspace(0, 1, 201)
 trapz = getattr(np, "trapezoid", None) or np.trapz  # numpy < 2 has only trapz
 
@@ -64,6 +69,14 @@ def load(split):
     # stratum for the stratified bootstrap: holdout sets are separate datasets; external = NanoBRET target
     d['dataset'] = d.NEK if split == 'holdout' else d.NEK.str.split('_').str[0]
     return d
+
+
+def group_rows(g, label):
+    if label == 'Predicted positive':
+        return g[g.prediction == 1]
+    if label == 'Predicted negative':
+        return g[g.prediction == 0]
+    return g
 
 
 def weighted_roc(score, err, W):
@@ -94,7 +107,9 @@ def resample_weights(g, strata):
 
 
 def boot(g, strata=None, band=False):
-    score, err = g.pred_prob_std_class1.values, g.err.values
+    if len(g) == 0:  # e.g. a model that predicts no positives
+        return dict(ED_AUROC=np.nan, lo=np.nan, hi=np.nan), None
+    score, err = g[SCORE_COL].values, g.err.values
     auc0, fpr0, tpr0 = weighted_roc(score, err, np.ones((1, len(g))))
     out = dict(ED_AUROC=auc0[0], lo=np.nan, hi=np.nan)
     if np.isnan(auc0[0]):
@@ -113,10 +128,8 @@ pooled, per_ds, curves = [], [], {}
 for split in ['holdout', 'external']:
     d = load(split)
     for model in KEEP:
-        for label in ['All', 'Active']:
-            g = d[d.model == model]
-            if label == 'Active':
-                g = g[g.true_label == 1]
+        for label in GROUPS:
+            g = group_rows(d[d.model == model], label)
             row = dict(split=split, compounds=label, model=model, n=len(g),
                        n_compounds=g.base_rdkit_smiles.nunique(), n_errors=int(g.err.sum()))
             r, curves[(split, label, model)] = boot(g, band=True)
@@ -133,10 +146,18 @@ for split in ['holdout', 'external']:
     print('done', split, flush=True)
 
 P = pd.DataFrame(pooled)
-P.round(3).to_csv('paper_figs/fig_8_pooled_ED_bootstrap.csv', index=False)
+P.round(3).to_csv(f'paper_figs/fig_8_pooled_ED_bootstrap{SUFFIX}.csv', index=False)
 D = pd.DataFrame(per_ds)
 D['few'] = D[['n_errors', 'n_correct']].min(axis=1) < 5
-D.round(3).to_csv('paper_figs/table_S10_per_dataset_ED_bootstrap.csv', index=False)
+D.round(3).to_csv(f'paper_figs/table_S10_per_dataset_ED_bootstrap{SUFFIX}.csv', index=False)
+
+
+def ci_point(ax, yy, est, lo, hi, color, mfc, ms, lw, cap):
+    """Point estimate with its percentile interval. Drawn explicitly because a percentile bootstrap interval can
+    exclude the point estimate when there are few errors, which errorbar's xerr cannot express."""
+    ax.hlines(yy, lo, hi, color=color, lw=lw)
+    ax.vlines([lo, hi], yy - cap, yy + cap, color=color, lw=lw)
+    ax.plot(est, yy, 'o', ms=ms, mfc=mfc, color=color)
 
 
 def get(df, **kw):
@@ -147,7 +168,7 @@ def get(df, **kw):
 
 
 # Fig 8 layout, pooled: ROC curves with 95% compound-bootstrap bands
-fig, axes = plt.subplots(2, 2, figsize=(FIG_W, 5.4), sharex=True, sharey=True)
+fig, axes = plt.subplots(2, 3, figsize=(FIG_W, 4.9), sharex=True, sharey=True)
 for ax, (split, label, title) in zip(axes.flat, panels):
     for model in KEEP:
         c = curves[(split, label, model)]
@@ -161,15 +182,15 @@ for ax, (split, label, title) in zip(axes.flat, panels):
     ax.set_aspect('equal')
 fig.supxlabel('Fraction of Correct Predictions Flagged', fontsize=plt.rcParams['axes.labelsize'])
 fig.supylabel('Fraction of Incorrect Predictions Flagged', fontsize=plt.rcParams['axes.labelsize'])
-fig.suptitle('Pooled NEK Datasets: Error Detection (Probability Std. Dev.)')
-plt.tight_layout(rect=[0, 0, 0.8, 1])
+fig.suptitle(f'Pooled NEK Datasets: Error Detection ({SCORE})')
+plt.tight_layout(rect=[0, 0, 0.84, 1])
 handles = [Line2D([0], [0], color=model_colors[m], lw=2) for m in KEEP]
-fig.legend(handles, KEEP, loc='center left', bbox_to_anchor=(0.8, 0.5), title='Model', frameon=False)
-fig.savefig('paper_figs/fig_8_pooled_ED_ROC_bootstrap.png')
+fig.legend(handles, KEEP, loc='center left', bbox_to_anchor=(0.84, 0.5), title='Model', frameon=False)
+fig.savefig(f'paper_figs/fig_8_pooled_ED_ROC_bootstrap{SUFFIX}.png')
 plt.close(fig)
 
 # Pooled ED-AUROC with 95% CIs: compound bootstrap (filled) and stratified by dataset (open)
-fig, axes = plt.subplots(1, 4, figsize=(FIG_W, 2.9), sharey=True)
+fig, axes = plt.subplots(1, 6, figsize=(FIG_W, 2.9), sharey=True)
 y = np.arange(len(KEEP))[::-1]
 for ax, (split, label, title) in zip(axes, panels):
     for yy, model in zip(y, KEEP):
@@ -178,25 +199,24 @@ for ax, (split, label, title) in zip(axes, panels):
             ax.text(0.5, yy, 'n/a', ha='center', va='center', fontsize=6, color='gray')
             continue
         for dy, by, mfc in [(0.17, 'compound', model_colors[model]), (-0.17, 'stratified', 'white')]:
-            ax.errorbar(r.ED_AUROC, yy + dy, xerr=[[r.ED_AUROC - r[f'lo_{by}']], [r[f'hi_{by}'] - r.ED_AUROC]],
-                        fmt='o', ms=3, mfc=mfc, color=model_colors[model], elinewidth=1, capsize=1.5)
+            ci_point(ax, yy + dy, r.ED_AUROC, r[f'lo_{by}'], r[f'hi_{by}'], model_colors[model], mfc, ms=3, lw=1, cap=0.08)
     ax.axvline(0.5, ls='--', color='gray', lw=0.8)
     ax.set_xlim(-0.02, 1.02)
     ax.set_xticks([0, 0.5, 1])
-    ax.set_title(title.replace(', ', '\n'))
+    ax.set_title(title.replace(': ', '\n'), fontsize=7)
 axes[0].set_yticks(y)
 axes[0].set_yticklabels(KEEP)
 fig.supxlabel('ED-AUROC (95% bootstrap CI)', fontsize=plt.rcParams['axes.labelsize'])
-fig.suptitle('Pooled NEK Datasets: Error-Detection AUROC')
+fig.suptitle(f'Pooled NEK Datasets: Error-Detection AUROC ({SCORE})')
 plt.tight_layout(rect=[0, 0.04, 1, 1])
 fig.legend([Line2D([0], [0], marker='o', color='k', ms=3, lw=1), Line2D([0], [0], marker='o', mfc='white', color='k', ms=3, lw=1)],
            ['Compound bootstrap', 'Compound bootstrap within each dataset'], loc='upper center', ncol=2, frameon=False,
            bbox_to_anchor=(0.5, 0.0))
-fig.savefig('paper_figs/fig_8_pooled_ED_AUROC_forest.png')
+fig.savefig(f'paper_figs/fig_8_pooled_ED_AUROC_forest{SUFFIX}.png')
 plt.close(fig)
 
 # SI: ED-AUROC per NEK model/dataset
-fig, axes = plt.subplots(1, 4, figsize=(FIG_W, 8.5), sharey=True)
+fig, axes = plt.subplots(1, 6, figsize=(FIG_W, 8.5), sharey=True)
 rows = [(n, m) for n in neks for m in KEEP]
 y = np.arange(len(rows))[::-1]
 for ax, (split, label, title) in zip(axes, panels):
@@ -206,26 +226,25 @@ for ax, (split, label, title) in zip(axes, panels):
             ax.text(0.5, yy, 'n/a', ha='center', va='center', fontsize=5, color='gray')
             continue
         lo, hi = (r.ED_AUROC, r.ED_AUROC) if np.isnan(r.lo) else (r.lo, r.hi)
-        ax.errorbar(r.ED_AUROC, yy, xerr=[[r.ED_AUROC - lo], [hi - r.ED_AUROC]], fmt='o', ms=2.5,
-                    mfc='white' if r.few else model_colors[model], color=model_colors[model], elinewidth=0.8, capsize=1)
+        ci_point(ax, yy, r.ED_AUROC, lo, hi, model_colors[model], 'white' if r.few else model_colors[model], ms=2.5, lw=0.8, cap=0.12)
     for b in range(1, len(neks)):
         ax.axhline(len(rows) - b * len(KEEP) - 0.5, color='lightgray', lw=0.6)
     ax.axvline(0.5, ls='--', color='gray', lw=0.8)
     ax.set_xlim(-0.02, 1.02)
     ax.set_xticks([0, 0.5, 1])
-    ax.set_title(title.replace(', ', '\n'))
+    ax.set_title(title.replace(': ', '\n'), fontsize=7)
 axes[0].set_yticks(y)
 axes[0].set_ylim(-0.7, len(rows) - 0.3)
 axes[0].set_yticklabels([m for _, m in rows], fontsize=5.5)
 for i, nek in enumerate(neks):
-    axes[0].text(-0.62, len(rows) - i * len(KEEP) - (len(KEEP) + 1) / 2, nek_names[nek], transform=axes[0].get_yaxis_transform(),
+    axes[0].text(-1.1, len(rows) - i * len(KEEP) - (len(KEEP) + 1) / 2, nek_names[nek], transform=axes[0].get_yaxis_transform(),
                  rotation=90, ha='center', va='center', fontsize=7)
 fig.supxlabel('ED-AUROC (95% bootstrap CI)', fontsize=plt.rcParams['axes.labelsize'])
-fig.suptitle('Error-Detection AUROC per NEK Dataset')
+fig.suptitle(f'Error-Detection AUROC per NEK Dataset ({SCORE})')
 plt.tight_layout(rect=[0, 0.03, 1, 1])
 fig.text(0.5, -0.005, 'Open markers: fewer than 5 errors or fewer than 5 correct predictions. n/a: no errors or no correct predictions.',
          ha='center', fontsize=6.5)
-fig.savefig('paper_figs/fig_S5_per_dataset_ED_AUROC_forest.png')
+fig.savefig(f'paper_figs/fig_S5_per_dataset_ED_AUROC_forest{SUFFIX}.png')
 plt.close(fig)
 
 print(P.round(3).to_string())
