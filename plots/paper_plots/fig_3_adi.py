@@ -8,7 +8,8 @@ scaled MOE; k=7), computed against the ORIG training partition of each dataset:
 The reference is the ORIG training set for every panel, so the three distributions share one scale
 whatever the sampling strategy of a model. Models are scored against their own (resampled) training
 sets in fig_6.ipynb and the CSV column ADdist.
-Writes paper_figs/fig_3_ADI_{assay}_{NEK}.png for MFP (MOE: paper_figs/uq_adi/MOE/, same names) and
+Writes paper_figs/fig_3_{assay}_{NEK}.png for MFP (the Fig 3 files; the NN Tanimoto histograms are now
+paper_figs/fig_S1_nn_tanimoto_*; MOE: paper_figs/uq_adi/MOE/, same names) and
 paper_figs/uq_adi/adi_hist_medians.csv; datasets without an external file for a feature type are skipped.
 Run from plots/paper_plots: ../../.venv/bin/python fig_3_adi.py [MFP] [MOE]
 """
@@ -21,7 +22,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.patches import Patch
 from scipy.stats import mannwhitneyu
 
 sys.path.append('../')
@@ -63,15 +63,18 @@ def adi_vs_orig(nek, assay, feat):
 
 
 def plot_adi_histogram(adi, nek, assay, feat, path):
+    """Same layout as the NN Tanimoto histogram (compound_diversity.plot_nn_dist_histograms in fig_2_3.ipynb):
+    density histograms of the three sets, legend with medians at the upper left, suptitle, 6.5" x 3.0"."""
     fig, ax = plt.subplots(figsize=(FIG_W, 3.0))
-    for key, color in zip(SETS, COLORS):
+    labels = []
+    for key, lbl, color in zip(SETS, ['Train–Train ADI', 'Test–Train ADI', 'Ext–Train ADI'], COLORS):
         sns.histplot(adi[key], stat='density', bins=BINS[feat], ax=ax, color=color)
+        labels.append(f'{lbl} (med {np.median(adi[key]):.2f})')
     ax.set_xlabel('ADI')
     ax.set_ylabel('Density')
-    labels = [f'{k.replace("-", "–")} (med {np.median(adi[k]):.2f})' for k in SETS]
-    ax.legend([Patch(facecolor=c, edgecolor='black', alpha=0.7) for c in COLORS], labels,
-              loc='upper right', fontsize=plt.rcParams['legend.fontsize'])
-    fig.suptitle(f'{nek} {assay.capitalize()}: Applicability Domain Index Relative to the ORIG Training Set ({feat})')
+    ax.set_title('')
+    ax.legend(labels, loc='upper left', fontsize=plt.rcParams['legend.fontsize'])
+    fig.suptitle(f'{nek} {assay.capitalize()}: ADI Relative to Training Set' + ('' if feat == 'MFP' else f' ({feat})'))
     plt.tight_layout()
     fig.savefig(path)
     plt.close(fig)
@@ -87,7 +90,7 @@ def main(feats):
             if adi is None:
                 print(f'skip {nek} {assay} {feat}: no external file')
                 continue
-            plot_adi_histogram(adi, nek, assay, feat, f'{out_dir}/fig_3_ADI_{assay}_{nek}.png')
+            plot_adi_histogram(adi, nek, assay, feat, f'{out_dir}/fig_3_{assay}_{nek}.png')
             hold, ext = adi['Test-Train'], adi['Ext-Train']
             rows.append({
                 'feat': feat, 'dataset': f'{nek} {assay}',
