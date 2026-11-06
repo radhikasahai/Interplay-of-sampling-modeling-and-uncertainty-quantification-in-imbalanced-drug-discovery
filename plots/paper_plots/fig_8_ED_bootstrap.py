@@ -3,7 +3,7 @@
 # false negatives). The true class is not used. Score: the SD (default) or the ADI (SI).
 # Run from plots/paper_plots:  python3 fig_8_ED_bootstrap.py [B] [SD|ADI]
 #
-# Inputs: ../../results/all_{RF,GP}_prod_{holdout,external}_preds.csv, MFP models (same model set as Fig 8).
+# Inputs: ../../paper_results/all_{RF,GP}_prod_{holdout,external}_preds.csv, MFP models (same model set as Fig 8).
 # Each NEK model is scored against its own NEK's labels; error = prediction != true_label; score = SD (pred_prob_std_class1)
 # or ADI (ADdist; higher ADI flagged first, so an ED-AUROC below 0.5 means the errors sit at low ADI).
 # The external set is four NanoBRET datasets (NEK2, NEK3, NEK5, NEK9) on the same 387 compounds; the NEK2 and NEK9
@@ -60,8 +60,8 @@ trapz = getattr(np, "trapezoid", None) or np.trapz  # numpy < 2 has only trapz
 
 
 def load(split):
-    d = pd.concat([pd.read_csv(f'../../results/all_RF_prod_{split}_preds.csv'),
-                   pd.read_csv(f'../../results/all_GP_prod_{split}_preds.csv')], ignore_index=True)
+    d = pd.concat([pd.read_csv(f'../../paper_results/all_RF_prod_{split}_preds.csv'),
+                   pd.read_csv(f'../../paper_results/all_GP_prod_{split}_preds.csv')], ignore_index=True)
     d = d[(d.feat_type == 'MFP') & d.model_spec.isin(LAB)].copy()
     d['model'] = d.strategy + ' ' + d.model_spec.map(LAB)
     d = d[d.model.isin(KEEP)].copy()
