@@ -103,7 +103,11 @@ def main(feats):
             })
             print('done', feat, nek, assay, flush=True)
     os.makedirs(f'{OUT}/uq_adi', exist_ok=True)
-    pd.DataFrame(rows).round(4).to_csv(f'{OUT}/uq_adi/adi_hist_medians.csv', index=False)
+    df = pd.DataFrame(rows)
+    pcols = ['p_external_gt_holdout', 'mannwhitney_p_one_sided']  # keep full precision: tiny p-values must not round to 0
+    num = [c for c in df.select_dtypes('number').columns if c not in pcols]
+    df[num] = df[num].round(4)
+    df.to_csv(f'{OUT}/uq_adi/adi_hist_medians.csv', index=False)
 
 
 if __name__ == '__main__':
