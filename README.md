@@ -154,10 +154,11 @@ cd plots/paper_plots && python fig_8_ED_bootstrap.py 2000                  # Fig
 | `plots/paper_plots/paper_figs/*.png` | the paper notebooks | yes |
 | table CSVs (`plots/paper_plots/table_*.csv`, `paper_figs/table_S*.csv`) | the paper notebooks | no (gitignored); only `plots/dataset_agreement_pairs.csv` is tracked |
 
-The paper notebooks do not all read the same folder. `fig_4`, `fig_6` (figure cells), `fig_7`, `fig_8_table_4` and
-`fig_8_ED_bootstrap.py` read `results/`. The `fig_6` Table S8 cell and the `table_3_fig_5` cells read
-`paper_results/`. So after a rerun, `paper_results/` has to be updated from `results/` for the committed numbers to
-match. `fig_6` and `fig_7` also read the per-model `{NEK}_MFP_*_prod_*_preds.csv` files, which exist only in
+The paper notebooks do not all read the same folder. `fig_4`, `fig_6` (figure cells) and `fig_8_table_4` read
+`results/`. `fig_7`, `fig_8_ED_bootstrap.py`, the `fig_6` Table S8 cell and the `table_3_fig_5` cells read
+`paper_results/` (`fig_7` and `fig_8_ED_bootstrap.py` use the aggregate `all_{RF,GP}_prod_*_preds.csv` files there,
+including the recomputed `ADdist`). So after a rerun, `paper_results/` has to be updated from `results/` for the
+committed numbers to match. `fig_6` also reads the per-model `{NEK}_MFP_*_prod_*_preds.csv` files, which exist only in
 `results/`.
 
 ## Notebooks
