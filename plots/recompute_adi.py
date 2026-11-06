@@ -1,9 +1,10 @@
-"""Recompute the ADdist column of the prediction files with the self-excluded ADI.
+"""Recompute the ADdist column of the prediction files with the Tanimoto/Euclidean ADI.
 
 ADdist does not depend on the classifier, only on (NEK_assay, feature set, sampling
-strategy): it is the z-score AD index (calc_AD_kmean_dist_new, k=7, Euclidean) of each
-compound relative to the training partition that model saw (the resampled set for SMOTE
-and UNDER). So it is computed once per dataset and written into every matching
+strategy): it is the unclipped z-score AD index (calc_AD_kmean_dist_new, k=7; Jaccard/Tanimoto
+distance on the binary MFP, Euclidean on the scaled MOE descriptors) of each compound relative
+to the training partition that model saw (the resampled set for SMOTE and UNDER), with the
+compound's own row excluded when it is a training compound. So it is computed once per dataset and written into every matching
 *_prod_{train,holdout}_preds.csv and *_external_preds.csv.
 
 Default output goes to results_adi_recomputed/ so old and new can be compared;
@@ -21,7 +22,7 @@ from scipy.stats import spearmanr
 
 repo_root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(repo_root / 'plots'))
-from distance_distributions import calc_AD_kmean_dist_new
+from distance_distributions import calc_AD_kmean_dist_new, ad_dist_metric
 
 ID_COLS = ['NEK', 'compound_id', 'base_rdkit_smiles', 'subset', 'active']
 LABEL_COLS = ['pct_binding', 'pct_inhibition']
@@ -52,13 +53,14 @@ def main():
             df = pd.read_csv(Path(args.datasets) / samp / f'{nek}_{feat}_{samp}.csv')
             tr, te = df[df['subset'] == 'train'], df[df['subset'] == 'test']
             train_X = features(tr)
-            res = {'train': calc_AD_kmean_dist_new(train_X, train_X, k=K, exclude_self=True)[0],
-                   'holdout': calc_AD_kmean_dist_new(train_X, features(te), k=K)[0]}
+            metric = ad_dist_metric(feat)
+            res = {'train': calc_AD_kmean_dist_new(train_X, train_X, k=K, dist_metric=metric, exclude_self=True)[0],
+                   'holdout': calc_AD_kmean_dist_new(train_X, features(te), k=K, dist_metric=metric)[0]}
             ids = {'train': tr['compound_id'].to_numpy(), 'holdout': te['compound_id'].to_numpy()}
             ext = Path(args.datasets) / '0_external' / f'{nek}_{feat}_external.csv'
             if ext.exists():
                 ext_df = pd.read_csv(ext)
-                res['external'] = calc_AD_kmean_dist_new(train_X, features(ext_df), k=K)[0]
+                res['external'] = calc_AD_kmean_dist_new(train_X, features(ext_df), k=K, dist_metric=metric)[0]
                 ids['external'] = ext_df['compound_id'].to_numpy()
             cache[key] = (res, ids)
         return cache[key]

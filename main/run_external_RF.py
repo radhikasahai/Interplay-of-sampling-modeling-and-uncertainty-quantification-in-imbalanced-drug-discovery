@@ -12,7 +12,7 @@ from time import time
 
 import sys
 sys.path.append(str(Path(__file__).resolve().parents[1] / "plots"))
-from distance_distributions import calc_AD_kmean_dist_new
+from distance_distributions import calc_AD_kmean_dist_new, ad_dist_metric
 
 
 # Only the NAMES are needed here: the estimators are loaded from the pickles
@@ -148,7 +148,7 @@ if __name__ == '__main__':
 
             array_dict = get_arrays(df=holdout_train_df, subsets=['train'], nonfeat_cols=id_cols)
             trainX, _ = array_dict['train']
-            test_dist,_,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
+            test_dist,_,_ = calc_AD_kmean_dist_new(trainX, testX, k=7, dist_metric=ad_dist_metric(feat))
 
             for rf_name in rf_specs:
                 count += 1
