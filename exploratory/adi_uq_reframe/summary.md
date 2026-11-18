@@ -5,6 +5,11 @@ Branch: `akp_exploratory_scripts`. Run from `adi_uq_reframe/code/` with the repo
 `paper_results/all_{RF,GP}_prod_{holdout,external}_preds.csv` and the `datasets/` CSVs, so they need the
 data that is git-ignored and not in the repo.
 
+> **Pre-retrain caveat:** every table here reads the tracked `paper_results` predictions on main, which still hold
+> the OLD NEK2/NEK9 inhibition split. The NEK2_inhibition and NEK9_inhibition rows (and the pooled six-dataset
+> numbers, which include them) are pre-retrain. The four binding datasets are unaffected. Rerun the scripts after
+> the retrained predictions land.
+
 ## What the thread did (already on main / core, not repeated here)
 - Worked out how the ADI is computed. It is the z-score of the mean distance to the k=7 nearest training
   compounds, standardized against the training compounds' own k-NN distances. Bug found: the self distance
