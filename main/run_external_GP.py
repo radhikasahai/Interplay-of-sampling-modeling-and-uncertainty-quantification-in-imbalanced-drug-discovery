@@ -11,7 +11,7 @@ from time import time
 
 import sys
 sys.path.append(str(Path(__file__).resolve().parents[1] / "plots"))
-from distance_distributions import calc_AD_kmean_dist_new
+from distance_distributions import calc_AD_kmean_dist_new, ad_dist_metric
 
 def verify_features(manifest_path, feat_names, label, skip=False):
     """Check that the external feature matrix matches what the model was fit on.
@@ -169,7 +169,7 @@ if __name__ == '__main__':
             trainX_np, _ = array_dict['train']
             array_dict = get_arrays(df=nb_data_df, subsets=['external'], nonfeat_cols=id_cols)
             testX_np, _ = array_dict['external']
-            test_dist,_,_ = calc_AD_kmean_dist_new(trainX_np, testX_np, k=7)
+            test_dist,_,_ = calc_AD_kmean_dist_new(trainX_np, testX_np, k=7, dist_metric=ad_dist_metric(feat))
 
             for kernel in args.kernels:
                 count += 1

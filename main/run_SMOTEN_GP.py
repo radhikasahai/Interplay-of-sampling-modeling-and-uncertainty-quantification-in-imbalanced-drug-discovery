@@ -9,7 +9,7 @@ from time import time
 
 import sys
 sys.path.append(str(Path(__file__).resolve().parents[1] / "plots"))
-from distance_distributions import calc_AD_kmean_dist_new
+from distance_distributions import calc_AD_kmean_dist_new, ad_dist_metric
 
 
 if __name__ == '__main__':
@@ -97,8 +97,8 @@ if __name__ == '__main__':
                     array_dict = get_arrays(df=data_df, subsets=['train', 'test'], nonfeat_cols=id_cols)
                     trainX, _ = array_dict['train']
                     testX, _ = array_dict['test']
-                    train_dist,_,_ = calc_AD_kmean_dist_new(trainX, trainX, k=7, exclude_self=True)
-                    test_dist, _,_ = calc_AD_kmean_dist_new(trainX, testX, k=7)
+                    train_dist,_,_ = calc_AD_kmean_dist_new(trainX, trainX, k=7, dist_metric=ad_dist_metric(feat), exclude_self=True)
+                    test_dist, _,_ = calc_AD_kmean_dist_new(trainX, testX, k=7, dist_metric=ad_dist_metric(feat))
                 
                     train_results = pd.DataFrame(train_metrics, index=[0])
                     train_results['model'] = f'{root_name}_{kernel}'

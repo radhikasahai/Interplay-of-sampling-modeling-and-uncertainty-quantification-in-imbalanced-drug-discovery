@@ -18,22 +18,48 @@ import sys
 
 # ---------------------------------------------
 # calc_AD_kmean_dist_new is adapted from AMPL code (calc_AD_kmean_dist).
-# Same z-score applicability domain index: the mean distance of a compound to its
+# Same z-score applicability domain index (ADI): the mean distance of a compound to its
 # k nearest training compounds, standardized against the same quantity for the
 # training compounds themselves. A training compound's own zero self-distance is
-# never one of its k neighbours.
+# never one of its k neighbours. The score is a plain z-score: it is not clipped, so
+# compounds closer to the training set than the typical training compound are negative.
 # ---------------------------------------------
+AD_DIST_METRICS = {'MFP': 'jaccard', 'MOE': 'euclidean'}
+
+
+def ad_dist_metric(feat):
+    """Distance used for the ADI of a feature type: Tanimoto (Jaccard) on the binary
+    Morgan fingerprint, Euclidean on the scaled MOE descriptors."""
+    try:
+        return AD_DIST_METRICS[feat]
+    except KeyError:
+        raise ValueError(f"no ADI distance metric for feature type {feat!r}; expected one of {list(AD_DIST_METRICS)}")
+
+
+def _prep_ad_matrix(X, dist_metric):
+    X = np.asarray(X, dtype=float)
+    if dist_metric == 'jaccard':
+        if not np.isin(X, (0.0, 1.0)).all():
+            raise ValueError("jaccard ADI needs binary (0/1) fingerprint matrices")
+        return X.astype(bool)
+    return X
+
+
 def calc_AD_kmean_dist_new(train_dset, pred_dset, k, train_dset_pair_distance=None, dist_metric="euclidean",
                            exclude_self=False):
     """
-    Z-score applicability domain index of each row of pred_dset relative to train_dset.
-    Uses the distance (Euclidean by default) to the k nearest neighbours in train_dset.
+    Z-score applicability domain index (ADI) of each row of pred_dset relative to train_dset.
+    Uses the distance to the k nearest neighbours in train_dset: dist_metric='jaccard' for
+    binary Morgan fingerprints (Tanimoto distance, asserts the matrices are 0/1) or
+    'euclidean' for scaled MOE descriptors (see ad_dist_metric). The z-score is not clipped.
     train_dset and pred_dset should be in 2D numpy array format where each row is a compound.
 
     exclude_self: set True when pred_dset is train_dset (scoring the training compounds
     themselves) so each row's zero distance to itself is not counted as a neighbour.
     Other duplicate rows still count. Test and external sets use the default False.
     """
+    train_dset = _prep_ad_matrix(train_dset, dist_metric)
+    pred_dset = _prep_ad_matrix(pred_dset, dist_metric)
     if train_dset_pair_distance is None:
         # calculate the pairwise distance of training set
         train_dset_pair_distance = pairwise_distances(X=train_dset, metric=dist_metric)
@@ -42,8 +68,9 @@ def calc_AD_kmean_dist_new(train_dset, pred_dset, k, train_dset_pair_distance=No
     masked = np.array(train_dset_pair_distance, dtype=float)
     np.fill_diagonal(masked, np.inf)
     train_kmean_dis = np.mean(np.partition(masked, k - 1, axis=1)[:, :k], axis=1)
-    train_dset_distribution = sp.stats.norm.fit(train_kmean_dis)
-    train_dset_std = train_dset_distribution[1] if train_dset_distribution[1] != 0 else 1e-6
+    mu, sd = sp.stats.norm.fit(train_kmean_dis)
+    if sd == 0:
+        raise ValueError("training k-nearest-neighbour distances have zero spread; ADI is undefined")
 
     # pairwise distance between pred and train set
     train_pred_dis = pairwise_distances(X=pred_dset, Y=train_dset, metric=dist_metric)
@@ -52,7 +79,7 @@ def calc_AD_kmean_dist_new(train_dset, pred_dset, k, train_dset_pair_distance=No
             raise ValueError("exclude_self=True needs pred_dset to be train_dset")
         np.fill_diagonal(train_pred_dis, np.inf)
     pred_km_dis = np.mean(np.partition(train_pred_dis, k - 1, axis=1)[:, :k], axis=1)
-    pred_kmean_dis_score = np.maximum(1e-6, (pred_km_dis - train_dset_distribution[0]) / train_dset_std)
+    pred_kmean_dis_score = (pred_km_dis - mu) / sd
     return pred_kmean_dis_score, list(train_kmean_dis), train_dset_pair_distance
 
 
