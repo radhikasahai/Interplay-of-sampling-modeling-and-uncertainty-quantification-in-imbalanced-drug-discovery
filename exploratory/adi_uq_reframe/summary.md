@@ -29,7 +29,7 @@ data that is git-ignored and not in the repo.
   all-compound ADI ED-AUROC looks near or below chance.
 
 ## Rebuilt scripts
-All four use the current unclipped, self-excluded ADI from `plots/distance_distributions.py`.
+All five use the current unclipped, self-excluded ADI from `plots/distance_distributions.py`.
 
 | Script | Output | Result |
 |---|---|---|
@@ -37,6 +37,7 @@ All four use the current unclipped, self-excluded ADI from `plots/distance_distr
 | `sd_adi_combination.py` | `outputs/sd_adi_combination.csv` | Does a rank-average of SD and ADI beat SD alone? 188 cells with at least 10 errors and 10 correct. See the next section. |
 | `adi_vs_nn_tanimoto.py` | `outputs/adi_vs_nn_tanimoto.csv` | Spearman of ADI vs 1-NN Tanimoto distance: holdout mean 0.78 (0.72 to 0.83), external mean 0.92 (0.88 to 0.95). ADI vs mean-7NN Tanimoto is 1.0 because the z-score is affine in it. 1-NN Euclidean vs Tanimoto: 0.94 holdout, 0.88 external. These differ from numbers quoted earlier in the thread, which compared ADI against a different baseline. |
 | `reference_spread_by_strategy.py` | `outputs/reference_spread_by_strategy.csv` | Training-set k-NN distance (mean over six datasets). ORIG: n about 1050, mu 0.51, sigma 0.15, SD of holdout ADI 1.03 / external 0.72. SMOTE: n about 1972, mu 0.29, sigma 0.25, 0.64 / 0.50. UNDER: n about 127, mu 0.64, sigma 0.14, 0.76 / 0.70. SMOTE's wider reference spread (synthetic near-duplicates) compresses its ADI, so ADI is not comparable across strategies. |
+| `sd_p_adi_correlations.py` | `outputs/sd_p_adi_correlations.csv` | Spearman SD vs P, SD vs ADI, P vs ADI per dataset x model x set (108 cells, mean by strategy). SD vs P: holdout ORIG 0.86, SMOTE 0.97, UNDER 0.62; external ORIG 0.60, SMOTE 0.91, UNDER -0.10 (UNDER spans both arms). SD vs ADI is weak: holdout 0.26 to 0.28; external -0.07 ORIG, -0.34 SMOTE, 0.24 UNDER. P vs ADI: external -0.27 ORIG, -0.45 SMOTE, -0.76 UNDER (closer to training data means higher P, i.e. more false positives). Mean of per-cell rhos, not pooled. |
 
 ## SD + ADI combination (corrects an earlier statement)
 Earlier in the thread I said a rank-average of SD and ADI "does not beat SD alone (0 to 17% of cells)". That test
