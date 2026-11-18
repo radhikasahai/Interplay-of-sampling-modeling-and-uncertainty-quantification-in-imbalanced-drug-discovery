@@ -1,0 +1,78 @@
+# NEK dataset agreement and PKIS inhibition fix: summary
+
+Written 2026-11-18 from the thread "Measure binding dataset active-call agreement". Everything here is
+provenance for the UQ paper. The scripts are one-off analyses written against a specific checkout and a ChEMBL
+export, so paths may need editing before re-running. Numbers marked **(paper)** appear in the manuscript text.
+
+## What was asked and found
+
+1. **How much do the four NEK binding datasets agree on which compounds are active?**
+   Same compound panel, different kinases, so low overlap reflects selectivity, not assay disagreement.
+   - 1,233 compounds are in all four binding datasets (active = % binding >= 50).
+   - Pairwise Jaccard of the active sets is 0.06-0.27, mean 0.16 **(paper)**. Fleiss' kappa is 0.23
+     (bootstrap 95% CI 0.16-0.29), pairwise Cohen's kappa 0.07-0.39. Kappa is for the SI only; Jaccard is the
+     headline because it is familiar.
+   - 199 compounds are active on at least one NEK: 142 on one only, 34 on two, 18 on three, 5 on all four **(paper)**.
+   - Do not compute kappa on the "active in at least one" subset. Removing the joint negatives forces kappa
+     negative by construction (-0.12 here).
+2. **Inhibition agreement (NEK2 vs NEK9).** 386 shared compounds, of which 357 match GSK_PKIS Nanosyn assays in
+   ChEMBL (NEK2 CHEMBL1962088/89, NEK9 CHEMBL1962094/95, 0.1 and 1 uM). The other 29 are one tetracyclic patent
+   series (kdb_3747-3775) that is not in ChEMBL and has binned values. After the fix below, 28 of the 42 shared
+   actives are active in both (Jaccard 0.67 **(paper, pending update of the L84 suggestion)**), and 25 of those 28 are
+   from that series. On PKIS compounds alone the Jaccard is about 0.18, so the headline number is driven by one
+   series.
+3. **Why the dataset % inhibition values did not match ChEMBL.** Not shuffled. For PKIS compounds the value is
+   `mean(p_1uM, conv(p_0.1uM))` with the Hill=1 conversion `conv(p) = 100p/(0.9p + 10)`. This reproduces 360 of 364
+   matched compounds. For p < 0 the conversion is undefined and blows up near p = -11.1.
+4. **The bug.** Negative 0.1 uM readings blew up and made three false actives: NEK9 kdb_3207 (10,530%, train) and
+   kdb_3153 (203%, test), and NEK2 kdb_3264 (159%, test).
+5. **The fix.** Clip p to [0, 100] before converting (`main/fix_pkis_conversion.py`, commit `203e9d4`, in main). 76
+   values were corrected (`datasets/0_original_data/pkis_conversion_corrections.csv`). Train/test splits were kept
+   fixed so before/after differences come only from the corrected labels. The inhibition models were re-run and the
+   paper tables, figures, doc numbers and Sheet tabs 4.1-4.5 were updated.
+   - NEK9 inhibition active fraction 10.8% -> 10.5% **(paper)**; NEK9 train actives 34 -> 33, holdout 8 -> 7;
+     NEK2 holdout 28 -> 27.
+   - NEK9 inhibition holdout ROC-AUC and AP are about 1.00 for nearly all models. This is not a real
+     generalisation result: 6 of the 7 holdout actives are near-duplicates (Tanimoto 1.0) of training compounds from
+     the same series, and 26 of 40 actives are in that series. The paper should say so.
+6. **NEK2 inhibition check against a full ChEMBL export.** 1,374 of 1,426 traceable values are reproduced by the
+   rule "inhibition-type data only, Ki x 1.0417, single-point Hill=1, mean". kdb_3264 is the only flipped label.
+   598 compounds are not from ChEMBL and are unverifiable (values in a sane range). Source-selection oddities,
+   not bugs and undecided: kdb_2211 is inactive despite IC50 21 nM (CHEMBL960866), and kdb_1048 is active on a
+   single Ki.
+7. **Same trick in the binding data?** No blow-ups (Kd -> % is bounded). But censored Kinobeads "Kd > 30 uM"
+   values are averaged as 30 uM (3.2%) in % space with real Davis Kd values, which pushes about 8-9 compounds with
+   Kd <= 1 uM below the 50% cut and labels them inactive (lists in `binding_masked_actives_NEK*.csv`). Decision
+   (Amanda): leave the binding data as is and add a note to the Methods. AMPL's censored-MLE
+   `aggregate_assay_data()` was not used; applying it flips no labels, and the alternative "ignore censored values
+   when a real value exists" flips 7. The censored-MLE check file was dropped.
+8. **Is the 29-compound series reproduced by Butina at 0.6?** No (`series_butina_check.py`; Morgan r2/2048,
+   Tanimoto distance = 1 - similarity, label-free, pooled NEK2+NEK9 inhibition compounds).
+   - At 0.6 the series splits in two clusters (25 + 4 compounds). The larger cluster has 21 of the 28
+     both-active compounds and 2 unrelated compounds (kdb_968, kdb_1048).
+   - 0.65 and 0.7 shrink the top cluster to 14 of 28; 0.75 grows to 97 compounds, 77 of them outside the series;
+     0.4 fragments the series into 4 clusters; single linkage at 0.6 chains into one 1,132-compound component.
+   - The maximum common substructure of the 29 compounds (21 atoms, tetracyclic core) matches exactly those 29 and
+     nothing else among the 2,417 pooled compounds, and 25 of the 28 both-active compounds. A substructure
+     definition is the way to state the "25 of 28" claim reproducibly.
+
+## Scripts
+
+| Script | What it does | Status |
+|---|---|---|
+| `main/fix_pkis_conversion.py` (repo) | Clips and re-converts PKIS values, patches labels, regenerates SMOTE/UNDER | In main, `203e9d4` |
+| `plots/dataset_agreement.py` (repo) | Pairwise Jaccard, kappa, MCC, Spearman, Fleiss' kappa + bootstrap CI | In main, `dfce1c3`; output in `plots/dataset_agreement_output.txt` |
+| `binding_agreement/agree.py`, `agree_output.txt` | First version of the binding agreement analysis and its output | Exploratory |
+| `binding_agreement/inhibition_chembl_match.py` | Matches the 386 shared inhibition compounds to ChEMBL/PKIS assays | Exploratory |
+| `binding_agreement/nek9_inhibition_vs_pkis.py` | Compares NEK9 inhibition values with PKIS 0.1/1 uM values | Exploratory; led to the bug |
+| `inhibition_fix/nek2_chembl_source_match.py`, `nek2_reconstruct_values.py` | Verifies NEK2 inhibition values against a full ChEMBL export | Exploratory |
+| `inhibition_fix/binding_kd_check.py` | Finds binding actives masked by averaging censored Kd; writes `binding_masked_actives_NEK*.csv` (gitignored, regenerate) | Exploratory |
+| `inhibition_fix/series_butina_check.py` | Butina / single-linkage / MCS check of the 29-compound series | Exploratory |
+
+## Not yet meeting the paper conventions (open)
+
+- The agreement numbers in section 3.2 come from a script, not from a labeled notebook, and are not linked to an SI
+  table. Proposed: one notebook under `plots/paper_plots/` covering all six datasets (every pairwise Jaccard,
+  number of datasets each active is active in, the series statistic by substructure), producing one SI table.
+- Methods do not yet mention the PKIS 1 uM / 0.1 uM averaging and clip, or the averaging of censored Kd values.
+- The L84 suggestion in the doc still says "Of the 45" and "Jaccard = 0.62"; after the fix these are 42 and 0.67.
