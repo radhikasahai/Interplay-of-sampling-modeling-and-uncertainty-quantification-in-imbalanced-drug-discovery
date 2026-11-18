@@ -71,6 +71,8 @@ RF -0.035) because their most uncertain compounds are ambiguous ones that turn o
 acts like exploit (imbalance pushes probabilities toward 0, so the most uncertain are the likeliest actives).
 Exploit is the only consistent winner (+0.07 to +0.10 PR-AUC, 21-25 of 30 wins, about 14 actives per 50 vs 5 for
 random). Even random picks add +0.10 to +0.14 ROC-AUC; the original holdout barely moves (+0.002 to +0.008).
+Note: this would need more seeds or an independent pool before any strong statement carries; as it stands it is
+a null result, not evidence that uncertainty- or ADI-guided selection cannot work.
 
 ## Caveats that apply across all of this
 - NanoBRET (cellular) pool/test labels vs biochemical training labels: gains mix new chemistry with assay adaptation.
@@ -78,10 +80,10 @@ random). Even random picks add +0.10 to +0.14 ROC-AUC; the original holdout bare
   independent NEKs; pooled confidence intervals that ignore this are too narrow.
 - Few actives per test half (about 13-45): seed-to-seed spread exceeds every difference in Q4.
 - Q1-Q3 use the stored default predictions of the production models; nothing was retrained.
-
-## Open items
-- If error detection goes into the paper, use the predicted pos/neg split (Q2) with compound-resampled intervals, not the active-only numbers.
-- Q4 would need more seeds or an independent pool before any strong statement; as is it is a null result.
+- Error detection in the paper already uses the predicted pos/neg split with compound-resampled 95% CIs, per-dataset
+  numbers in the SI (plots/paper_plots/fig_8_ED_bootstrap.py writes table_S10_per_dataset_ED_bootstrap.csv, and the
+  pooled Fig 8 outputs carry the compound-bootstrap bands). Active-only is no longer mentioned in the paper, so the
+  Q1 numbers here are history: they explain how the question moved to Q2 and are not a result to cite.
 - The NEK9 near-duplicate holdout series is not in the paper text yet.
 - PKIS 0.1 uM conversion: no open paper item. Noted here only so the provenance of these numbers is traceable --
   everything in this folder was computed from the current labels, so nothing here mixes label versions.
