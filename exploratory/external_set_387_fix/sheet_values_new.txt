@@ -1,0 +1,91 @@
+Values for core 87cbd95 (external = 387-compound shared set). Tab-separated, mean ± SD, External columns only.
+
+TAB 4.1 External rows
+Dataset	External size	External n actives	External % active
+NEK2 binding	387	31	8.0
+NEK3 binding	387	27	7.0
+NEK5 binding	387	89	23.0
+NEK9 binding	387	32	8.3
+NEK2 inhibition	387	31	8.0
+NEK9 inhibition	387	32	8.3
+
+TAB 4.3 table 1 (all six datasets, MFP prod), External
+Model	Recall External	Specificity External	Bal. Acc. External	ROC AUC External	Accuracy External	Precision External	F1 External	MCC External	enrichment_over_base External
+ORIG RF	0.08 ± 0.09	0.97 ± 0.03	0.52 ± 0.03	0.78 ± 0.05	0.87 ± 0.06	0.16 ± 0.18	0.09 ± 0.09	0.06 ± 0.07	1.76 ± 1.54
+ORIG RF-W	0.17 ± 0.16	0.93 ± 0.07	0.55 ± 0.05	0.80 ± 0.04	0.86 ± 0.07	0.22 ± 0.19	0.16 ± 0.14	0.11 ± 0.10	2.11 ± 1.85
+ORIG GP-M	0.00 ± 0.00	1.00 ± 0.00	0.50 ± 0.00	0.81 ± 0.06	0.90 ± 0.06	0.00 ± 0.00	0.00 ± 0.00	0.00 ± 0.00	nan ± nan
+SMOTE RF	0.39 ± 0.24	0.84 ± 0.07	0.62 ± 0.09	0.80 ± 0.03	0.80 ± 0.04	0.20 ± 0.14	0.26 ± 0.18	0.18 ± 0.15	1.87 ± 0.52
+SMOTE GP-M	0.11 ± 0.11	0.96 ± 0.04	0.53 ± 0.04	0.76 ± 0.07	0.87 ± 0.06	0.21 ± 0.26	0.13 ± 0.14	0.09 ± 0.14	2.00 ± 2.71
+UNDER RF	0.84 ± 0.24	0.52 ± 0.18	0.68 ± 0.10	0.73 ± 0.11	0.55 ± 0.16	0.18 ± 0.13	0.28 ± 0.16	0.23 ± 0.16	1.72 ± 0.58
+UNDER GP-M	0.89 ± 0.17	0.53 ± 0.18	0.71 ± 0.03	0.79 ± 0.07	0.57 ± 0.16	0.20 ± 0.12	0.31 ± 0.14	0.27 ± 0.10	1.93 ± 0.68
+ORIG BRF	0.78 ± 0.32	0.66 ± 0.14	0.72 ± 0.10	0.78 ± 0.11	0.68 ± 0.10	0.21 ± 0.12	0.32 ± 0.15	0.28 ± 0.14	2.05 ± 0.57
+ORIG BRF-W	0.90 ± 0.11	0.46 ± 0.20	0.68 ± 0.06	0.77 ± 0.05	0.51 ± 0.19	0.18 ± 0.12	0.29 ± 0.15	0.24 ± 0.12	1.78 ± 0.83
+
+TAB 4.3 Binding only (4 datasets), External
+Model	Recall External	Specificity External	Bal. Acc. External	ROC AUC External	Accuracy External	Precision External	F1 External	MCC External	enrichment_over_base External
+ORIG RF	0.12 ± 0.08	0.95 ± 0.03	0.53 ± 0.03	0.77 ± 0.06	0.85 ± 0.07	0.24 ± 0.16	0.14 ± 0.07	0.09 ± 0.07	2.20 ± 1.37
+ORIG RF-W	0.22 ± 0.16	0.90 ± 0.06	0.56 ± 0.05	0.79 ± 0.05	0.83 ± 0.07	0.22 ± 0.17	0.20 ± 0.14	0.12 ± 0.10	1.83 ± 0.79
+ORIG GP-M	0.00 ± 0.00	1.00 ± 0.00	0.50 ± 0.00	0.78 ± 0.04	0.88 ± 0.08	0.00 ± 0.00	0.00 ± 0.00	0.00 ± 0.00	nan ± nan
+SMOTE RF	0.42 ± 0.31	0.84 ± 0.09	0.63 ± 0.11	0.79 ± 0.04	0.81 ± 0.06	0.22 ± 0.18	0.28 ± 0.23	0.20 ± 0.20	1.81 ± 0.66
+SMOTE GP-M	0.16 ± 0.09	0.94 ± 0.04	0.55 ± 0.04	0.74 ± 0.08	0.86 ± 0.07	0.32 ± 0.26	0.20 ± 0.13	0.15 ± 0.14	3.00 ± 2.87
+UNDER RF	0.87 ± 0.24	0.48 ± 0.10	0.67 ± 0.13	0.71 ± 0.11	0.52 ± 0.12	0.19 ± 0.16	0.29 ± 0.21	0.23 ± 0.21	1.52 ± 0.39
+UNDER GP-M	0.95 ± 0.06	0.49 ± 0.09	0.72 ± 0.03	0.75 ± 0.06	0.54 ± 0.10	0.20 ± 0.14	0.31 ± 0.17	0.28 ± 0.12	1.70 ± 0.10
+ORIG BRF	0.80 ± 0.36	0.64 ± 0.11	0.72 ± 0.13	0.75 ± 0.12	0.66 ± 0.08	0.21 ± 0.15	0.32 ± 0.19	0.28 ± 0.19	1.82 ± 0.41
+ORIG BRF-W	0.95 ± 0.03	0.40 ± 0.10	0.67 ± 0.06	0.74 ± 0.03	0.45 ± 0.12	0.18 ± 0.14	0.28 ± 0.18	0.23 ± 0.13	1.47 ± 0.15
+
+TAB 4.3 Inhibition only (2 datasets), External
+Model	Recall External	Specificity External	Bal. Acc. External	ROC AUC External	Accuracy External	Precision External	F1 External	MCC External	enrichment_over_base External
+ORIG RF	0.00 ± 0.00	1.00 ± 0.00	0.50 ± 0.00	0.80 ± 0.06	0.92 ± 0.00	0.00 ± 0.00	0.00 ± 0.00	-0.01 ± 0.01	0.00 ± nan
+ORIG RF-W	0.05 ± 0.07	0.99 ± 0.01	0.52 ± 0.03	0.82 ± 0.01	0.92 ± 0.00	0.21 ± 0.30	0.08 ± 0.11	0.08 ± 0.13	2.68 ± 3.78
+ORIG GP-M	0.00 ± 0.00	1.00 ± 0.00	0.50 ± 0.00	0.87 ± 0.01	0.92 ± 0.00	0.00 ± 0.00	0.00 ± 0.00	0.00 ± 0.00	nan ± nan
+SMOTE RF	0.35 ± 0.01	0.84 ± 0.01	0.60 ± 0.01	0.80 ± 0.01	0.80 ± 0.01	0.16 ± 0.01	0.22 ± 0.01	0.14 ± 0.01	2.00 ± 0.11
+SMOTE GP-M	0.00 ± 0.00	0.98 ± 0.01	0.49 ± 0.00	0.80 ± 0.06	0.90 ± 0.00	0.00 ± 0.00	0.00 ± 0.00	-0.04 ± 0.01	0.00 ± 0.00
+UNDER RF	0.77 ± 0.33	0.60 ± 0.34	0.68 ± 0.00	0.76 ± 0.14	0.61 ± 0.28	0.17 ± 0.08	0.27 ± 0.07	0.23 ± 0.03	2.12 ± 0.88
+UNDER GP-M	0.78 ± 0.31	0.61 ± 0.36	0.70 ± 0.02	0.86 ± 0.03	0.62 ± 0.31	0.20 ± 0.11	0.29 ± 0.11	0.26 ± 0.08	2.39 ± 1.28
+ORIG BRF	0.73 ± 0.33	0.71 ± 0.22	0.72 ± 0.06	0.84 ± 0.05	0.71 ± 0.17	0.21 ± 0.06	0.30 ± 0.04	0.28 ± 0.01	2.51 ± 0.72
+ORIG BRF-W	0.81 ± 0.18	0.59 ± 0.36	0.70 ± 0.09	0.81 ± 0.06	0.61 ± 0.32	0.20 ± 0.13	0.30 ± 0.15	0.26 ± 0.15	2.41 ± 1.48
+
+TAB 4.4 mean pred_prob_std_class1 (MFP), External
+Model	External
+ORIG RF	0.26 ± 0.04
+ORIG RF-W	0.29 ± 0.04
+ORIG GP-M	0.05 ± 0.02
+SMOTE RF	0.39 ± 0.03
+SMOTE GP-M	0.14 ± 0.03
+UNDER RF	0.44 ± 0.02
+UNDER GP-M	0.34 ± 0.02
+ORIG BRF	0.43 ± 0.02
+ORIG BRF-W	0.45 ± 0.01
+
+TAB 4.5 mean over NEKs (errors at 0.5), External
+Split	Model	Error rate	ED-AUROC (prob. SD)	ED-AUROC (entropy)	ED-AUROC (ADdist)
+External	ORIG RF	0.126	0.814	0.815	0.454
+External	ORIG RF-W	0.143	0.838	0.838	0.432
+External	ORIG GP-M	0.104	0.809	0.806	0.524
+External	ORIG BRF	0.321	0.593	0.594	0.432
+External	SMOTE GP-M	0.127	0.802	0.804	0.328
+External	SMOTE RF	0.196	0.793	0.793	0.273
+External	UNDER RF	0.448	0.500	0.502	0.329
+External	UNDER GP-M	0.429	0.519	0.556	0.316
+External	ORIG BRF-W	0.495	0.492	0.493	0.478
+
+TAB 4.5 NEK5 binding (all compounds; holdout unchanged, listed for completeness)
+Split	Model	n	Error rate	ED-AUROC (prob. SD)	ED-AUROC (entropy)	ED-AUROC (ADdist)
+Holdout	ORIG RF	248	0.032	0.912	0.914	0.623
+Holdout	ORIG RF-W	248	0.020	0.887	0.887	0.718
+Holdout	ORIG GP-M	248	0.081	0.962	0.963	0.406
+Holdout	ORIG BRF	248	0.149	0.874	0.874	0.462
+Holdout	SMOTE GP-M	248	0.032	0.894	0.888	0.455
+Holdout	SMOTE RF	248	0.040	0.860	0.859	0.496
+Holdout	UNDER RF	248	0.169	0.736	0.738	0.337
+Holdout	UNDER GP-M	248	0.185	0.712	0.762	0.356
+Holdout	ORIG BRF-W	248	0.185	0.678	0.677	0.476
+External	ORIG RF	387	0.240	0.818	0.819	0.477
+External	ORIG RF-W	387	0.248	0.817	0.816	0.474
+External	ORIG GP-M	387	0.230	0.824	0.823	0.506
+External	ORIG BRF	387	0.302	0.630	0.631	0.515
+External	SMOTE GP-M	387	0.235	0.805	0.805	0.333
+External	SMOTE RF	387	0.245	0.729	0.729	0.326
+External	UNDER RF	387	0.302	0.460	0.461	0.346
+External	UNDER GP-M	387	0.333	0.542	0.564	0.389
+External	ORIG BRF-W	387	0.364	0.365	0.365	0.507
