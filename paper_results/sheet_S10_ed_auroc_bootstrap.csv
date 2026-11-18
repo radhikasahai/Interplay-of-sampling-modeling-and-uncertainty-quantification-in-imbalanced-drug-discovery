@@ -1,0 +1,325 @@
+Compounds,Test set,Dataset,Model,n,Errors,Correct,ED-AUROC (prob. SD),95% CI low,95% CI high,Few (fewer than 5 errors or correct)
+All,Holdout,NEK2 binding,ORIG RF,282,11,271,0.85,0.68,0.98,False
+All,Holdout,NEK2 binding,ORIG RF-W,282,10,272,0.83,0.63,0.98,False
+All,Holdout,NEK2 binding,ORIG GP-M,282,11,271,0.88,0.72,0.99,False
+All,Holdout,NEK2 binding,SMOTE RF,282,11,271,0.86,0.70,0.97,False
+All,Holdout,NEK2 binding,SMOTE GP-M,282,10,272,0.84,0.67,0.97,False
+All,Holdout,NEK2 binding,UNDER RF,282,41,241,0.66,0.56,0.75,False
+All,Holdout,NEK2 binding,UNDER GP-M,282,31,251,0.63,0.52,0.74,False
+All,Holdout,NEK2 binding,ORIG BRF,282,20,262,0.81,0.74,0.88,False
+All,Holdout,NEK2 binding,ORIG BRF-W,282,115,167,0.48,0.42,0.55,False
+All,Holdout,NEK3 binding,ORIG RF,281,14,267,0.82,0.67,0.95,False
+All,Holdout,NEK3 binding,ORIG RF-W,281,13,268,0.85,0.73,0.95,False
+All,Holdout,NEK3 binding,ORIG GP-M,281,16,265,0.88,0.78,0.96,False
+All,Holdout,NEK3 binding,SMOTE RF,281,18,263,0.83,0.73,0.93,False
+All,Holdout,NEK3 binding,SMOTE GP-M,281,13,268,0.87,0.79,0.94,False
+All,Holdout,NEK3 binding,UNDER RF,281,72,209,0.59,0.51,0.67,False
+All,Holdout,NEK3 binding,UNDER GP-M,281,65,216,0.56,0.49,0.64,False
+All,Holdout,NEK3 binding,ORIG BRF,281,37,244,0.86,0.80,0.92,False
+All,Holdout,NEK3 binding,ORIG BRF-W,281,87,194,0.69,0.63,0.76,False
+All,Holdout,NEK5 binding,ORIG RF,248,8,240,0.91,0.82,0.98,False
+All,Holdout,NEK5 binding,ORIG RF-W,248,5,243,0.89,0.72,0.98,False
+All,Holdout,NEK5 binding,ORIG GP-M,248,20,228,0.96,0.91,0.99,False
+All,Holdout,NEK5 binding,SMOTE RF,248,10,238,0.86,0.71,0.97,False
+All,Holdout,NEK5 binding,SMOTE GP-M,248,8,240,0.89,0.73,0.98,False
+All,Holdout,NEK5 binding,UNDER RF,248,42,206,0.74,0.64,0.82,False
+All,Holdout,NEK5 binding,UNDER GP-M,248,46,202,0.71,0.63,0.79,False
+All,Holdout,NEK5 binding,ORIG BRF,248,37,211,0.87,0.82,0.92,False
+All,Holdout,NEK5 binding,ORIG BRF-W,248,46,202,0.68,0.60,0.75,False
+All,Holdout,NEK9 binding,ORIG RF,282,9,273,0.80,0.54,0.98,False
+All,Holdout,NEK9 binding,ORIG RF-W,282,10,272,0.87,0.71,0.98,False
+All,Holdout,NEK9 binding,ORIG GP-M,282,12,270,0.92,0.82,0.99,False
+All,Holdout,NEK9 binding,SMOTE RF,282,12,270,0.89,0.78,0.97,False
+All,Holdout,NEK9 binding,SMOTE GP-M,282,12,270,0.93,0.87,0.98,False
+All,Holdout,NEK9 binding,UNDER RF,282,59,223,0.72,0.64,0.80,False
+All,Holdout,NEK9 binding,UNDER GP-M,282,49,233,0.64,0.55,0.72,False
+All,Holdout,NEK9 binding,ORIG BRF,282,34,248,0.84,0.78,0.91,False
+All,Holdout,NEK9 binding,ORIG BRF-W,282,81,201,0.68,0.61,0.75,False
+All,Holdout,NEK2 inhibition,ORIG RF,405,10,395,0.80,0.59,0.98,False
+All,Holdout,NEK2 inhibition,ORIG RF-W,405,9,396,0.84,0.68,0.98,False
+All,Holdout,NEK2 inhibition,ORIG GP-M,405,27,378,0.96,0.91,0.99,False
+All,Holdout,NEK2 inhibition,SMOTE RF,405,10,395,0.92,0.83,0.99,False
+All,Holdout,NEK2 inhibition,SMOTE GP-M,405,11,394,0.89,0.73,0.98,False
+All,Holdout,NEK2 inhibition,UNDER RF,405,32,373,0.78,0.69,0.86,False
+All,Holdout,NEK2 inhibition,UNDER GP-M,405,35,370,0.79,0.71,0.86,False
+All,Holdout,NEK2 inhibition,ORIG BRF,405,20,385,0.89,0.82,0.94,False
+All,Holdout,NEK2 inhibition,ORIG BRF-W,405,47,358,0.82,0.76,0.87,False
+All,Holdout,NEK9 inhibition,ORIG RF,79,1,78,0.90,0.84,0.96,True
+All,Holdout,NEK9 inhibition,ORIG RF-W,79,1,78,0.88,0.80,0.95,True
+All,Holdout,NEK9 inhibition,ORIG GP-M,79,8,71,1.00,1.00,1.00,False
+All,Holdout,NEK9 inhibition,SMOTE RF,79,2,77,0.57,0.13,1.00,True
+All,Holdout,NEK9 inhibition,SMOTE GP-M,79,1,78,0.36,0.26,0.47,True
+All,Holdout,NEK9 inhibition,UNDER RF,79,4,75,0.85,0.59,0.99,True
+All,Holdout,NEK9 inhibition,UNDER GP-M,79,4,75,0.75,0.00,1.00,True
+All,Holdout,NEK9 inhibition,ORIG BRF,79,3,76,0.74,0.26,1.00,True
+All,Holdout,NEK9 inhibition,ORIG BRF-W,79,5,74,0.79,0.33,1.00,False
+All,External,NEK2 binding,ORIG RF,387,46,341,0.80,0.74,0.86,False
+All,External,NEK2 binding,ORIG RF-W,387,46,341,0.80,0.74,0.85,False
+All,External,NEK2 binding,ORIG GP-M,387,31,356,0.75,0.69,0.81,False
+All,External,NEK2 binding,SMOTE RF,387,44,343,0.74,0.67,0.81,False
+All,External,NEK2 binding,SMOTE GP-M,387,42,345,0.74,0.66,0.81,False
+All,External,NEK2 binding,UNDER RF,387,207,180,0.47,0.42,0.53,False
+All,External,NEK2 binding,UNDER GP-M,387,169,218,0.49,0.44,0.55,False
+All,External,NEK2 binding,ORIG BRF,387,95,292,0.51,0.44,0.57,False
+All,External,NEK2 binding,ORIG BRF-W,387,231,156,0.35,0.30,0.41,False
+All,External,NEK3 binding,ORIG RF,387,54,333,0.86,0.82,0.90,False
+All,External,NEK3 binding,ORIG RF-W,387,79,308,0.86,0.82,0.90,False
+All,External,NEK3 binding,ORIG GP-M,387,27,360,0.76,0.69,0.82,False
+All,External,NEK3 binding,SMOTE RF,387,86,301,0.72,0.67,0.77,False
+All,External,NEK3 binding,SMOTE GP-M,387,59,328,0.85,0.80,0.89,False
+All,External,NEK3 binding,UNDER RF,387,214,173,0.42,0.36,0.47,False
+All,External,NEK3 binding,UNDER GP-M,387,223,164,0.44,0.38,0.50,False
+All,External,NEK3 binding,ORIG BRF,387,168,219,0.43,0.38,0.49,False
+All,External,NEK3 binding,ORIG BRF-W,387,231,156,0.47,0.41,0.53,False
+All,External,NEK5 binding,ORIG RF,387,93,294,0.82,0.77,0.86,False
+All,External,NEK5 binding,ORIG RF-W,387,96,291,0.82,0.77,0.86,False
+All,External,NEK5 binding,ORIG GP-M,387,89,298,0.82,0.78,0.86,False
+All,External,NEK5 binding,SMOTE RF,387,95,292,0.73,0.67,0.78,False
+All,External,NEK5 binding,SMOTE GP-M,387,91,296,0.81,0.76,0.85,False
+All,External,NEK5 binding,UNDER RF,387,117,270,0.46,0.39,0.53,False
+All,External,NEK5 binding,UNDER GP-M,387,129,258,0.54,0.48,0.60,False
+All,External,NEK5 binding,ORIG BRF,387,117,270,0.63,0.57,0.69,False
+All,External,NEK5 binding,ORIG BRF-W,387,141,246,0.36,0.31,0.42,False
+All,External,NEK9 binding,ORIG RF,387,35,352,0.79,0.74,0.85,False
+All,External,NEK9 binding,ORIG RF-W,387,45,342,0.90,0.87,0.93,False
+All,External,NEK9 binding,ORIG GP-M,387,32,355,0.79,0.72,0.84,False
+All,External,NEK9 binding,SMOTE RF,387,76,311,0.84,0.80,0.88,False
+All,External,NEK9 binding,SMOTE GP-M,387,30,357,0.75,0.68,0.82,False
+All,External,NEK9 binding,UNDER RF,387,202,185,0.42,0.37,0.48,False
+All,External,NEK9 binding,UNDER GP-M,387,185,202,0.34,0.29,0.40,False
+All,External,NEK9 binding,ORIG BRF,387,144,243,0.55,0.49,0.61,False
+All,External,NEK9 binding,ORIG BRF-W,387,241,146,0.50,0.44,0.56,False
+All,External,NEK2 inhibition,ORIG RF,387,31,356,0.72,0.65,0.77,False
+All,External,NEK2 inhibition,ORIG RF-W,387,35,352,0.78,0.72,0.83,False
+All,External,NEK2 inhibition,ORIG GP-M,387,31,356,0.87,0.82,0.91,False
+All,External,NEK2 inhibition,SMOTE RF,387,86,301,0.79,0.74,0.84,False
+All,External,NEK2 inhibition,SMOTE GP-M,387,44,343,0.84,0.78,0.89,False
+All,External,NEK2 inhibition,UNDER RF,387,215,172,0.44,0.38,0.50,False
+All,External,NEK2 inhibition,UNDER GP-M,387,223,164,0.47,0.41,0.53,False
+All,External,NEK2 inhibition,ORIG BRF,387,154,233,0.61,0.55,0.66,False
+All,External,NEK2 inhibition,ORIG BRF-W,387,233,154,0.48,0.42,0.54,False
+All,External,NEK9 inhibition,ORIG RF,387,32,355,0.86,0.82,0.91,False
+All,External,NEK9 inhibition,ORIG RF-W,387,33,354,0.82,0.77,0.87,False
+All,External,NEK9 inhibition,ORIG GP-M,387,32,355,0.86,0.81,0.91,False
+All,External,NEK9 inhibition,SMOTE RF,387,67,320,0.87,0.83,0.91,False
+All,External,NEK9 inhibition,SMOTE GP-M,387,37,350,0.88,0.83,0.92,False
+All,External,NEK9 inhibition,UNDER RF,387,58,329,0.81,0.75,0.87,False
+All,External,NEK9 inhibition,UNDER GP-M,387,52,335,0.90,0.85,0.94,False
+All,External,NEK9 inhibition,ORIG BRF,387,61,326,0.92,0.89,0.95,False
+All,External,NEK9 inhibition,ORIG BRF-W,387,61,326,0.79,0.73,0.84,False
+Predicted positive,Holdout,NEK2 binding,ORIG RF,2,1,1,1.00,1.00,1.00,True
+Predicted positive,Holdout,NEK2 binding,ORIG RF-W,3,1,2,0.75,0.50,1.00,True
+Predicted positive,Holdout,NEK2 binding,ORIG GP-M,0,0,0,,,,True
+Predicted positive,Holdout,NEK2 binding,SMOTE RF,6,3,3,0.33,0.00,1.00,True
+Predicted positive,Holdout,NEK2 binding,SMOTE GP-M,1,0,1,,,,True
+Predicted positive,Holdout,NEK2 binding,UNDER RF,46,38,8,0.84,0.67,0.95,False
+Predicted positive,Holdout,NEK2 binding,UNDER GP-M,36,28,8,0.86,0.71,0.96,False
+Predicted positive,Holdout,NEK2 binding,ORIG BRF,23,16,7,0.74,0.46,0.97,False
+Predicted positive,Holdout,NEK2 binding,ORIG BRF-W,122,113,9,0.69,0.46,0.91,False
+Predicted positive,Holdout,NEK3 binding,ORIG RF,2,0,2,,,,True
+Predicted positive,Holdout,NEK3 binding,ORIG RF-W,3,0,3,,,,True
+Predicted positive,Holdout,NEK3 binding,ORIG GP-M,0,0,0,,,,True
+Predicted positive,Holdout,NEK3 binding,SMOTE RF,10,6,4,0.56,0.12,1.00,True
+Predicted positive,Holdout,NEK3 binding,SMOTE GP-M,3,0,3,,,,True
+Predicted positive,Holdout,NEK3 binding,UNDER RF,84,70,14,0.64,0.44,0.82,False
+Predicted positive,Holdout,NEK3 binding,UNDER GP-M,75,62,13,0.75,0.59,0.89,False
+Predicted positive,Holdout,NEK3 binding,ORIG BRF,43,32,11,0.87,0.68,0.99,False
+Predicted positive,Holdout,NEK3 binding,ORIG BRF-W,97,84,13,0.71,0.50,0.88,False
+Predicted positive,Holdout,NEK5 binding,ORIG RF,12,0,12,,,,True
+Predicted positive,Holdout,NEK5 binding,ORIG RF-W,15,0,15,,,,True
+Predicted positive,Holdout,NEK5 binding,ORIG GP-M,0,0,0,,,,True
+Predicted positive,Holdout,NEK5 binding,SMOTE RF,22,6,16,0.86,0.56,1.00,False
+Predicted positive,Holdout,NEK5 binding,SMOTE GP-M,16,2,14,0.82,0.58,1.00,True
+Predicted positive,Holdout,NEK5 binding,UNDER RF,60,41,19,0.84,0.72,0.94,False
+Predicted positive,Holdout,NEK5 binding,UNDER GP-M,64,45,19,0.88,0.77,0.96,False
+Predicted positive,Holdout,NEK5 binding,ORIG BRF,55,36,19,0.80,0.64,0.93,False
+Predicted positive,Holdout,NEK5 binding,ORIG BRF-W,64,45,19,0.89,0.79,0.97,False
+Predicted positive,Holdout,NEK9 binding,ORIG RF,5,1,4,0.25,0.00,0.75,True
+Predicted positive,Holdout,NEK9 binding,ORIG RF-W,6,2,4,0.50,0.00,1.00,True
+Predicted positive,Holdout,NEK9 binding,ORIG GP-M,0,0,0,,,,True
+Predicted positive,Holdout,NEK9 binding,SMOTE RF,14,7,7,0.42,0.10,0.75,False
+Predicted positive,Holdout,NEK9 binding,SMOTE GP-M,0,0,0,,,,True
+Predicted positive,Holdout,NEK9 binding,UNDER RF,69,58,11,0.90,0.81,0.97,False
+Predicted positive,Holdout,NEK9 binding,UNDER GP-M,59,48,11,0.83,0.70,0.94,False
+Predicted positive,Holdout,NEK9 binding,ORIG BRF,42,32,10,0.87,0.74,0.96,False
+Predicted positive,Holdout,NEK9 binding,ORIG BRF-W,93,81,12,0.70,0.55,0.84,False
+Predicted positive,Holdout,NEK2 inhibition,ORIG RF,22,2,20,0.72,0.50,0.91,True
+Predicted positive,Holdout,NEK2 inhibition,ORIG RF-W,23,2,21,0.79,0.52,1.00,True
+Predicted positive,Holdout,NEK2 inhibition,ORIG GP-M,1,0,1,,,,True
+Predicted positive,Holdout,NEK2 inhibition,SMOTE RF,28,5,23,0.83,0.54,1.00,False
+Predicted positive,Holdout,NEK2 inhibition,SMOTE GP-M,23,3,20,0.80,0.53,1.00,True
+Predicted positive,Holdout,NEK2 inhibition,UNDER RF,54,29,25,0.93,0.85,0.98,False
+Predicted positive,Holdout,NEK2 inhibition,UNDER GP-M,57,32,25,0.92,0.84,0.98,False
+Predicted positive,Holdout,NEK2 inhibition,ORIG BRF,42,17,25,0.93,0.84,0.99,False
+Predicted positive,Holdout,NEK2 inhibition,ORIG BRF-W,69,44,25,0.92,0.85,0.97,False
+Predicted positive,Holdout,NEK9 inhibition,ORIG RF,9,1,8,0.31,0.00,0.64,True
+Predicted positive,Holdout,NEK9 inhibition,ORIG RF-W,9,1,8,0.12,0.00,0.38,True
+Predicted positive,Holdout,NEK9 inhibition,ORIG GP-M,0,0,0,,,,True
+Predicted positive,Holdout,NEK9 inhibition,SMOTE RF,8,1,7,0.07,0.00,0.21,True
+Predicted positive,Holdout,NEK9 inhibition,SMOTE GP-M,9,1,8,0.00,0.00,0.00,True
+Predicted positive,Holdout,NEK9 inhibition,UNDER RF,12,4,8,0.84,0.46,1.00,True
+Predicted positive,Holdout,NEK9 inhibition,UNDER GP-M,12,4,8,0.75,0.20,1.00,True
+Predicted positive,Holdout,NEK9 inhibition,ORIG BRF,11,3,8,0.71,0.10,1.00,True
+Predicted positive,Holdout,NEK9 inhibition,ORIG BRF-W,13,5,8,0.80,0.33,1.00,False
+Predicted positive,External,NEK2 binding,ORIG RF,17,16,1,0.50,0.25,0.75,True
+Predicted positive,External,NEK2 binding,ORIG RF-W,17,16,1,0.16,0.00,0.33,True
+Predicted positive,External,NEK2 binding,ORIG GP-M,0,0,0,,,,True
+Predicted positive,External,NEK2 binding,SMOTE RF,15,14,1,0.43,0.17,0.69,True
+Predicted positive,External,NEK2 binding,SMOTE GP-M,13,12,1,0.75,0.50,1.00,True
+Predicted positive,External,NEK2 binding,UNDER RF,208,192,16,0.49,0.35,0.63,False
+Predicted positive,External,NEK2 binding,UNDER GP-M,192,165,27,0.35,0.24,0.47,False
+Predicted positive,External,NEK2 binding,ORIG BRF,80,72,8,0.47,0.28,0.67,False
+Predicted positive,External,NEK2 binding,ORIG BRF-W,260,230,30,0.61,0.51,0.70,False
+Predicted positive,External,NEK3 binding,ORIG RF,39,33,6,0.74,0.46,1.00,False
+Predicted positive,External,NEK3 binding,ORIG RF-W,72,62,10,0.56,0.31,0.79,False
+Predicted positive,External,NEK3 binding,ORIG GP-M,0,0,0,,,,True
+Predicted positive,External,NEK3 binding,SMOTE RF,83,71,12,0.45,0.21,0.70,False
+Predicted positive,External,NEK3 binding,SMOTE GP-M,42,37,5,0.73,0.35,1.00,False
+Predicted positive,External,NEK3 binding,UNDER RF,241,214,27,0.57,0.47,0.69,False
+Predicted positive,External,NEK3 binding,UNDER GP-M,250,223,27,0.61,0.51,0.70,False
+Predicted positive,External,NEK3 binding,ORIG BRF,195,168,27,0.56,0.45,0.66,False
+Predicted positive,External,NEK3 binding,ORIG BRF-W,256,230,26,0.64,0.55,0.73,False
+Predicted positive,External,NEK5 binding,ORIG RF,24,14,10,0.26,0.08,0.49,False
+Predicted positive,External,NEK5 binding,ORIG RF-W,67,37,30,0.47,0.33,0.60,False
+Predicted positive,External,NEK5 binding,ORIG GP-M,0,0,0,,,,True
+Predicted positive,External,NEK5 binding,SMOTE RF,146,76,70,0.56,0.47,0.66,False
+Predicted positive,External,NEK5 binding,SMOTE GP-M,46,24,22,0.48,0.31,0.66,False
+Predicted positive,External,NEK5 binding,UNDER RF,200,114,86,0.51,0.42,0.59,False
+Predicted positive,External,NEK5 binding,UNDER GP-M,210,125,85,0.64,0.56,0.71,False
+Predicted positive,External,NEK5 binding,ORIG BRF,198,113,85,0.59,0.51,0.67,False
+Predicted positive,External,NEK5 binding,ORIG BRF-W,224,138,86,0.58,0.51,0.66,False
+Predicted positive,External,NEK9 binding,ORIG RF,9,6,3,1.00,1.00,1.00,True
+Predicted positive,External,NEK9 binding,ORIG RF-W,23,18,5,0.74,0.35,1.00,False
+Predicted positive,External,NEK9 binding,ORIG GP-M,0,0,0,,,,True
+Predicted positive,External,NEK9 binding,SMOTE RF,70,57,13,0.63,0.44,0.81,False
+Predicted positive,External,NEK9 binding,SMOTE GP-M,10,4,6,0.62,0.20,1.00,True
+Predicted positive,External,NEK9 binding,UNDER RF,234,202,32,0.57,0.47,0.68,False
+Predicted positive,External,NEK9 binding,UNDER GP-M,215,184,31,0.50,0.38,0.62,False
+Predicted positive,External,NEK9 binding,ORIG BRF,176,144,32,0.51,0.40,0.62,False
+Predicted positive,External,NEK9 binding,ORIG BRF-W,267,238,29,0.64,0.54,0.74,False
+Predicted positive,External,NEK2 inhibition,ORIG RF,0,0,0,,,,True
+Predicted positive,External,NEK2 inhibition,ORIG RF-W,6,5,1,0.60,0.20,1.00,True
+Predicted positive,External,NEK2 inhibition,ORIG GP-M,0,0,0,,,,True
+Predicted positive,External,NEK2 inhibition,SMOTE RF,73,64,9,0.40,0.18,0.64,False
+Predicted positive,External,NEK2 inhibition,SMOTE GP-M,13,13,0,,,,True
+Predicted positive,External,NEK2 inhibition,UNDER RF,246,215,31,0.53,0.42,0.63,False
+Predicted positive,External,NEK2 inhibition,UNDER GP-M,254,223,31,0.63,0.53,0.74,False
+Predicted positive,External,NEK2 inhibition,ORIG BRF,183,153,30,0.67,0.58,0.75,False
+Predicted positive,External,NEK2 inhibition,ORIG BRF-W,258,230,28,0.50,0.40,0.60,False
+Predicted positive,External,NEK9 inhibition,ORIG RF,0,0,0,,,,True
+Predicted positive,External,NEK9 inhibition,ORIG RF-W,1,1,0,,,,True
+Predicted positive,External,NEK9 inhibition,ORIG GP-M,0,0,0,,,,True
+Predicted positive,External,NEK9 inhibition,SMOTE RF,73,54,19,0.44,0.27,0.61,False
+Predicted positive,External,NEK9 inhibition,SMOTE GP-M,5,5,0,,,,True
+Predicted positive,External,NEK9 inhibition,UNDER RF,64,45,19,0.60,0.43,0.76,False
+Predicted positive,External,NEK9 inhibition,UNDER GP-M,54,37,17,0.63,0.46,0.78,False
+Predicted positive,External,NEK9 inhibition,ORIG BRF,51,40,11,0.40,0.23,0.58,False
+Predicted positive,External,NEK9 inhibition,ORIG BRF-W,65,47,18,0.40,0.26,0.55,False
+Predicted negative,Holdout,NEK2 binding,ORIG RF,280,10,270,0.84,0.66,0.98,False
+Predicted negative,Holdout,NEK2 binding,ORIG RF-W,279,9,270,0.81,0.61,0.98,False
+Predicted negative,Holdout,NEK2 binding,ORIG GP-M,282,11,271,0.88,0.70,0.99,False
+Predicted negative,Holdout,NEK2 binding,SMOTE RF,276,8,268,0.82,0.60,0.98,False
+Predicted negative,Holdout,NEK2 binding,SMOTE GP-M,281,10,271,0.84,0.66,0.97,False
+Predicted negative,Holdout,NEK2 binding,UNDER RF,236,3,233,0.48,0.03,0.75,True
+Predicted negative,Holdout,NEK2 binding,UNDER GP-M,246,3,243,0.52,0.14,0.85,True
+Predicted negative,Holdout,NEK2 binding,ORIG BRF,259,4,255,0.70,0.44,1.00,True
+Predicted negative,Holdout,NEK2 binding,ORIG BRF-W,160,2,158,0.74,0.54,0.92,True
+Predicted negative,Holdout,NEK3 binding,ORIG RF,279,14,265,0.83,0.67,0.95,False
+Predicted negative,Holdout,NEK3 binding,ORIG RF-W,278,13,265,0.86,0.73,0.96,False
+Predicted negative,Holdout,NEK3 binding,ORIG GP-M,281,16,265,0.88,0.78,0.96,False
+Predicted negative,Holdout,NEK3 binding,SMOTE RF,271,12,259,0.80,0.67,0.93,False
+Predicted negative,Holdout,NEK3 binding,SMOTE GP-M,278,13,265,0.88,0.81,0.94,False
+Predicted negative,Holdout,NEK3 binding,UNDER RF,197,2,195,0.75,0.45,1.00,True
+Predicted negative,Holdout,NEK3 binding,UNDER GP-M,206,3,203,0.69,0.47,0.90,True
+Predicted negative,Holdout,NEK3 binding,ORIG BRF,238,5,233,0.88,0.76,0.98,False
+Predicted negative,Holdout,NEK3 binding,ORIG BRF-W,184,3,181,0.84,0.62,0.97,True
+Predicted negative,Holdout,NEK5 binding,ORIG RF,236,8,228,0.92,0.83,0.99,False
+Predicted negative,Holdout,NEK5 binding,ORIG RF-W,233,5,228,0.91,0.74,0.99,False
+Predicted negative,Holdout,NEK5 binding,ORIG GP-M,248,20,228,0.96,0.91,0.99,False
+Predicted negative,Holdout,NEK5 binding,SMOTE RF,226,4,222,0.84,0.55,0.99,True
+Predicted negative,Holdout,NEK5 binding,SMOTE GP-M,232,6,226,0.89,0.68,0.99,False
+Predicted negative,Holdout,NEK5 binding,UNDER RF,188,1,187,0.52,0.45,0.59,True
+Predicted negative,Holdout,NEK5 binding,UNDER GP-M,184,1,183,0.50,0.43,0.57,True
+Predicted negative,Holdout,NEK5 binding,ORIG BRF,193,1,192,0.87,0.83,0.92,True
+Predicted negative,Holdout,NEK5 binding,ORIG BRF-W,184,1,183,0.81,0.74,0.86,True
+Predicted negative,Holdout,NEK9 binding,ORIG RF,277,8,269,0.79,0.49,0.99,False
+Predicted negative,Holdout,NEK9 binding,ORIG RF-W,276,8,268,0.85,0.65,0.99,False
+Predicted negative,Holdout,NEK9 binding,ORIG GP-M,282,12,270,0.92,0.81,0.99,False
+Predicted negative,Holdout,NEK9 binding,SMOTE RF,268,5,263,0.83,0.60,0.99,False
+Predicted negative,Holdout,NEK9 binding,SMOTE GP-M,282,12,270,0.93,0.87,0.98,False
+Predicted negative,Holdout,NEK9 binding,UNDER RF,213,1,212,0.81,0.76,0.86,True
+Predicted negative,Holdout,NEK9 binding,UNDER GP-M,223,1,222,0.78,0.72,0.83,True
+Predicted negative,Holdout,NEK9 binding,ORIG BRF,240,2,238,0.70,0.62,0.77,True
+Predicted negative,Holdout,NEK9 binding,ORIG BRF-W,189,0,189,,,,True
+Predicted negative,Holdout,NEK2 inhibition,ORIG RF,383,8,375,0.77,0.53,0.99,False
+Predicted negative,Holdout,NEK2 inhibition,ORIG RF-W,382,7,375,0.82,0.63,0.99,False
+Predicted negative,Holdout,NEK2 inhibition,ORIG GP-M,404,27,377,0.96,0.91,1.00,False
+Predicted negative,Holdout,NEK2 inhibition,SMOTE RF,377,5,372,0.91,0.76,1.00,False
+Predicted negative,Holdout,NEK2 inhibition,SMOTE GP-M,382,8,374,0.86,0.64,0.99,False
+Predicted negative,Holdout,NEK2 inhibition,UNDER RF,351,3,348,0.86,0.73,0.95,True
+Predicted negative,Holdout,NEK2 inhibition,UNDER GP-M,348,3,345,0.82,0.78,0.86,True
+Predicted negative,Holdout,NEK2 inhibition,ORIG BRF,363,3,360,0.75,0.63,0.84,True
+Predicted negative,Holdout,NEK2 inhibition,ORIG BRF-W,336,3,333,0.92,0.82,1.00,True
+Predicted negative,Holdout,NEK9 inhibition,ORIG RF,70,0,70,,,,True
+Predicted negative,Holdout,NEK9 inhibition,ORIG RF-W,70,0,70,,,,True
+Predicted negative,Holdout,NEK9 inhibition,ORIG GP-M,79,8,71,1.00,1.00,1.00,False
+Predicted negative,Holdout,NEK9 inhibition,SMOTE RF,71,1,70,0.99,0.96,1.00,True
+Predicted negative,Holdout,NEK9 inhibition,SMOTE GP-M,70,0,70,,,,True
+Predicted negative,Holdout,NEK9 inhibition,UNDER RF,67,0,67,,,,True
+Predicted negative,Holdout,NEK9 inhibition,UNDER GP-M,67,0,67,,,,True
+Predicted negative,Holdout,NEK9 inhibition,ORIG BRF,68,0,68,,,,True
+Predicted negative,Holdout,NEK9 inhibition,ORIG BRF-W,66,0,66,,,,True
+Predicted negative,External,NEK2 binding,ORIG RF,370,30,340,0.71,0.63,0.78,False
+Predicted negative,External,NEK2 binding,ORIG RF-W,370,30,340,0.76,0.70,0.82,False
+Predicted negative,External,NEK2 binding,ORIG GP-M,387,31,356,0.75,0.69,0.81,False
+Predicted negative,External,NEK2 binding,SMOTE RF,372,30,342,0.78,0.71,0.84,False
+Predicted negative,External,NEK2 binding,SMOTE GP-M,374,30,344,0.65,0.57,0.73,False
+Predicted negative,External,NEK2 binding,UNDER RF,179,15,164,0.75,0.65,0.84,False
+Predicted negative,External,NEK2 binding,UNDER GP-M,195,4,191,0.66,0.50,0.80,True
+Predicted negative,External,NEK2 binding,ORIG BRF,307,23,284,0.56,0.49,0.63,False
+Predicted negative,External,NEK2 binding,ORIG BRF-W,127,1,126,0.00,0.00,0.00,True
+Predicted negative,External,NEK3 binding,ORIG RF,348,21,327,0.79,0.73,0.84,False
+Predicted negative,External,NEK3 binding,ORIG RF-W,315,17,298,0.83,0.77,0.89,False
+Predicted negative,External,NEK3 binding,ORIG GP-M,387,27,360,0.76,0.69,0.82,False
+Predicted negative,External,NEK3 binding,SMOTE RF,304,15,289,0.82,0.75,0.89,False
+Predicted negative,External,NEK3 binding,SMOTE GP-M,345,22,323,0.77,0.70,0.83,False
+Predicted negative,External,NEK3 binding,UNDER RF,146,0,146,,,,True
+Predicted negative,External,NEK3 binding,UNDER GP-M,137,0,137,,,,True
+Predicted negative,External,NEK3 binding,ORIG BRF,192,0,192,,,,True
+Predicted negative,External,NEK3 binding,ORIG BRF-W,131,1,130,0.83,0.77,0.89,True
+Predicted negative,External,NEK5 binding,ORIG RF,363,79,284,0.85,0.81,0.89,False
+Predicted negative,External,NEK5 binding,ORIG RF-W,320,59,261,0.86,0.81,0.90,False
+Predicted negative,External,NEK5 binding,ORIG GP-M,387,89,298,0.82,0.78,0.86,False
+Predicted negative,External,NEK5 binding,SMOTE RF,241,19,222,0.80,0.71,0.89,False
+Predicted negative,External,NEK5 binding,SMOTE GP-M,341,67,274,0.83,0.78,0.88,False
+Predicted negative,External,NEK5 binding,UNDER RF,187,3,184,0.48,0.40,0.55,True
+Predicted negative,External,NEK5 binding,UNDER GP-M,177,4,173,0.77,0.53,0.96,True
+Predicted negative,External,NEK5 binding,ORIG BRF,189,4,185,0.73,0.21,0.99,True
+Predicted negative,External,NEK5 binding,ORIG BRF-W,163,3,160,0.28,0.14,0.47,True
+Predicted negative,External,NEK9 binding,ORIG RF,378,29,349,0.76,0.70,0.81,False
+Predicted negative,External,NEK9 binding,ORIG RF-W,364,27,337,0.86,0.83,0.90,False
+Predicted negative,External,NEK9 binding,ORIG GP-M,387,32,355,0.79,0.73,0.84,False
+Predicted negative,External,NEK9 binding,SMOTE RF,317,19,298,0.87,0.82,0.92,False
+Predicted negative,External,NEK9 binding,SMOTE GP-M,377,26,351,0.73,0.65,0.80,False
+Predicted negative,External,NEK9 binding,UNDER RF,153,0,153,,,,True
+Predicted negative,External,NEK9 binding,UNDER GP-M,172,1,171,0.50,0.43,0.57,True
+Predicted negative,External,NEK9 binding,ORIG BRF,211,0,211,,,,True
+Predicted negative,External,NEK9 binding,ORIG BRF-W,120,3,117,0.60,0.06,0.97,True
+Predicted negative,External,NEK2 inhibition,ORIG RF,387,31,356,0.72,0.66,0.78,False
+Predicted negative,External,NEK2 inhibition,ORIG RF-W,381,30,351,0.74,0.69,0.80,False
+Predicted negative,External,NEK2 inhibition,ORIG GP-M,387,31,356,0.87,0.82,0.91,False
+Predicted negative,External,NEK2 inhibition,SMOTE RF,314,22,292,0.85,0.79,0.91,False
+Predicted negative,External,NEK2 inhibition,SMOTE GP-M,374,31,343,0.79,0.73,0.85,False
+Predicted negative,External,NEK2 inhibition,UNDER RF,141,0,141,,,,True
+Predicted negative,External,NEK2 inhibition,UNDER GP-M,133,0,133,,,,True
+Predicted negative,External,NEK2 inhibition,ORIG BRF,204,1,203,0.67,0.60,0.73,True
+Predicted negative,External,NEK2 inhibition,ORIG BRF-W,129,3,126,0.75,0.29,0.99,True
+Predicted negative,External,NEK9 inhibition,ORIG RF,387,32,355,0.86,0.81,0.90,False
+Predicted negative,External,NEK9 inhibition,ORIG RF-W,386,32,354,0.82,0.77,0.87,False
+Predicted negative,External,NEK9 inhibition,ORIG GP-M,387,32,355,0.86,0.81,0.91,False
+Predicted negative,External,NEK9 inhibition,SMOTE RF,314,13,301,0.90,0.83,0.96,False
+Predicted negative,External,NEK9 inhibition,SMOTE GP-M,382,32,350,0.86,0.82,0.91,False
+Predicted negative,External,NEK9 inhibition,UNDER RF,323,13,310,0.94,0.87,0.98,False
+Predicted negative,External,NEK9 inhibition,UNDER GP-M,333,15,318,0.95,0.89,0.98,False
+Predicted negative,External,NEK9 inhibition,ORIG BRF,336,21,315,0.95,0.91,0.98,False
+Predicted negative,External,NEK9 inhibition,ORIG BRF-W,322,14,308,0.84,0.75,0.92,False
