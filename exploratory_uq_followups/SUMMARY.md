@@ -1,0 +1,79 @@
+# Exploratory UQ follow-ups (NEK paper)
+
+Status: exploratory. These analyses answer questions that came up while checking what the UQ results support.
+They are not written up for the paper and nothing here is final. Abstract wording is being handled separately
+(working draft: https://claude.ai/artifact/WNJ4L427V8PxkQcJAPknDc, not part of this branch).
+
+Data: core branch `akp_retrain_all` (head 1043906 when run), MFP models, external set = 387 shared NanoBRET
+compounds. Scripts read predictions with `git show akp_retrain_all:paper_results/...`, so run them from the repo
+root (or set GIT_DIR). Numbers below are external-set values unless stated.
+
+## Where it started: what does the work actually show?
+The question was whether the results amount to a contribution when "sampling strategy barely changes ROC-AUC" is
+already known (GHOST, Esposito et al., JCIM 2021, doi 10.1021/acs.jcim.1c00160, tested resampling on classification
+metrics only). The Sheet numbers gave a different angle: sampling leaves ranking alone (ROC-AUC holdout 0.91-0.94,
+external 0.73-0.81) but changes how well uncertainty flags errors. Error-detection AUROC (ED-AUROC, prob. SD) was
+0.79-0.84 for models trained on original or SMOTE data and 0.49-0.59 for undersampled and balanced RF models. Also
+found: RF SD is exactly sqrt(p(1-p)); GP and RF tied (0.81 each); ADdist alone detects errors poorly (0.27-0.57).
+Several earlier claims did not hold up and were dropped: SMOTE failing on external inhibition (ROC-AUC does not
+show it) and a GP holdout error-detection lead (an artifact of ORIG GP-M predicting almost no actives, recall 0.01).
+
+## Q1. Does the active-only ED-AUROC reversal hold beyond NEK5? (stepping stone, superseded by Q2)
+Why: the Sheet only had active-only numbers for NEK5, but the pattern looked consistent in the other datasets, which
+simply have fewer actives. Active-only means errors are missed actives.
+Did: `per_dataset.py` (per dataset x model), `pooled_bootstrap.py`, then `cluster_bootstrap.py` (pooled, 2000
+bootstrap resamples drawn by compound because NEK2/NEK9 binding and inhibition share the same external actives).
+Found: the direction holds in every dataset (undersampled/balanced models above original/SMOTE by +0.29 to +0.58
+externally), but per dataset it rests on 0-4 missed actives for the balanced models (NEK5 UNDER GP-M 0.92 = 4 of 89).
+Pooled: UNDER RF 0.92 (0.86-0.97), BRF 0.84, BRF-W 0.79, UNDER GP-M 0.78 vs SMOTE RF 0.53, SMOTE GP-M 0.38,
+ORIG RF-W 0.29, ORIG RF 0.24 (0.11-0.34); ORIG GP-M misses every external active and cannot be scored.
+Limit that led to Q2: active-only scores need the true label, so they cannot be applied to new compounds.
+Output: `ed_cluster_bootstrap.csv` (subset = active).
+
+## Q2. Can uncertainty be used prospectively? ED-AUROC split by predicted positive / predicted negative (supersedes Q1)
+Why: for use on new compounds the split has to depend only on what the model predicts. For RF the SD is also a
+function of the probability, so it was unclear whether uncertainty adds anything beyond the call itself.
+Did: the same cluster bootstrap with subsets pred_active and pred_inactive (columns in `ed_cluster_bootstrap.csv`).
+Found: among predicted negatives uncertainty flags the missed actives about equally well for every model (ED-AUROC
+0.64-0.83); among predicted positives it is weak for every model (0.42-0.66). For undersampled and balanced RF models
+78-84% of predicted positives are false positives, which is where their all-compound error detection collapses, and
+the inactives swamp the signal there. The active-only result is the predicted-negative side seen through the labels;
+the predicted pos/neg split is the version to use.
+
+## Q3. Is ADI (ADdist) related to GP uncertainty per compound, and is it complementary to model UQ?
+Why: the idea was that ADI captures a different dimension of uncertainty and may track GP uncertainty, implying
+something about how GPs learn and that ADI complements RF uncertainty.
+Did: `addist_vs_uq.py` (rank correlation of ADdist with SD, error detection of SD, ADdist and a rank average) and
+`gp_sd_vs_p_addist.py` (GP SD against sqrt(p(1-p)), then ADdist against the part of SD not explained by p).
+Found: raw correlations look inconsistent (median rho from -0.5 to 0.6 across models), because GP SD is 0.96-1.00
+rank-correlated with sqrt(p(1-p)). The part of GP SD beyond p does track ADdist in every GP model (median rho
+0.24-0.58) and is about 0 for RF. So GP uncertainty carries a training-set-distance term that RF's lacks. It does not
+help detect errors: adding ADdist to SD lowered ED-AUROC for 8 of 9 models, and among predicted actives GP SD ranks
+false hits slightly worse than the probability alone (UNDER GP-M 0.53 vs 0.57).
+
+## Q4. If UQ is not about calibration but about picking informative compounds, does uncertainty- or ADI-guided selection improve the model?
+Why: ADI at least flags compounds far from the training set, and uncertainty is often used to choose where to measure
+next.
+Did: a simulated acquisition experiment (code, results and its own summary are in `paper_results/active_learning/` on this
+branch; it was re-run on 18 Nov and reproduced the 28 Oct numbers exactly). For each of the six
+datasets the 387 external compounds were split 50/50 into pool and test (5 seeds). Each of ORIG RF, UNDER RF and UNDER
+GP-M picked 10 compounds per round for 5 rounds by random, uncertainty, ADI or top predicted probability ("exploit"),
+retrained, and was scored on the test half (ROC-AUC, PR-AUC).
+Found (paired vs random, mean +/- SD over 30 runs): ADI about -0.01 ROC-AUC, wins 9-16 of 30, a coin flip.
+Uncertainty is worse than random for the undersampled models (UNDER GP-M -0.048 +/- 0.065 ROC-AUC, 3 of 30 wins; UNDER
+RF -0.035) because their most uncertain compounds are ambiguous ones that turn out mostly inactive; for ORIG RF it
+acts like exploit (imbalance pushes probabilities toward 0, so the most uncertain are the likeliest actives).
+Exploit is the only consistent winner (+0.07 to +0.10 PR-AUC, 21-25 of 30 wins, about 14 actives per 50 vs 5 for
+random). Even random picks add +0.10 to +0.14 ROC-AUC; the original holdout barely moves (+0.002 to +0.008).
+
+## Caveats that apply across all of this
+- NanoBRET (cellular) pool/test labels vs biochemical training labels: gains mix new chemistry with assay adaptation.
+- NEK2 and NEK9 binding and inhibition share the same external actives and splits, so there are effectively 4
+  independent NEKs; pooled confidence intervals that ignore this are too narrow.
+- Few actives per test half (about 13-45): seed-to-seed spread exceeds every difference in Q4.
+- Q1-Q3 use the stored default predictions of the production models; nothing was retrained.
+
+## Open items
+- If error detection goes into the paper, use the predicted pos/neg split (Q2) with compound-resampled intervals, not the active-only numbers.
+- Q4 would need more seeds or an independent pool before any strong statement; as is it is a null result.
+- PKIS 0.1 uM conversion fix and the NEK9 near-duplicate holdout series are not in the paper text yet.
