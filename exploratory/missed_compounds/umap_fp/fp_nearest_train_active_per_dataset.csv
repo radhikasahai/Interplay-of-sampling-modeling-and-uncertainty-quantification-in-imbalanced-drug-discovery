@@ -1,0 +1,13 @@
+dataset,split,n_FPs,FP_n,FP_dist_to_nearest_train_active,FP_dist_to_nearest_train_inactive,FP_diff_active_minus_inactive,FP_sim_to_nearest_train_active,FP_sim_to_nearest_train_inactive,FP_dist_to_nearest_UNDER_train_inactive,other_inactive_n,other_inactive_dist_to_nearest_train_active,other_inactive_dist_to_nearest_train_inactive,other_inactive_diff_active_minus_inactive,other_inactive_sim_to_nearest_train_active,other_inactive_sim_to_nearest_train_inactive,other_inactive_dist_to_nearest_UNDER_train_inactive,active_cpd_n,active_cpd_dist_to_nearest_train_active,active_cpd_dist_to_nearest_train_inactive,active_cpd_diff_active_minus_inactive,active_cpd_sim_to_nearest_train_active,active_cpd_sim_to_nearest_train_inactive,active_cpd_dist_to_nearest_UNDER_train_inactive,AUROC_FP_closer_to_active_than_other_inactives,AUROC_FP_lower_active_minus_inactive_diff
+NEK2_binding,external,9,9,0.238,0.342,-0.104,0.762,0.658,0.805,347,0.652,0.495,0.156,0.348,0.505,0.714,31,0.599,0.591,0.008,0.401,0.409,0.681,0.993,0.981
+NEK2_binding,holdout,0,0,,,,,,,271,0.715,0.37,0.344,0.285,0.63,0.68,11,0.479,0.446,0.033,0.521,0.554,0.676,,
+NEK2_inhibition,external,0,0,,,,,,,356,0.666,0.552,0.114,0.334,0.448,0.714,31,0.619,0.601,0.018,0.381,0.399,0.713,,
+NEK2_inhibition,holdout,1,1,0.132,0.594,-0.461,0.868,0.406,0.764,377,0.722,0.319,0.403,0.278,0.681,0.551,27,0.252,0.415,-0.163,0.748,0.585,0.636,1.0,1.0
+NEK3_binding,external,23,23,0.241,0.497,-0.256,0.759,0.503,0.655,337,0.626,0.562,0.064,0.374,0.438,0.662,27,0.472,0.582,-0.109,0.528,0.418,0.663,0.952,0.896
+NEK3_binding,holdout,0,0,,,,,,,265,0.692,0.371,0.322,0.308,0.629,0.648,16,0.439,0.36,0.079,0.561,0.64,0.554,,
+NEK5_binding,external,13,13,0.31,0.415,-0.105,0.69,0.585,0.542,285,0.65,0.572,0.078,0.35,0.428,0.653,89,0.56,0.573,-0.013,0.44,0.427,0.651,0.996,0.931
+NEK5_binding,holdout,0,0,,,,,,,228,0.683,0.356,0.327,0.317,0.644,0.627,20,0.301,0.453,-0.152,0.699,0.547,0.625,,
+NEK9_binding,external,1,1,0.284,0.564,-0.281,0.716,0.436,0.674,354,0.618,0.525,0.094,0.382,0.475,0.715,32,0.543,0.532,0.011,0.457,0.468,0.7,0.942,0.966
+NEK9_binding,holdout,0,0,,,,,,,270,0.73,0.385,0.345,0.27,0.615,0.676,12,0.34,0.349,-0.009,0.66,0.651,0.722,,
+NEK9_inhibition,external,1,1,0.467,0.602,-0.136,0.533,0.398,0.602,354,0.702,0.655,0.047,0.298,0.345,0.715,32,0.571,0.587,-0.016,0.429,0.413,0.676,0.941,0.989
+NEK9_inhibition,holdout,0,0,,,,,,,72,0.783,0.34,0.442,0.217,0.66,0.548,7,0.183,0.386,-0.203,0.817,0.614,0.453,,

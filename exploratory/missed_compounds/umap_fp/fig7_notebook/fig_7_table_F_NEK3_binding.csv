@@ -1,0 +1,11 @@
+,"FPs
+cluster 0","FPs
+cluster 1","FPs
+cluster 21",all FPs,"other ext.
+inactives","external
+actives"
+n compounds,14,8,1,23,337,27
+median fp. distance,0.24,0.30,0.00,0.25,0.69,0.56
+min fp. distance,0.00,0.14,0.00,0.00,0.16,0.15
+max fp. distance,0.34,0.38,0.00,0.38,0.84,0.73
+median t-SNE distance,2.74,0.95,0.00,2.11,6.71,3.49

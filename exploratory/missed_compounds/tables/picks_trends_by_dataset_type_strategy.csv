@@ -1,0 +1,13 @@
+regime,set,dtype,ORIG,SMOTE,UNDER
+BA_threshold,external,binding,2.0,0.0,2.0
+BA_threshold,external,inhibition,0.5,0.0,1.5
+BA_threshold,holdout,binding,2.0,0.5,1.5
+BA_threshold,holdout,inhibition,2.0,0.0,0.0
+MCC_threshold,external,binding,2.0,0.5,1.5
+MCC_threshold,external,inhibition,1.0,1.0,0.0
+MCC_threshold,holdout,binding,2.0,0.0,2.0
+MCC_threshold,holdout,inhibition,1.0,0.0,0.0
+default_0.5,external,binding,0.3,0.8,2.8
+default_0.5,external,inhibition,0.0,0.5,1.5
+default_0.5,holdout,binding,0.3,0.7,3.0
+default_0.5,holdout,inhibition,0.7,0.7,0.7

@@ -1,0 +1,8 @@
+,cluster 0,cluster 1,cluster 21,all clusters
+train actives,6,6,2,14
+train inactives,2,3,14,19
+external actives,10,2,0,12
+"ext. inactives, called inactive",66,5,0,71
+ext. consistent FPs,14,8,1,23
+external total,90,15,1,106
+holdout members (not embedded),2,2,4,8
