@@ -1,8 +1,8 @@
 # Exploratory UQ follow-ups (NEK paper)
 
 Status: exploratory. These analyses answer questions that came up while checking what the UQ results support.
-They are not written up for the paper and nothing here is final. Abstract wording is being handled separately
-(working draft: https://claude.ai/artifact/WNJ4L427V8PxkQcJAPknDc, not part of this branch).
+They are not written up for the paper and nothing here is final. The abstract is being handled separately and
+later, since more changes are happening in the paper elsewhere; nothing here feeds it yet.
 
 Data: commit 5488adf, which `akp_retrain_all` pointed to on 18 Nov 2026 (that branch has since been deleted as
 merged; the commit stays reachable via main), MFP models, external set = 387 shared NanoBRET
@@ -41,6 +41,11 @@ Found: among predicted negatives uncertainty flags the missed actives about equa
 the inactives swamp the signal there. The active-only result is the predicted-negative side seen through the labels;
 the predicted pos/neg split is the version to use.
 
+Plots: the paper's Fig 8 already uses this split, not active-only -- `plots/paper_plots/fig_8_ED_bootstrap.py`
+(groups All / Predicted positive / Predicted negative) and `fig_8_table_4.ipynb`, with outputs
+`paper_figs/fig_8_*_ED_ROC_combined.png` and `fig_8_pooled_ED_AUROC_forest.png` (ADI variants of each), on
+`akp_exploratory_scripts`. There is no active-only figure, so the figures need no change on this point.
+
 ## Q3. Is ADI (ADdist) related to GP uncertainty per compound, and is it complementary to model UQ?
 Why: the idea was that ADI captures a different dimension of uncertainty and may track GP uncertainty, implying
 something about how GPs learn and that ADI complements RF uncertainty.
@@ -55,8 +60,8 @@ false hits slightly worse than the probability alone (UNDER GP-M 0.53 vs 0.57).
 ## Q4. If UQ is not about calibration but about picking informative compounds, does uncertainty- or ADI-guided selection improve the model?
 Why: ADI at least flags compounds far from the training set, and uncertainty is often used to choose where to measure
 next.
-Did: a simulated acquisition experiment (code, results and its own summary are in `paper_results/active_learning/` on this
-branch; it was re-run on 18 Nov and reproduced the 28 Oct numbers exactly). For each of the six
+Did: a simulated acquisition experiment (code, results and its own summary are in `active_learning/` next to this
+file; it was re-run on 18 Nov and reproduced the 28 Oct numbers exactly). For each of the six
 datasets the 387 external compounds were split 50/50 into pool and test (5 seeds). Each of ORIG RF, UNDER RF and UNDER
 GP-M picked 10 compounds per round for 5 rounds by random, uncertainty, ADI or top predicted probability ("exploit"),
 retrained, and was scored on the test half (ROC-AUC, PR-AUC).

@@ -188,7 +188,7 @@ gitignored build products, so a fresh checkout does not have them. Point
 `main/create_datasets.py`):
 
 ```sh
-cd paper_results/active_learning
+cd exploratory/uq_followups/active_learning
 python run_active_learning.py --data-root /path/to/ATOM_2026v1/datasets
 python summarize_al.py
 ```

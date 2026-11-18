@@ -41,7 +41,9 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[1]
+# Repo root, found by walking up rather than by a fixed number of parents: this folder
+# has already moved once (paper_results/active_learning -> exploratory/uq_followups/active_learning).
+REPO = next(q for q in (HERE, *HERE.parents) if (q / 'main').is_dir() and (q / 'plots').is_dir())
 sys.path.insert(0, str(REPO / "main"))
 sys.path.insert(0, str(REPO / "plots"))
 
