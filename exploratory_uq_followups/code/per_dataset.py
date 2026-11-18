@@ -1,9 +1,15 @@
 import pandas as pd, numpy as np, subprocess, io
 
+# Predictions are read out of git rather than the working tree. Pinned to a commit,
+# not a branch name: akp_retrain_all pointed here on 18 Nov 2026 and has since been
+# deleted as a merged branch, which broke the earlier `git show akp_retrain_all:...`.
+# 5488adf stays reachable via main.
+PRED_REF = '5488adf'
+
 def load(s):
     out = []
     for m in ['RF', 'GP']:
-        t = subprocess.run(['git', 'show', f'akp_retrain_all:paper_results/all_{m}_prod_{s}_preds.csv'],
+        t = subprocess.run(['git', 'show', f'{PRED_REF}:paper_results/all_{m}_prod_{s}_preds.csv'],
                            capture_output=True, text=True).stdout
         d = pd.read_csv(io.StringIO(t))
         if m == 'GP':

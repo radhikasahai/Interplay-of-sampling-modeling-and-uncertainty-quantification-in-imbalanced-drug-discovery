@@ -4,8 +4,9 @@ Status: exploratory. These analyses answer questions that came up while checking
 They are not written up for the paper and nothing here is final. Abstract wording is being handled separately
 (working draft: https://claude.ai/artifact/WNJ4L427V8PxkQcJAPknDc, not part of this branch).
 
-Data: core branch `akp_retrain_all` (head 1043906 when run), MFP models, external set = 387 shared NanoBRET
-compounds. Scripts read predictions with `git show akp_retrain_all:paper_results/...`, so run them from the repo
+Data: commit 5488adf, which `akp_retrain_all` pointed to on 18 Nov 2026 (that branch has since been deleted as
+merged; the commit stays reachable via main), MFP models, external set = 387 shared NanoBRET
+compounds. Scripts read predictions with `git show 5488adf:paper_results/...`, so run them from the repo
 root (or set GIT_DIR). Numbers below are external-set values unless stated.
 
 ## Where it started: what does the work actually show?
