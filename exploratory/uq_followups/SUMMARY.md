@@ -82,4 +82,6 @@ random). Even random picks add +0.10 to +0.14 ROC-AUC; the original holdout bare
 ## Open items
 - If error detection goes into the paper, use the predicted pos/neg split (Q2) with compound-resampled intervals, not the active-only numbers.
 - Q4 would need more seeds or an independent pool before any strong statement; as is it is a null result.
-- PKIS 0.1 uM conversion fix and the NEK9 near-duplicate holdout series are not in the paper text yet.
+- The NEK9 near-duplicate holdout series is not in the paper text yet.
+- PKIS 0.1 uM conversion: no open paper item. Noted here only so the provenance of these numbers is traceable --
+  everything in this folder was computed from the current labels, so nothing here mixes label versions.
