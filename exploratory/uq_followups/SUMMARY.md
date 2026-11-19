@@ -7,6 +7,23 @@ later, since more changes are happening in the paper elsewhere; nothing here fee
 Data: `paper_results/` as of main commit 5488adf (the old `akp_retrain_all` tip, 18 Nov 2026), MFP models, external set = 387 shared NanoBRET
 compounds. Scripts read `paper_results/all_{RF,GP}_prod_{holdout,external}_preds.csv` by path from the repo root, so the numbers change if those files change (for example after the inhibition retrain). Numbers below are external-set values unless stated.
 
+## Which numbers are pre-retrain (not rerun as of 2026-11-19)
+Main now has the retrained NEK2 and NEK9 inhibition models (main `1cd31ac`). Nothing in this folder was rerun on them, and
+the abstract thread flagged two further issues, so treat the numbers below as stale until Amanda decides on a rerun.
+- **Q1, Q2 (ED-AUROC, pred pos/neg, pooled bootstraps):** computed from the old stored predictions (main `5488adf`). Every
+  NEK2 and NEK9 inhibition number is pre-retrain, and so is every pooled number (pooled over all six datasets). The binding
+  datasets' models were not retrained, so their per-dataset numbers should be unaffected.
+- **Q3 (ADdist vs uncertainty):** pre-retrain for the inhibition datasets, and also computed before `paper_results/` ADdist was
+  recomputed with the new ADI (`85d8a80`, 2026-11-03), so the ADdist columns are stale for every dataset. Regenerate before
+  quoting.
+- **Q4 (simulated active learning):** the NEK2 and NEK9 inhibition runs started from the old inhibition training split, so
+  their rows and every pooled number are pre-retrain. The ADI arm uses Euclidean distance rather than the paper's Tanimoto
+  (see Caveats), so it is not the paper's ADI. Random, uncertainty and exploit arms are unaffected by that, but not by the
+  split. Binding-dataset rows should be unaffected by the retrain.
+- **"Where it started":** the Sheet-based ranges (ROC-AUC 0.91-0.94 holdout, 0.73-0.81 external; ED-AUROC 0.79-0.84 and
+  0.49-0.59) predate the retrain. The reruns elsewhere give external ROC-AUC up to 0.82 for the best model.
+- **Not affected by the retrain:** the external pool/test split tables (they depend on external labels only).
+
 ## Where it started: what does the work actually show?
 The question was whether the results amount to a contribution when "sampling strategy barely changes ROC-AUC" is
 already known (GHOST, Esposito et al., JCIM 2021, doi 10.1021/acs.jcim.1c00160, tested resampling on classification
