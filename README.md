@@ -61,7 +61,6 @@ python prep_external.py
 
 Needs step 1 (it reads `../1_deduplicated/` and `../2_pickled_scalers/`) and writes
 `{NEK}_{MFP,MOE}_external.csv` next to the NanoBRET input. MOE external files exist for the binding NEKs only.
-`prep_external_1.py` is an earlier variant of the same script and is not used.
 
 ### 3. K-fold cross-validation (`main/run_RF_kfold.py`, `main/run_GP_kfold.py`)
 

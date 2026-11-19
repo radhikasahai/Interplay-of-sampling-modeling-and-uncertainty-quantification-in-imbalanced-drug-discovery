@@ -4,20 +4,23 @@ channels:
   - conda-forge
   - defaults
 
+# Versions match the environment that produced the paper results (Python 3.10.14).
 dependencies:
   - python=3.10
-  - numpy
-  - pandas
-  - scipy
-  - scikit-learn
-  - matplotlib
-  - seaborn
-  - jupyterlab
-  - joblib
-  - rdkit
-  - pytorch
+  - numpy=2.2.6
+  - pandas=2.3.3
+  - scipy=1.15.3
+  - scikit-learn=1.7.2
+  - matplotlib=3.10.8
+  - seaborn=0.13.2
+  - jupyterlab=4.5.6
+  - nbconvert=7.17.1
+  - nbformat=5.10.4
+  - joblib=1.5.3
+  - rdkit=2026.03.1
+  - pytorch=2.11.0
   - gpytorch=1.15.2
-  - pip
   - imbalanced-learn=0.14.1
-  - umap-learn
-
+  - umap-learn=0.5.12
+  - pytest=9.2.0
+  - pip
