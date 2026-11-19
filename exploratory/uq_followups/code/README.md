@@ -1,7 +1,6 @@
-Exploratory UQ follow-ups (see ../SUMMARY.md). Run from the ATOM_2026v1 repo root, or set GIT_DIR=<repo>/.git.
-Predictions are read with `git show 5488adf:paper_results/all_{RF,GP}_prod_{holdout,external}_preds.csv`
-(PRED_REF in per_dataset.py). Pinned to the commit, not to `akp_retrain_all`, which pointed here on
-18 Nov 2026 and was then deleted as a merged branch; 5488adf stays reachable via main.
+Exploratory UQ follow-ups (see ../SUMMARY.md). Scripts can be run from any folder.
+Predictions are read by path from `<repo>/paper_results/all_{RF,GP}_prod_{holdout,external}_preds.csv`
+(`PRED_DIR` in per_dataset.py); the numbers in ../SUMMARY.md came from paper_results at main commit 5488adf.
 Pure pandas/numpy (no sklearn/scipy needed).
 - per_dataset.py: ED-AUROC (prob. SD) per dataset x model, all compounds and actives only; also the shared loader.
 - pooled_bootstrap.py: actives pooled across datasets, plain bootstrap (superseded by cluster_bootstrap.py).

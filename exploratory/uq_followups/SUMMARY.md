@@ -4,10 +4,8 @@ Status: exploratory. These analyses answer questions that came up while checking
 They are not written up for the paper and nothing here is final. The abstract is being handled separately and
 later, since more changes are happening in the paper elsewhere; nothing here feeds it yet.
 
-Data: commit 5488adf, which `akp_retrain_all` pointed to on 18 Nov 2026 (that branch has since been deleted as
-merged; the commit stays reachable via main), MFP models, external set = 387 shared NanoBRET
-compounds. Scripts read predictions with `git show 5488adf:paper_results/...`, so run them from the repo
-root (or set GIT_DIR). Numbers below are external-set values unless stated.
+Data: `paper_results/` as of main commit 5488adf (the old `akp_retrain_all` tip, 18 Nov 2026), MFP models, external set = 387 shared NanoBRET
+compounds. Scripts read `paper_results/all_{RF,GP}_prod_{holdout,external}_preds.csv` by path from the repo root, so the numbers change if those files change (for example after the inhibition retrain). Numbers below are external-set values unless stated.
 
 ## Where it started: what does the work actually show?
 The question was whether the results amount to a contribution when "sampling strategy barely changes ROC-AUC" is

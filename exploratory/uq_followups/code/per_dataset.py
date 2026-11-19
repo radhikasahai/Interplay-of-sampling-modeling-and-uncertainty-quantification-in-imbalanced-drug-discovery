@@ -1,17 +1,15 @@
-import pandas as pd, numpy as np, subprocess, io
+import pandas as pd, numpy as np
+from pathlib import Path
 
-# Predictions are read out of git rather than the working tree. Pinned to a commit,
-# not a branch name: akp_retrain_all pointed here on 18 Nov 2026 and has since been
-# deleted as a merged branch, which broke the earlier `git show akp_retrain_all:...`.
-# 5488adf stays reachable via main.
-PRED_REF = '5488adf'
+# Predictions are read straight from the repo's paper_results/ folder (repo root is three levels up
+# from this file: exploratory/uq_followups/code/). Numbers in ../SUMMARY.md were produced from the
+# paper_results at main commit 5488adf; rerun after paper_results changes (e.g. the inhibition retrain).
+PRED_DIR = Path(__file__).resolve().parents[3] / 'paper_results'
 
 def load(s):
     out = []
     for m in ['RF', 'GP']:
-        t = subprocess.run(['git', 'show', f'{PRED_REF}:paper_results/all_{m}_prod_{s}_preds.csv'],
-                           capture_output=True, text=True).stdout
-        d = pd.read_csv(io.StringIO(t))
+        d = pd.read_csv(PRED_DIR / f'all_{m}_prod_{s}_preds.csv')
         if m == 'GP':
             d['model'] = d['model'] + '_GP'
             d = d[d.model.str.contains('GP_M')]
