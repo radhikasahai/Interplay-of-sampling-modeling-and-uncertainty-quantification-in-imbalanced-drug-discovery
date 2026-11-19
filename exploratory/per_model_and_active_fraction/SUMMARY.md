@@ -86,6 +86,16 @@ for ORIG, UNDER and SMOTE models alike. The number of training actives shows no 
 - Within the four binding datasets, NEK3 and NEK9 swap places.
 - The ORIG dataset files are not committed, so training counts come from the ORIG train results in `paper_results/`.
 
+## Regenerating the figures
+The PNGs are not committed (the scripts write them). From this folder, with `../../paper_results/` present:
+
+```
+python plot_active_fraction_vs_auc.py           # active_fraction_vs_roc_auc.png (+ csv, prints the correlations)
+python plot_metric_by_model.py                  # roc_auc_by_model.png, metrics_by_model.png (+ prints Friedman test)
+python plot_external_metric_profiles.py external # final_model_metric_profiles_external.png
+python plot_external_metric_profiles.py holdout  # final_model_metric_profiles_holdout.png
+```
+
 ## Status
 
 - Suggested text is only in `active_fraction_vs_roc_auc.md` and a Claude Doc; the paper is unchanged.

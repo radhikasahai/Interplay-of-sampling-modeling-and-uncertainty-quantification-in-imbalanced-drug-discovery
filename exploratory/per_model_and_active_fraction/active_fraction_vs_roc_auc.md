@@ -4,7 +4,7 @@ Datasets with a higher fraction of actives in the training data gave higher ROC-
 trend is the same for ORIG, UNDER and SMOTE models, so rebalancing the training set did not remove it. The number of
 training actives shows no such trend. With six related datasets this is a descriptive trend, not a test.
 
-![Training active fraction vs ROC-AUC](active_fraction_vs_roc_auc.png)
+(Figure not committed: run `python plot_active_fraction_vs_auc.py` to generate `active_fraction_vs_roc_auc.png`.)
 
 Run `python plot_active_fraction_vs_auc.py` from this folder. It reads `../../paper_results/`, writes the figure and
 `active_fraction_vs_roc_auc.csv` (gitignored, one row per evaluation set, strategy and NEK dataset) and prints the
