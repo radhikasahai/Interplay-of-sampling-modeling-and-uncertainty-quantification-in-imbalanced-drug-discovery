@@ -60,7 +60,8 @@ Why: ADI at least flags compounds far from the training set, and uncertainty is 
 next.
 Did: a simulated acquisition experiment (code, results and its own summary are in `active_learning/` next to this
 file; it was re-run on 18 Nov and reproduced the 28 Oct numbers exactly). For each of the six
-datasets the 387 external compounds were split 50/50 into pool and test (5 seeds). Each of ORIG RF, UNDER RF and UNDER
+datasets the 387 external compounds were split 50/50 into pool and test, stratified on that NEK's own active
+labels (5 seeds). Each of ORIG RF, UNDER RF and UNDER
 GP-M picked 10 compounds per round for 5 rounds by random, uncertainty, ADI or top predicted probability ("exploit"),
 retrained, and was scored on the test half (ROC-AUC, PR-AUC).
 Found (paired vs random, mean +/- SD over 30 runs): ADI about -0.01 ROC-AUC, wins 9-16 of 30, a coin flip.
@@ -72,11 +73,64 @@ random). Even random picks add +0.10 to +0.14 ROC-AUC; the original holdout bare
 Note: this would need more seeds or an independent pool before any strong statement carries; as it stands it is
 a null result, not evidence that uncertainty- or ADI-guided selection cannot work.
 
+Are the per-NEK differences real, or an artifact of which compounds were drawn? Not an artifact of prevalence. The
+draw is stratified on each dataset's own labels, so the active counts are the same in every seed (min == max below)
+and the subset prevalence matches the dataset's own to within one compound, 387 being odd; only *which* compounds
+differ between seeds. `split_checks.py` reproduces all three tables from `al_rounds.csv`.
+
+| dataset | pool | test | pool actives | test actives | dataset % | test % (all seeds) |
+|---|---|---|---|---|---|---|
+| NEK2 binding / inhibition | 193 | 194 | 15 | 16 | 8.0 | 8.2 |
+| NEK3 binding | 193 | 194 | 13 | 14 | 7.0 | 7.2 |
+| NEK5 binding | 193 | 194 | 44 | 45 | 23.0 | 23.2 |
+| NEK9 binding / inhibition | 193 | 194 | 16 | 16 | 8.3 | 8.2 |
+
+All six datasets score the same 387 compounds in the same order, but the splits differ between NEKs because the labels
+do: pool overlap at seed 0 is 91-127 of 193, and is 193/193 only for NEK2 binding vs inhibition and NEK9 binding vs
+inhibition, which share external labels. Delta vs random is in any case a paired within-dataset difference (same
+split, same seed, same round-0 model), so dataset prevalence cancels out of it.
+
+Across the six datasets delta vs random does not track the number of test actives, and the between-dataset spread is
+smaller than the seed-to-seed noise within a single cell (every ratio below 1), so no individual cell -- including
+UNDER GP-M uncertainty at -0.140 on NEK9 binding -- should be read as a real per-NEK effect:
+
+| metric | strategy | within-cell seed SD | between-dataset SD | ratio | Spearman vs test actives |
+|---|---|---|---|---|---|
+| ROC-AUC | uncertainty | 0.041 | 0.031 | 0.75 | -0.17 |
+| ROC-AUC | ADI | 0.043 | 0.026 | 0.59 | -0.34 |
+| ROC-AUC | exploit | 0.046 | 0.010 | 0.22 | +0.34 |
+| PR-AUC | uncertainty | 0.105 | 0.093 | 0.88 | -0.17 |
+| PR-AUC | ADI | 0.123 | 0.068 | 0.56 | +0.17 |
+| PR-AUC | exploit | 0.116 | 0.055 | 0.48 | +0.17 |
+
+What the per-NEK raw gains do track is how much room the model had to improve, not prevalence:
+
+| dataset | round-0 ROC-AUC | mean gain | test actives |
+|---|---|---|---|
+| NEK2 binding | 0.645 | +0.251 | 16 |
+| NEK2 inhibition | 0.745 | +0.166 | 16 |
+| NEK3 binding | 0.751 | +0.065 | 14 |
+| NEK9 binding | 0.758 | +0.094 | 16 |
+| NEK5 binding | 0.824 | +0.014 | 45 |
+| NEK9 inhibition | 0.862 | +0.055 | 16 |
+
+Spearman(round-0 ROC-AUC, gain) = -0.89 against -0.34 for test actives. The only quantity prevalence does drive is the
+number of actives acquired (Spearman +0.85 for every strategy), which is trivial: a richer pool yields richer picks.
+NEK5 is both the highest-prevalence and a high-starting set, so with four independent NEKs headroom and prevalence
+cannot be fully separated, but headroom gives much the stronger ordering.
+
 ## Caveats that apply across all of this
 - NanoBRET (cellular) pool/test labels vs biochemical training labels: gains mix new chemistry with assay adaptation.
 - NEK2 and NEK9 binding and inhibition share the same external actives and splits, so there are effectively 4
   independent NEKs; pooled confidence intervals that ignore this are too narrow.
 - Few actives per test half (about 13-45): seed-to-seed spread exceeds every difference in Q4.
+- Raw PR-AUC is not comparable across NEKs: its baseline is the prevalence itself (23% for NEK5 against 7-8%
+  elsewhere). Only the within-NEK delta vs random compares across datasets.
+- The Q4 ADI arm ranks by *Euclidean* ADI: run_active_learning.py calls calc_AD_kmean_dist_new(X, poolX, k=7) and
+  takes the dist_metric default. Since 27c71f2 the paper's ADI on MFP is Tanimoto (dist_metric='jaccard'), so the Q4
+  ADI strategy is no longer the paper's ADI. Re-running just that arm under jaccard is 90 of the 360 runs, a few
+  minutes; random, uncertainty and exploit are unaffected. Likewise the Q3 numbers above were computed before the
+  ADdist in paper_results/ was recomputed with the new ADI (85d8a80), so regenerate them before quoting them.
 - Q1-Q3 use the stored default predictions of the production models; nothing was retrained.
 - Error detection in the paper already uses the predicted pos/neg split with compound-resampled 95% CIs, per-dataset
   numbers in the SI (plots/paper_plots/fig_8_ED_bootstrap.py writes table_S10_per_dataset_ED_bootstrap.csv, and the
