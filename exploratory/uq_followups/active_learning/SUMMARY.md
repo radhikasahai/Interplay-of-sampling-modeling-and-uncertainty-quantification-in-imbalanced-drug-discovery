@@ -201,3 +201,6 @@ compound's mean distance to its k nearest training compounds unchanged.
 
 Runtime: ~8 minutes with `--n-jobs 10` on an M-series Mac; ~15 minutes
 competing with other work.
+
+## Generated files
+`al_summary.csv`, `al_summary_pooled.csv`, `al_holdout_check.csv` and `al_per_seed.csv` are written by `python summarize_al.py` from `al_rounds.csv` and are not committed. `al_rounds.csv` is the raw simulation output of `run_active_learning.py` (slow to regenerate), so it stays committed.
