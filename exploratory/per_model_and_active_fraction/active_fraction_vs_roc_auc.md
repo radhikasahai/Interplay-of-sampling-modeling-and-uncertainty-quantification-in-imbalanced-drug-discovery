@@ -10,9 +10,8 @@ Run `python plot_active_fraction_vs_auc.py` from this folder. It reads `../../pa
 `active_fraction_vs_roc_auc.csv` (gitignored, one row per evaluation set, strategy and NEK dataset) and prints the
 Spearman correlations. The figure is 6.5" wide with the shared paper font sizes.
 
-> **Provisional.** The NEK2 and NEK9 inhibition models are being retrained on a corrected split. The inhibition rows
-> (training active fractions and ROC-AUC) and the correlations below will change when that lands; rerun the script
-> and update the text then.
+> **Updated 2026-11-19** on the retrained NEK2 and NEK9 inhibition models (main `1cd31ac`). The inhibition rows and the
+> correlations were recomputed; the suggested text below uses the new numbers.
 
 ## Numbers
 
@@ -21,20 +20,20 @@ GP-M, RF). CV is the mean over 10 repeats of 5-fold cross-validation.
 
 | NEK dataset | Training actives (%) | Training actives (n) | ROC-AUC CV | ROC-AUC holdout | ROC-AUC external |
 | --- | --- | --- | --- | --- | --- |
-| NEK2 binding | 4.1 | 46 | 0.78 | 0.85 | 0.69 |
-| NEK9 binding | 4.3 | 49 | 0.80 | 0.92 | 0.77 |
-| NEK3 binding | 5.8 | 65 | 0.73 | 0.88 | 0.76 |
-| NEK2 inhibition | 6.9 | 112 | 0.93 | 0.98 | 0.77 |
+| NEK2 binding | 4.1 | 46 | 0.77 | 0.85 | 0.69 |
+| NEK9 binding | 4.4 | 49 | 0.80 | 0.92 | 0.77 |
+| NEK3 binding | 5.8 | 65 | 0.73 | 0.87 | 0.76 |
+| NEK2 inhibition | 6.9 | 111 | 0.93 | 0.96 | 0.74 |
 | NEK5 binding | 7.8 | 77 | 0.85 | 0.96 | 0.82 |
-| NEK9 inhibition | 10.5 | 33 | 0.98 | 1.00 | 0.86 |
+| NEK9 inhibition | 10.2 | 32 | 0.98 | 0.99 | 0.87 |
 
 Spearman ρ between training active fraction and mean ROC-AUC (n = 6 datasets):
 
 | | All 12 models | ORIG | UNDER | SMOTE | ρ with number of actives (all 12) |
 | --- | --- | --- | --- | --- | --- |
 | Cross-validation | 0.77 | 0.77 | 0.77 | 0.89 | −0.03 |
-| Holdout | 0.89 | 0.89 | 0.89 | 0.89 | 0.09 |
-| External | 0.83 | 0.94 | 0.94 | 0.77 | −0.14 |
+| Holdout | 0.89 | 0.94 | 0.89 | 0.89 | 0.09 |
+| External | 0.77 | 0.83 | 0.83 | 0.77 | −0.26 |
 
 ## Suggested paper text
 
@@ -45,11 +44,11 @@ Not yet in the paper. The text is a suggestion for Section 4.2, Section 5.1 and 
 > Differences among datasets followed the proportion of actives in the training data more closely than the number of
 > actives (Table 2). Averaged over the 12 MFP model configurations, cross-validation ROC-AUC was 0.73–0.80 for the
 > three binding datasets with 4.1–5.8% actives and 0.98 for NEK9 inhibition, the dataset with the largest active
-> fraction (10.5%). The final models showed the same association on the random holdout sets and on the four external
-> NanoBRET datasets (Spearman ρ = 0.89 and 0.83, respectively; Fig. X), and it held for ORIG, UNDER and SMOTE models
+> fraction (10.2%). The final models showed the same association on the random holdout sets and on the four external
+> NanoBRET datasets (Spearman ρ = 0.89 and 0.77, respectively; Fig. X), and it held for ORIG, UNDER and SMOTE models
 > considered separately. The absolute number of training actives, by contrast, was unrelated to ROC-AUC (ρ = 0.09 on
-> holdout and −0.14 on external data). NEK2 inhibition had the most training actives (112) but an intermediate
-> external ROC-AUC of 0.77, whereas NEK9 inhibition had the fewest (33) and the highest external ROC-AUC (0.86).
+> holdout and −0.26 on external data). NEK2 inhibition had the most training actives (111) but a lower-middle
+> external ROC-AUC of 0.74, whereas NEK9 inhibition had the fewest (32) and the highest external ROC-AUC (0.87).
 > Because only six related datasets are compared, we report this association as a descriptive trend (Section 5.4).
 
 **Section 5.1**, new paragraph after the Dal Pozzolo paragraph:
@@ -67,10 +66,10 @@ Not yet in the paper. The text is a suggestion for Section 4.2, Section 5.1 and 
 unrelated drug-discovery datasets.":
 
 > The same caution applies to the association between training active fraction and ROC-AUC. It is partly confounded
-> with assay type, because the two inhibition datasets are among the three with the highest active fractions (10.5%
-> and 6.9%, with NEK5 binding at 7.8%). Holdout ROC-AUC for NEK9 inhibition (1.00) is likely inflated because most of
+> with assay type, because the two inhibition datasets are among the three with the highest active fractions (10.2%
+> and 6.9%, with NEK5 binding at 7.8%). Holdout ROC-AUC for NEK9 inhibition (0.99) is likely inflated because most of
 > its seven holdout actives are near-duplicates of training compounds, so the association is better supported by the
-> external ROC-AUC, which ranged from 0.69 for NEK2 binding to 0.86 for NEK9 inhibition. We did not use PR-AUC or MCC
+> external ROC-AUC, which ranged from 0.69 for NEK2 binding to 0.87 for NEK9 inhibition. We did not use PR-AUC or MCC
 > for this comparison because the external prevalence of NEK5 actives (0.23) is about three times that of the other
 > targets (0.07–0.08). Within the four binding datasets, NEK2 had the lowest and NEK5 the highest ROC-AUC, consistent
 > with their active fractions, while NEK3 and NEK9 were out of order.
@@ -87,8 +86,8 @@ unrelated drug-discovery datasets.":
 
 ## Caveats
 
-- With n = 6, ρ = 0.83 is a trend. The text does not use p-values.
-- NEK9 inhibition's holdout ROC-AUC of 1.00 comes from near-duplicate actives, so the argument leans on external
+- With n = 6, ρ = 0.77 (external, all models) is a trend. The text does not use p-values.
+- NEK9 inhibition's holdout ROC-AUC of 0.99 comes from near-duplicate actives, so the argument leans on external
   ROC-AUC.
 - Binding vs inhibition assay type overlaps with active fraction.
 - ROC-AUC is the metric for this comparison. External PR-AUC and MCC mostly track NEK5's external prevalence of 0.23.

@@ -4,10 +4,8 @@ Two exploratory analyses on the final MFP models (12 configurations: ORIG GP-RBF
 and SMOTE GP-RBF, GP-M, RF) across the six NEK datasets, on the random holdout set and the external NanoBRET data
 (4 datasets: NEK2, NEK3, NEK5, NEK9 binding targets). Both read `paper_results/`. Nothing here is in the paper yet.
 
-> **Provisional.** The NEK2 and NEK9 inhibition models are being retrained on a corrected split. Every number below
-> that involves an inhibition dataset (its training active fraction, its ROC-AUC, and the rankings and correlations
-> built on them) will change when the retrain lands. Rerun the three scripts on the new results and update this file
-> before using any number in the paper.
+> **Updated 2026-11-19** after merging main with the retrained NEK2 and NEK9 inhibition models (main `1cd31ac`): the
+> three scripts were rerun and every number below is from the new `paper_results/`.
 
 Scripts live in this folder (`exploratory/per_model_and_active_fraction/`, moved from `plots/external_metric_profiles/`), are run from here, and read `../../paper_results/`.
 
@@ -30,12 +28,13 @@ as best.
 
 | | Range of model means | Friedman test over the 6 datasets |
 | --- | --- | --- |
-| External | 0.73 (UNDER RF) to 0.82 (ORIG GP-RBF) | χ² = 22.6, p = 0.02 |
-| Holdout | 0.91 to 0.94 | χ² = 13.6, p = 0.26 |
+| External | 0.74 (UNDER RF, ORIG BRF-W) to 0.82 (ORIG GP-RBF) | χ² = 22.8, p = 0.019 |
+| Holdout | 0.91 to 0.94 | χ² = 6.1, p = 0.86 |
 
-- External: ORIG GP-RBF has the highest mean (0.82) and best mean rank (3.2 of 12), followed by ORIG GP-M, ORIG RF-W
-  and SMOTE RF at 0.80 to 0.81. The Friedman test finds some difference, but the largest rank gap (ORIG GP-RBF vs
-  UNDER RF, 6.7) falls just short of the Nemenyi critical difference (6.8), so no pair differs significantly.
+- External: ORIG GP-RBF has the highest mean (0.82) and best mean rank (3.2 of 12), followed by ORIG GP-M (0.81), SMOTE RF
+  (0.80) and ORIG RF-W (0.79). The Friedman test finds some difference. The largest mean-rank gap (ORIG GP-RBF 3.2 vs
+  ORIG BRF-W 10.3, 7.2) is just above the Nemenyi critical difference (6.8, computed by hand: 12 models, 6 datasets,
+  α = 0.05), and no other pair reaches it, so only that one pair differs significantly (before the retrain, none did).
 - Holdout: all 12 models sit between 0.91 and 0.94.
 - The dataset matters far more than the model. NEK9 inhibition and NEK5 binding are always near the top and NEK2
   binding is always near the bottom.
@@ -49,8 +48,7 @@ as best.
 - Six datasets are related (shared compounds, one kinase family), so they are not independent replicates.
 - NEK5's external prevalence is 0.23 against 0.07 to 0.08 for the others, so external PR-AUC, precision and MCC mostly
   track prevalence. ROC-AUC is the metric to compare on.
-- Holdout ROC-AUC for NEK9 inhibition (1.00) comes from near-duplicate actives.
-- NEK2 and NEK9 inhibition rows are provisional (see the note at the top).
+- Holdout ROC-AUC for NEK9 inhibition (0.99) comes from near-duplicate actives.
 
 ## 2. Does the training active fraction track performance?
 
@@ -70,27 +68,26 @@ for ORIG, UNDER and SMOTE models alike. The number of training actives shows no 
 | Spearman ρ (n = 6) | All 12 models | ORIG | UNDER | SMOTE | Number of actives |
 | --- | --- | --- | --- | --- | --- |
 | Cross-validation | 0.77 | 0.77 | 0.77 | 0.89 | −0.03 |
-| Holdout | 0.89 | 0.89 | 0.89 | 0.89 | 0.09 |
-| External | 0.83 | 0.94 | 0.94 | 0.77 | −0.14 |
+| Holdout | 0.89 | 0.94 | 0.89 | 0.89 | 0.09 |
+| External | 0.77 | 0.83 | 0.83 | 0.77 | −0.26 |
 
 - Order of external ROC-AUC: NEK2 binding (4.1% actives, 0.69) < NEK3 and NEK9 binding < NEK5 binding (7.8%, 0.82) <
-  NEK9 inhibition (10.5%, 0.86).
-- NEK2 inhibition has the most training actives (112) and an intermediate external ROC-AUC (0.77). NEK9 inhibition has
-  the fewest (33) and the highest (0.86).
+  NEK9 inhibition (10.2%, 0.87).
+- NEK2 inhibition has the most training actives (111) and a lower-middle external ROC-AUC (0.74). NEK9 inhibition has
+  the fewest (32) and the highest (0.87).
 - Rebalancing changed recall and specificity but not which datasets were hardest to rank.
 
 **Caveats.**
 
-- With n = 6 this is a descriptive trend, not a test; ρ = 0.83 on six points is not significant at conventional
+- With n = 6 this is a descriptive trend, not a test; ρ = 0.77 on six points is not significant at conventional
   levels.
 - Binding vs inhibition assay type overlaps with active fraction.
-- NEK9 inhibition's holdout ROC-AUC of 1.00 is inflated by near-duplicates, so the argument rests on external ROC-AUC.
+- NEK9 inhibition's holdout ROC-AUC of 0.99 is inflated by near-duplicates, so the argument rests on external ROC-AUC.
 - Within the four binding datasets, NEK3 and NEK9 swap places.
-- The inhibition active fractions and ROC-AUC values are provisional until the corrected-split retrain lands.
 - The ORIG dataset files are not committed, so training counts come from the ORIG train results in `paper_results/`.
 
 ## Status
 
 - Suggested text is only in `active_fraction_vs_roc_auc.md` and a Claude Doc; the paper is unchanged.
-- After the retrain: rerun `plot_active_fraction_vs_auc.py`, `plot_metric_by_model.py` and
-  `plot_external_metric_profiles.py` (both sets), then update the numbers and text above.
+- Rerun `plot_active_fraction_vs_auc.py`, `plot_metric_by_model.py` and `plot_external_metric_profiles.py`
+  (external and holdout) whenever `paper_results/` changes, then update the numbers and text above.
