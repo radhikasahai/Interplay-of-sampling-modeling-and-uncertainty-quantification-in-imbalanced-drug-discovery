@@ -68,7 +68,7 @@ biochemical holdout are recorded as a side check.
 ## Results
 
 Round 0 → round 5 change on the test half, mean ± SD over 30 dataset-seeds.
-"Actives" is how many of the 50 acquired compounds were active. "Beats random"
+"Actives" is how many of the 50 acquired compounds were active. For random this is just the external prevalence: the pool is split stratified on the external label, so a random pick is active at the real external rate (mean 10.4% over the six datasets = 5.2 of 50; observed 5.4). "Beats random"
 counts paired runs out of 30.
 
 | Model | Strategy | ΔROC-AUC | ΔPR-AUC | Actives | ΔROC vs random | ΔPR vs random | Beats random (ROC / PR) |
