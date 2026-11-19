@@ -178,7 +178,7 @@ Round-0 test ROC-AUC by dataset × model (mean over seeds):
 | `al_summary.csv` | per dataset × model × strategy |
 | `al_summary_pooled.csv` | per model × strategy, pooled over datasets |
 | `al_holdout_check.csv` | biochemical holdout, round 0 vs round 5 |
-| `run.log` | run output |
+| `run.log` | run output (not committed; `*.log` is gitignored) |
 
 ## Reproducing
 
