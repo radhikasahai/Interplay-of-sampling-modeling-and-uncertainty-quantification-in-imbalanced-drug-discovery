@@ -59,8 +59,7 @@ the paper says so. It does not: Section 2 says only that the datasets were chose
 (cross-validation, holdout, external) with one point per dataset and sampling strategy at the dataset's training
 active percentage, error bars from the lowest to highest ROC-AUC among that strategy's models, and Spearman ρ in each
 panel. It writes `active_fraction_vs_roc_auc.csv` (gitignored) and prints every ρ.
-`active_fraction_vs_roc_auc.md` holds the numbers table, suggested paper text for Sections 4.2, 5.1 and 5.4, a
-figure caption and the caveats.
+The numbers come from the CSV and printed output of that script; no result files are committed.
 
 **What was found.** ROC-AUC rises with the fraction of actives in the original training data on every evaluation set,
 for ORIG, UNDER and SMOTE models alike. The number of training actives shows no relationship.
@@ -98,6 +97,7 @@ python plot_external_metric_profiles.py holdout  # final_model_metric_profiles_h
 
 ## Status
 
-- Suggested text is only in `active_fraction_vs_roc_auc.md` and a Claude Doc; the paper is unchanged.
+- Suggested paper text is in a Claude Doc (an earlier copy is in this branch's git history, `active_fraction_vs_roc_auc.md`
+  at commit `21e2ec3`); the paper is unchanged.
 - Rerun `plot_active_fraction_vs_auc.py`, `plot_metric_by_model.py` and `plot_external_metric_profiles.py`
   (external and holdout) whenever `paper_results/` changes, then update the numbers and text above.
