@@ -42,9 +42,31 @@ Status: **exploratory, not in the paper text**, except Fig 7 (see "Paper vs expl
 - **Superseded by Fig 7:** the early 0.4 Butina primary cutoff, the clustermap and prototype t-SNE figures, per-cluster compound grids, and the per-variant FP tables. Amanda chose Butina 0.6 and the slim workflow, and those exploratory outputs were deleted on 2026-11-05 (repo, local `missed-compounds/`, Drive).
 
 ## What is in this folder
-No analysis scripts remain: the exploratory scripts and figures named in sections 1-3 were deleted in the 2026-11-05 cleanup, so their outputs here are the record. The supported producer for sections 6-7 is `plots/paper_plots/fig_7.ipynb` (copy under `umap_fp/fig7_notebook/`). Kept files:
-- `README.md`: full conclusions and methods; `CLEANUP_PLAN.md`: what was removed.
-- `tables/picks_*`: 26 picks tables (the decision-rule and metric tables behind section 3).
-- `umap_fp/consistent_fn/fn_vs_fp_matched_threshold.csv` and related FN summaries (section 7).
-- `umap_fp/fig7_notebook/`: Fig 7 notebook, figure, Tables E/F, consistent FP/FN ADI-distance CSVs (section 6).
-- `umap_fp/fp_scaffold_analysis/`: scaffold summaries for NEK2, NEK3 and NEK5 binding FPs.
+The analysis scripts, deleted in the 2026-11-05 cleanup, were restored on 2026-11-25 from Google Drive trash
+(`consistent_fn.py` was never on Drive and was rebuilt from the command that wrote it). Result CSVs and PNGs are not
+committed: the scripts write them into this folder. Mentions above of kept tables or deleted scripts predate the restore.
+The only change to the restored code is that hard-coded local paths are now relative to the repo, plus creation of the
+output folders. `README.md` has the full conclusions; `umap_fp/fig7_notebook/fig_7.ipynb` is an earlier copy of the Fig 7
+notebook (outputs stripped).
+
+## Running
+From this folder, with the repo's `.venv`, in this order (later scripts read earlier outputs):
+`missed_compounds, mfp_focus, full_clustermaps, common_p, clustermaps_p, marks_analysis, picks_metrics, thr_maps,
+picks_thresholded, picks_combined_table, knn_baseline, nek5_hi_p_inactives, nek5_marked_clustermap, nek5_shared18,
+nek5_shared18_marked, nek5_shared13_neighbors, fp_all_datasets, fp_chemotypes, fp_pooled, cluster_first, umap_nek3_fp,
+moe_vs_mfp/moe_space_similarity, moe_vs_mfp/moe_fp_series, moe_vs_mfp/moe_collapse_and_ed`.
+
+Tested 2026-11-25 on main's `paper_results/`: these 24 ran to completion. The threshold-based ones need
+`paper_results/{RF,GP}_kfold_thresholds.csv`, which are not on main; the test used the copies on
+`akp_threshold_analysis`. Outputs were not compared with the old results, and `paper_results/` has changed since the
+analysis (inhibition retrain), so numbers in this file and `README.md` may not reproduce.
+
+Not running as is:
+- `fig7_proto_NEK3_binding.py` (KeyError) and `fig7_proto_NEK3_binding_variants.py` (IndexError), and therefore
+  `fig7_embeddings*.py`, `fig7_relax.py`, `fig7_sweep.py`, `fp_series_checks.py`, which read their outputs.
+- `consistent_fn.py`, `fp_scaffold_generic.py`, `fp_scaffold_analysis.py`: need per-dataset outputs of the Fig 7 notebook
+  under `plots/paper_plots/paper_figs/` that are not committed.
+- `moe_vs_mfp/moe_vs_mfp_performance.py`: expects a `threshold_source` column the available threshold files lack.
+
+Some earlier results (ADI of false positives, nearest-train-active distances, FN-vs-FP threshold tables) came from
+one-off commands, not saved scripts; their CSVs are in git history (branch `akp_missed_compounds_analysis`).

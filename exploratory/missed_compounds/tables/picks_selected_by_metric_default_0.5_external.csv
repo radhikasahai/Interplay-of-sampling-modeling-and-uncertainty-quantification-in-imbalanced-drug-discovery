@@ -1,7 +1,0 @@
-,NEK2_binding,NEK3_binding,NEK5_binding,NEK9_binding,NEK2_inhibition,NEK9_inhibition
-tier 1 #1,"GP_M-MFP-UNDER: precision, F1, MCC, balanced_accuracy, kappa",,"BRF-MFP-UNDER: MCC, balanced_accuracy",GP_M-MFP-UNDER: top in none,"BRF-MFP-UNDER: F1, MCC, balanced_accuracy, kappa",BRF-MFP-UNDER: top in none
-tier 2 #1,GP_RBF-MFP-UNDER: top in none,,,RF-MFP-SMOTE: top in none,RF-MFP-SMOTE: top in none,
-tier 1 (tied) #1,,"BRF-MFP-UNDER: ROC_AUC, recall, F1, MCC, balanced_accuracy, kappa",,,,
-tier 1 (tied) #2,,RF-MFP-UNDER: recall,,,,
-tier 2 (tied) #1,,,"RF-MFP-SMOTE: F1, kappa",,,
-tier 2 (tied) #2,,,RF_W-MFP-ORIG: top in none,,,
