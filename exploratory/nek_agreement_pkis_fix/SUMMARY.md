@@ -28,13 +28,14 @@ export, so paths may need editing before re-running. Numbers marked **(paper)** 
    kdb_3153 (203%, test), and NEK2 kdb_3264 (159%, test).
 5. **The fix.** Clip p to [0, 100] before converting (`main/fix_pkis_conversion.py`, commit `203e9d4`, in main). 76
    values were corrected (`datasets/0_original_data/pkis_conversion_corrections.csv`). Train/test splits were kept
-   fixed so before/after differences come only from the corrected labels. The inhibition models were re-run and the
+   fixed so before/after differences come only from the corrected labels. The paper does not mention the fix:
+   the Methods present the PKIS conversion as correct from the start, so the corrected values are simply the dataset. The inhibition models were re-run and the
    paper tables, figures, doc numbers and Sheet tabs 4.1-4.5 were updated.
    - NEK9 inhibition active fraction 10.8% -> 10.5% **(paper)**; NEK9 train actives 34 -> 33, holdout 8 -> 7;
      NEK2 holdout 28 -> 27.
    - NEK9 inhibition holdout ROC-AUC and AP are about 1.00 for nearly all models. This is not a real
      generalisation result: 6 of the 7 holdout actives are near-duplicates (Tanimoto 1.0) of training compounds from
-     the same series, and 26 of 40 actives are in that series. The paper should say so.
+     the same series, and 26 of 40 actives are in that series.
 6. **NEK2 inhibition check against a full ChEMBL export.** 1,374 of 1,426 traceable values are reproduced by the
    rule "inhibition-type data only, Ki x 1.0417, single-point Hill=1, mean". kdb_3264 is the only flipped label.
    598 compounds are not from ChEMBL and are unverifiable (values in a sane range). Source-selection oddities,
@@ -74,5 +75,5 @@ export, so paths may need editing before re-running. Numbers marked **(paper)** 
 - The agreement numbers in section 3.2 come from a script, not from a labeled notebook, and are not linked to an SI
   table. Proposed: one notebook under `plots/paper_plots/` covering all six datasets (every pairwise Jaccard,
   number of datasets each active is active in, the series statistic by substructure), producing one SI table.
-- Methods do not yet mention the PKIS 1 uM / 0.1 uM averaging and clip, or the averaging of censored Kd values.
+- Methods do not yet mention the averaging of censored Kd values in the binding data (Amanda chose to add a note).
 - The L84 suggestion in the doc still says "Of the 45" and "Jaccard = 0.62"; after the fix these are 42 and 0.67.
