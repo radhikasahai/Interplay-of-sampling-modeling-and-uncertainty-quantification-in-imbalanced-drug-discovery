@@ -7,3 +7,6 @@ Analysis that appears in the paper belongs in a labeled notebook on main, not he
 
 - `nek_agreement_pkis_fix/`: agreement of active calls across the NEK datasets, the PKIS Hill-slope fix, and
   checks of the inhibition and binding labels. See its `SUMMARY.md`.
+- `adi_uq_reframe/`: how the ADI is computed, the self-distance fix, ADI vs SD ED-AUROC by predicted class,
+  and rebuilt checks (nearest-active similarity, SD+ADI combination, ADI vs NN Tanimoto, reference spread).
+  See its `summary.md`.

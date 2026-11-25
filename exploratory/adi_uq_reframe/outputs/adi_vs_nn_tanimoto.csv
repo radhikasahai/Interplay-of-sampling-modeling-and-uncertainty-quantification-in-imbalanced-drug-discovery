@@ -1,0 +1,13 @@
+NEK,set,n,rho_adi_nn1,rho_adi_mean7,rho_nn1_euclid_vs_tanimoto,median_nn1
+NEK2_binding,holdout,282,0.7894,1.0,0.9448,0.3185
+NEK2_binding,external,387,0.9231,1.0,0.9353,0.5349
+NEK3_binding,holdout,281,0.7431,1.0,0.9471,0.3151
+NEK3_binding,external,387,0.9228,1.0,0.9276,0.5443
+NEK5_binding,holdout,248,0.7205,1.0,0.9508,0.3106
+NEK5_binding,external,387,0.9464,1.0,0.8372,0.5733
+NEK9_binding,holdout,282,0.7862,1.0,0.9477,0.34
+NEK9_binding,external,387,0.919,1.0,0.9422,0.5366
+NEK2_inhibition,holdout,405,0.7864,1.0,0.9356,0.2586
+NEK2_inhibition,external,387,0.8799,1.0,0.889,0.5732
+NEK9_inhibition,holdout,79,0.835,1.0,0.9282,0.2911
+NEK9_inhibition,external,387,0.9426,1.0,0.7397,0.6562
