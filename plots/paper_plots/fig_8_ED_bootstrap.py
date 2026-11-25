@@ -28,6 +28,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from paper_style import MODEL_COLORS as model_colors, MODEL_ORDER
 
 B = int(sys.argv[1]) if len(sys.argv) > 1 else 2000
 SCORE = sys.argv[2] if len(sys.argv) > 2 else 'SD'
@@ -45,10 +46,6 @@ plt.rcParams.update({
 
 LAB = {'GP_M': 'GP-M', 'RF': 'RF', 'RF_W': 'RF-W', 'BRF': 'BRF', 'BRF_W': 'BRF-W'}
 KEEP = ['ORIG RF', 'ORIG RF-W', 'ORIG GP-M', 'SMOTE RF', 'SMOTE GP-M', 'ORIG BRF', 'ORIG BRF-W', 'UNDER RF', 'UNDER GP-M']
-model_colors = {'ORIG RF': 'steelblue', 'ORIG RF-W': 'darkcyan',
-                'ORIG BRF': 'blue', 'ORIG BRF-W': 'black',
-                'UNDER RF': 'orange', 'SMOTE RF': 'hotpink', 'ORIG GP-M': 'lightgray',
-                'UNDER GP-M': 'coral', 'SMOTE GP-M': 'purple'}
 neks = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 'NEK5_binding', 'NEK9_binding', 'NEK9_inhibition']
 nek_names = {'NEK2_binding': 'NEK2 Binding', 'NEK2_inhibition': 'NEK2 Inhibition', 'NEK3_binding': 'NEK3 Binding',
              'NEK5_binding': 'NEK5 Binding', 'NEK9_binding': 'NEK9 Binding', 'NEK9_inhibition': 'NEK9 Inhibition'}
@@ -170,30 +167,30 @@ def get(df, **kw):
 # Fig 8 layout, pooled: ROC curves with 95% compound-bootstrap bands
 fig, axes = plt.subplots(2, 3, figsize=(FIG_W, 4.9), sharex=True, sharey=True)
 for ax, (split, label, title) in zip(axes.flat, panels):
-    for model in KEEP:
+    for model in MODEL_ORDER:
         c = curves[(split, label, model)]
         if c is None:  # undefined: no errors or no correct predictions
             continue
         fpr, tpr, lo_b, hi_b = c
         ax.fill_between(GRID, lo_b, hi_b, color=model_colors[model], alpha=0.15, lw=0)
         ax.plot(fpr, tpr, color=model_colors[model])
-    ax.plot([0, 1], [0, 1], linestyle='--', color='gray', linewidth=1)
+    ax.plot([0, 1], [0, 1], linestyle=':', color='black', linewidth=0.8)
     ax.set_title(title)
     ax.set_aspect('equal')
 fig.supxlabel('Fraction of Correct Predictions Flagged', fontsize=plt.rcParams['axes.labelsize'])
 fig.supylabel('Fraction of Incorrect Predictions Flagged', fontsize=plt.rcParams['axes.labelsize'])
 fig.suptitle(f'Pooled NEK Datasets: Error Detection ({SCORE})')
 plt.tight_layout(rect=[0, 0, 0.84, 1])
-handles = [Line2D([0], [0], color=model_colors[m], lw=2) for m in KEEP]
-fig.legend(handles, KEEP, loc='center left', bbox_to_anchor=(0.84, 0.5), title='Model', frameon=False)
+handles = [Line2D([0], [0], color=model_colors[m], lw=2) for m in MODEL_ORDER]
+fig.legend(handles, MODEL_ORDER, loc='center left', bbox_to_anchor=(0.84, 0.5), title='Model', frameon=False)
 fig.savefig(f'paper_figs/fig_8_pooled_ED_ROC_bootstrap{SUFFIX}.png')
 plt.close(fig)
 
 # Pooled ED-AUROC with 95% CIs: compound bootstrap (filled) and stratified by dataset (open)
 fig, axes = plt.subplots(1, 6, figsize=(FIG_W, 2.9), sharey=True)
-y = np.arange(len(KEEP))[::-1]
+y = np.arange(len(MODEL_ORDER))[::-1]
 for ax, (split, label, title) in zip(axes, panels):
-    for yy, model in zip(y, KEEP):
+    for yy, model in zip(y, MODEL_ORDER):
         r = get(P, split=split, compounds=label, model=model)
         if np.isnan(r.ED_AUROC):
             ax.text(0.5, yy, 'n/a', ha='center', va='center', fontsize=6, color='gray')
@@ -205,7 +202,7 @@ for ax, (split, label, title) in zip(axes, panels):
     ax.set_xticks([0, 0.5, 1])
     ax.set_title(title.replace(': ', '\n'), fontsize=7)
 axes[0].set_yticks(y)
-axes[0].set_yticklabels(KEEP)
+axes[0].set_yticklabels(MODEL_ORDER)
 fig.supxlabel('ED-AUROC (95% bootstrap CI)', fontsize=plt.rcParams['axes.labelsize'])
 fig.suptitle(f'Pooled NEK Datasets: Error-Detection AUROC ({SCORE})')
 plt.tight_layout(rect=[0, 0.04, 1, 1])
@@ -217,7 +214,7 @@ plt.close(fig)
 
 # SI: ED-AUROC per NEK model/dataset
 fig, axes = plt.subplots(1, 6, figsize=(FIG_W, 8.5), sharey=True)
-rows = [(n, m) for n in neks for m in KEEP]
+rows = [(n, m) for n in neks for m in MODEL_ORDER]
 y = np.arange(len(rows))[::-1]
 for ax, (split, label, title) in zip(axes, panels):
     for yy, (nek, model) in zip(y, rows):
@@ -228,7 +225,7 @@ for ax, (split, label, title) in zip(axes, panels):
         lo, hi = (r.ED_AUROC, r.ED_AUROC) if np.isnan(r.lo) else (r.lo, r.hi)
         ci_point(ax, yy, r.ED_AUROC, lo, hi, model_colors[model], 'white' if r.few else model_colors[model], ms=2.5, lw=0.8, cap=0.12)
     for b in range(1, len(neks)):
-        ax.axhline(len(rows) - b * len(KEEP) - 0.5, color='lightgray', lw=0.6)
+        ax.axhline(len(rows) - b * len(MODEL_ORDER) - 0.5, color='lightgray', lw=0.6)
     ax.axvline(0.5, ls='--', color='gray', lw=0.8)
     ax.set_xlim(-0.02, 1.02)
     ax.set_xticks([0, 0.5, 1])
@@ -237,7 +234,7 @@ axes[0].set_yticks(y)
 axes[0].set_ylim(-0.7, len(rows) - 0.3)
 axes[0].set_yticklabels([m for _, m in rows], fontsize=5.5)
 for i, nek in enumerate(neks):
-    axes[0].text(-1.1, len(rows) - i * len(KEEP) - (len(KEEP) + 1) / 2, nek_names[nek], transform=axes[0].get_yaxis_transform(),
+    axes[0].text(-1.1, len(rows) - i * len(MODEL_ORDER) - (len(MODEL_ORDER) + 1) / 2, nek_names[nek], transform=axes[0].get_yaxis_transform(),
                  rotation=90, ha='center', va='center', fontsize=7)
 fig.supxlabel('ED-AUROC (95% bootstrap CI)', fontsize=plt.rcParams['axes.labelsize'])
 fig.suptitle(f'Error-Detection AUROC per NEK Dataset ({SCORE})')

@@ -153,12 +153,12 @@ cd plots/paper_plots && python fig_8_ED_bootstrap.py 2000                  # Fig
 | `plots/paper_plots/paper_figs/*.png` | the paper notebooks | yes |
 | table CSVs (`plots/paper_plots/table_*.csv`, `paper_figs/table_S*.csv`) | the paper notebooks | no (gitignored); only `plots/dataset_agreement_pairs.csv` is tracked |
 
-The paper notebooks do not all read the same folder. `fig_4`, `fig_6` (figure cells) and `fig_8_table_4` read
-`results/`. `fig_7`, `fig_8_ED_bootstrap.py`, the `fig_6` Table S8 cell and the `table_3_fig_5` cells read
-`paper_results/` (`fig_7` and `fig_8_ED_bootstrap.py` use the aggregate `all_{RF,GP}_prod_*_preds.csv` files there,
-including the recomputed `ADdist`). So after a rerun, `paper_results/` has to be updated from `results/` for the
-committed numbers to match. `fig_6` also reads the per-model `{NEK}_MFP_*_prod_*_preds.csv` files, which exist only in
-`results/`.
+The paper notebooks and `fig_8_ED_bootstrap.py` read the committed aggregates in `paper_results/` (`fig_6` selects
+each model's rows from `all_{RF,GP}_prod_{holdout,external}_preds.csv`), so after a rerun `paper_results/` has to be
+updated from `results/` for figures and committed numbers to change. Fig 3 and Fig S1 read `datasets/`, which is
+gitignored: rebuild it before rerunning those cells.
+
+Model colours and legend order for Figs 4, 8, S4 and S5 are defined in `plots/paper_plots/paper_style.py`.
 
 ## Notebooks
 
@@ -193,7 +193,8 @@ All paper figures are written to `plots/paper_plots/paper_figs/`.
 | Figure | File(s) | Made by |
 | --- | --- | --- |
 | Fig 2, dataset overlap | `fig_2_dataset_overlap.png` | `fig_2_3.ipynb` |
-| Fig 3, nearest-neighbor Tanimoto histograms | `fig_3_{binding,inhibition}_{NEK}.png` | `fig_2_3.ipynb` |
+| Fig 3 per dataset, ADI histograms (nearest-neighbor Tanimoto histograms are Fig S1, `fig_S1_nn_tanimoto_*.png`) | `fig_3_{binding,inhibition}_{NEK}.png` | `fig_2_3.ipynb` |
+| Fig 3 in the paper, NEK5 binding histogram with the median table | `fig_3_adi_NEK5_binding_with_table.png` | `fig_2_3.ipynb` (last cell) |
 | Fig 4, k-fold ROC | `fig_4_kfold_roc.png` | `fig_4.ipynb` |
 | Fig 5, final-model metric bars | `fig_5_bars_*.png` (`NEK2_combined` plus one per dataset) | `table_3_fig_5.ipynb` |
 | Fig 6, UQ scatter | `fig_6_UQscatter_{dataset}.png` | `fig_6.ipynb` |
