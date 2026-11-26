@@ -2,7 +2,7 @@ import pandas as pd, numpy as np
 from pathlib import Path
 
 # Predictions are read straight from the repo's paper_results/ folder (repo root is three levels up
-# from this file: exploratory/uq_followups/code/). Numbers in ../SUMMARY.md were produced from the
+# from this file: exploratory/uq_followups/code/). Numbers in ../README.md were produced from the
 # paper_results at main commit 5488adf; rerun after paper_results changes (e.g. the inhibition retrain).
 PRED_DIR = Path(__file__).resolve().parents[3] / 'paper_results'
 

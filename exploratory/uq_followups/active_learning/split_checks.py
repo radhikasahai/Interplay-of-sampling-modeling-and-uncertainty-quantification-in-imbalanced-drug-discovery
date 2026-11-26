@@ -1,9 +1,9 @@
-"""Checks behind the per-NEK notes in ../SUMMARY.md (Q4): is the pool/test draw
+"""Checks behind the per-NEK notes in ../README.md (Q4): is the pool/test draw
 biased in prevalence, and do the per-NEK differences track active counts?
 
 Reads only committed inputs: al_rounds.csv beside this file, and the external
 feature files under datasets/0_external/ for the labels. Prints the three tables
-quoted in SUMMARY.md; writes nothing. Run from the repo root or anywhere:
+quoted in README.md; writes nothing. Run from the repo root or anywhere:
 
     python split_checks.py
 """

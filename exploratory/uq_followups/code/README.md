@@ -1,6 +1,6 @@
-Exploratory UQ follow-ups (see ../SUMMARY.md). Scripts can be run from any folder.
+Exploratory UQ follow-ups (see ../README.md). Scripts can be run from any folder.
 Predictions are read by path from `<repo>/paper_results/all_{RF,GP}_prod_{holdout,external}_preds.csv`
-(`PRED_DIR` in per_dataset.py); the numbers in ../SUMMARY.md came from paper_results at main commit 5488adf.
+(`PRED_DIR` in per_dataset.py); the numbers in ../README.md came from paper_results at main commit 5488adf.
 Pure pandas/numpy (no sklearn/scipy needed).
 - per_dataset.py: ED-AUROC (prob. SD) per dataset x model, all compounds and actives only; also the shared loader.
 - pooled_bootstrap.py: actives pooled across datasets, plain bootstrap (superseded by cluster_bootstrap.py).
