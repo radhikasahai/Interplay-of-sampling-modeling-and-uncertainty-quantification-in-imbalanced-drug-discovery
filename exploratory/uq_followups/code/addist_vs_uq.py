@@ -3,6 +3,10 @@
 # SD alone, ADdist alone, and a simple combination (mean of within-dataset percentile ranks).
 import numpy as np, pandas as pd
 from per_dataset import load, auc
+from pathlib import Path as _Path
+_HERE = _Path(__file__).resolve().parent
+_OUT = _HERE / 'outputs'
+_OUT.mkdir(exist_ok=True)
 
 rows = []
 for s in ['holdout', 'external']:
@@ -17,6 +21,6 @@ for s in ['holdout', 'external']:
                          rho_median=round(np.nanmedian(per), 2), rho_min=round(np.nanmin(per), 2), rho_max=round(np.nanmax(per), 2),
                          ed_sd=round(auc(g.err, g.r_sd), 3), ed_ad=round(auc(g.err, g.r_ad), 3), ed_combo=round(auc(g.err, g.combo), 3)))
 r = pd.DataFrame(rows)
-r.to_csv('addist_vs_uq.csv', index=False)
+r.to_csv(_OUT / 'addist_vs_uq.csv', index=False)
 pd.set_option('display.width', 250)
 print(r.to_string(index=False))

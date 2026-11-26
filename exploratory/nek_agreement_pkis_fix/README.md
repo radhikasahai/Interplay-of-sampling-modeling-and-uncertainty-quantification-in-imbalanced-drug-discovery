@@ -63,7 +63,7 @@ export, so paths may need editing before re-running. Numbers marked **(paper)** 
 |---|---|---|
 | `main/fix_pkis_conversion.py` (repo) | Clips and re-converts PKIS values, patches labels, regenerates SMOTE/UNDER | In main, `203e9d4` |
 | `plots/dataset_agreement.py` (repo) | Pairwise Jaccard, kappa, MCC, Spearman, Fleiss' kappa + bootstrap CI | In main, `dfce1c3`; output in `plots/dataset_agreement_output.txt` |
-| `binding_agreement/agree.py`, `agree_output.txt` | First version of the binding agreement analysis and its output | Exploratory |
+| `binding_agreement/agree.py` | First version of the binding agreement analysis and its output | Exploratory |
 | `binding_agreement/inhibition_chembl_match.py` | Matches the 386 shared inhibition compounds to ChEMBL/PKIS assays | Exploratory |
 | `binding_agreement/nek9_inhibition_vs_pkis.py` | Compares NEK9 inhibition values with PKIS 0.1/1 uM values | Exploratory; led to the bug |
 | `inhibition_fix/nek2_chembl_source_match.py`, `nek2_reconstruct_values.py` | Verifies NEK2 inhibition values against a full ChEMBL export | Exploratory |
@@ -77,3 +77,10 @@ export, so paths may need editing before re-running. Numbers marked **(paper)** 
   number of datasets each active is active in, the series statistic by substructure), producing one SI table.
 - Methods do not yet mention the averaging of censored Kd values in the binding data (Amanda chose to add a note).
 - The L84 suggestion in the doc still says "Of the 45" and "Jaccard = 0.62"; after the fix these are 42 and 0.67.
+
+## Running
+
+Scripts read `<repo>/datasets/` (gitignored) and write to `outputs/` in this folder. Some also need ChEMBL exports
+that were saved in a cloud session and are not in the repo: put them in `inputs/` (gitignored) under the file names
+each script opens (`mcp-ChEMBL-get_bioactivity-*.txt`, and `nek2_chembl_export.csv` for
+`nek2_chembl_source_match.py`). Without them those scripts do not run.

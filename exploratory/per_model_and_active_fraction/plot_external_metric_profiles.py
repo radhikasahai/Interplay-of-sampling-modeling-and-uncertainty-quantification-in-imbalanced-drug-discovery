@@ -6,6 +6,10 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from pathlib import Path as _Path
+_HERE = _Path(__file__).resolve().parent
+_OUT = _HERE / 'outputs'
+_OUT.mkdir(exist_ok=True)
 
 SET = sys.argv[1] if len(sys.argv) > 1 else 'external'
 
@@ -17,7 +21,7 @@ plt.rcParams.update({
     'lines.linewidth': 1.2, 'savefig.dpi': 300, 'savefig.bbox': 'tight',
 })
 
-df = pd.concat([pd.read_csv(f'../../paper_results/all_{m}_prod_{SET}_results.csv') for m in ['GP', 'RF']])
+df = pd.concat([pd.read_csv(f'{_HERE.parents[1]}/paper_results/all_{m}_prod_{SET}_results.csv') for m in ['GP', 'RF']])
 df = df[df.feat_type == 'MFP']
 assert (df.threshold == 0.5).all()
 spec_label = {'GP_M': 'GP-M', 'GP_RBF': 'GP-RBF', 'RF': 'RF', 'RF_W': 'RF-W', 'BRF': 'BRF', 'BRF_W': 'BRF-W'}
@@ -66,4 +70,4 @@ handles = [Line2D([0], [0], color=nek_palette[n], linestyle=nek_style[n], marker
                   markeredgecolor='gray', markeredgewidth=0.4, label=n.replace('_', ' ')) for n in neks]
 fig.legend(handles=handles, loc='outside lower center', ncol=6, frameon=False, handlelength=2.2, columnspacing=1.0)
 fig.suptitle(f'Final model performance on the {SET} set (MFP, threshold 0.5)')
-fig.savefig(f'final_model_metric_profiles_{SET}.png')
+fig.savefig(_OUT / f'final_model_metric_profiles_{SET}.png')

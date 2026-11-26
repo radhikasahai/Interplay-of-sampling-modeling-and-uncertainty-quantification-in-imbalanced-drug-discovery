@@ -1,5 +1,11 @@
 import pandas as pd, numpy as np, itertools, sys
-D=sys.argv[1]
+from pathlib import Path as _Path
+_HERE = _Path(__file__).resolve().parent
+_DATA = str(_HERE.parents[2] / 'datasets') + '/'  # gitignored; build with main/create_datasets.py
+_IN = str(_HERE.parent / 'inputs') + '/'          # external exports, not in the repo (see README)
+_OUT = _HERE.parent / 'outputs'
+_OUT.mkdir(exist_ok=True)
+D=sys.argv[1] if len(sys.argv)>1 else _DATA+'1_deduplicated'
 def kappa(a,b):
     po=np.mean(a==b); pe=a.mean()*b.mean()+(1-a.mean())*(1-b.mean()); return (po-pe)/(1-pe)
 def mcc(a,b):

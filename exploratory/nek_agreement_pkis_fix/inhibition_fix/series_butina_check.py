@@ -2,7 +2,13 @@ import pandas as pd, numpy as np
 from rdkit import Chem, DataStructs
 from rdkit.Chem import rdFingerprintGenerator
 from rdkit.ML.Cluster import Butina
-d='/mnt/user-data/uploads/ATOM_2026v1/datasets/1_deduplicated/'
+from pathlib import Path as _Path
+_HERE = _Path(__file__).resolve().parent
+_DATA = str(_HERE.parents[2] / 'datasets') + '/'  # gitignored; build with main/create_datasets.py
+_IN = str(_HERE.parent / 'inputs') + '/'          # external exports, not in the repo (see README)
+_OUT = _HERE.parent / 'outputs'
+_OUT.mkdir(exist_ok=True)
+d=_DATA + '1_deduplicated/'
 a=pd.read_csv(d+'NEK2_inhibition_assay.csv'); b=pd.read_csv(d+'NEK9_inhibition_assay.csv')
 print(len(a),a.active.sum(),len(b),b.active.sum())
 m=a.merge(b,on='base_rdkit_smiles',suffixes=('_2','_9'),how='outer')

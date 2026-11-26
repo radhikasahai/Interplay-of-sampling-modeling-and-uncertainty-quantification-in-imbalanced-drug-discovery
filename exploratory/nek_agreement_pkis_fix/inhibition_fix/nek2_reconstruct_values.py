@@ -1,5 +1,11 @@
 import pandas as pd,numpy as np,re
-S='/tmp/claude-0/-home-claude/3e14674e-c36b-52b5-9f3c-0db340216c94/scratchpad/'
+from pathlib import Path as _Path
+_HERE = _Path(__file__).resolve().parent
+_DATA = str(_HERE.parents[2] / 'datasets') + '/'  # gitignored; build with main/create_datasets.py
+_IN = str(_HERE.parent / 'inputs') + '/'          # external exports, not in the repo (see README)
+_OUT = _HERE.parent / 'outputs'
+_OUT.mkdir(exist_ok=True)
+S=str(_OUT) + '/'
 m=pd.read_pickle(S+'n2m.pkl'); me=pd.read_pickle(S+'n2me.pkl')
 m['v']=pd.to_numeric(m['Standard Value'],errors='coerce'); d=m['Assay Description'].fillna('')
 def conc(s):
@@ -29,7 +35,7 @@ print('\nunreproduced',len(bad));
 srcs=use[use.key.isin(bad.key)].groupby('Assay ChEMBL ID').key.nunique().sort_values(ascending=False).head(10); print(srcs)
 j.to_pickle(S+'n2j.pkl'); m.to_pickle(S+'n2m2.pkl')
 import pandas as pd,numpy as np
-S='/tmp/claude-0/-home-claude/3e14674e-c36b-52b5-9f3c-0db340216c94/scratchpad/'
+S=str(_OUT) + '/'
 j0=pd.read_pickle(S+'n2j.pkl')[['compound_id','key','pct_inhibition','active']]; m=pd.read_pickle(S+'n2m2.pkl')
 t=m['Standard Type']
 m['conv2']=np.where(t=='Ki',100/(1+m.v*1.0417/1000),np.where(t=='IC50',100/(1+m.v/1000),np.where(m.src=='pt',m.conv,np.nan)))

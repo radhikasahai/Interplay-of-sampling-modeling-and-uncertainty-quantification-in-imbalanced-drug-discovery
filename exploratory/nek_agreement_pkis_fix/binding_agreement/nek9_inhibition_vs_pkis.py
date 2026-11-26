@@ -1,4 +1,4 @@
-exec(open('/tmp/claude-0/-home-claude/3e14674e-c36b-52b5-9f3c-0db340216c94/scratchpad/match.py').read().split("n2,_=NEK2")[0])
+exec(open(str(_HERE / 'inhibition_chembl_match.py')).read().split("n2,_=NEK2")[0])
 me,a=NEK9
 a['ikey']=a.canonical_smiles.map(lambda s:can(s,True))
 me['ikey']=me.base_rdkit_smiles.map(lambda s:can(s,True))
@@ -16,6 +16,12 @@ print('dataset values found anywhere in PKIS 1uM values',v.isin(pk1).sum(),'| 0.
 # other assays in pull: any match?
 allv=a  # only PKIS kept; check full pull
 import json
+from pathlib import Path as _Path
+_HERE = _Path(__file__).resolve().parent
+_DATA = str(_HERE.parents[2] / 'datasets') + '/'  # gitignored; build with main/create_datasets.py
+_IN = str(_HERE.parent / 'inputs') + '/'          # external exports, not in the repo (see README)
+_OUT = _HERE.parent / 'outputs'
+_OUT.mkdir(exist_ok=True)
 full=pd.DataFrame(json.load(open(R+'mcp-ChEMBL-get_bioactivity-1793034841157.txt'))['activities'])
 full['v']=full.standard_value.astype(float).round(2)
 hits=full[full.v.isin(set(v))].groupby('assay_chembl_id').size().sort_values(ascending=False).head(5); print(hits)

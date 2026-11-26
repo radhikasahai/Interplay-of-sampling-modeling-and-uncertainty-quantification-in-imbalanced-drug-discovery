@@ -1,8 +1,9 @@
 # Exploratory work
 
 One-off analyses behind claims in the UQ paper, kept for provenance. Each analysis lives in its own folder
-with a `README.md` (what was asked, what was found, what each script does, what is still open). Scripts were
-written for a specific checkout and may need path edits before re-running; they are not part of the pipeline.
+with a `README.md` (what was asked, what was found, what each script does, what is still open). Every folder follows the same layout: scripts find their inputs relative to their own location,
+write everything to a gitignored `outputs/` folder, and no file a script can regenerate is committed. External
+exports that are not in the repo go in a gitignored `inputs/` folder. They are not part of the pipeline.
 Analysis that appears in the paper belongs in a labeled notebook on main, not here.
 
 - `nek_agreement_pkis_fix/`: agreement of active calls across the NEK datasets, the PKIS Hill-slope fix, and

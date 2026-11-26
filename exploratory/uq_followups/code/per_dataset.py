@@ -1,5 +1,9 @@
 import pandas as pd, numpy as np
 from pathlib import Path
+from pathlib import Path as _Path
+_HERE = _Path(__file__).resolve().parent
+_OUT = _HERE / 'outputs'
+_OUT.mkdir(exist_ok=True)
 
 # Predictions are read straight from the repo's paper_results/ folder (repo root is three levels up
 # from this file: exploratory/uq_followups/code/). Numbers in ../README.md were produced from the
@@ -38,7 +42,7 @@ if __name__ == '__main__':
                                  ed=auc(err, gg.pred_prob_std_class1)))
     r = pd.DataFrame(rows)
     r['cell'] = r.ed.round(2).astype(str) + ' (' + r.n_err.astype(str) + '/' + r.n.astype(str) + ')'
-    r.to_csv('ed_per_dataset.csv', index=False)
+    r.to_csv(_OUT / 'ed_per_dataset.csv', index=False)
     bal = {'UNDER_RF', 'UNDER_GP_M_GP', 'ORIG_BRF', 'ORIG_BRF_W'}
     r['grp'] = np.where(r.model.isin(bal), 'balanced', 'orig/smote')
     for s in ['holdout', 'external']:
