@@ -103,5 +103,49 @@ Caveats:
   binding pulls is a reconstruction; the NEK2 export takes all activity types.
 - The web client serves the current ChEMBL release. The datasets were built on ChEMBL33, and the original MCP pulls
   were ChEMBL34 with a 1,000-row cap, so small count differences are expected.
-- The analysis scripts have not been rerun against the new files, so none of the numbers above have been reproduced
-  from them.
+- Results of rerunning the scripts against the rebuilt files are below.
+
+## Verification (rerun 2026-11-25)
+
+All seven scripts in this folder ran to completion on the current `datasets/1_deduplicated/` (after the PKIS fix) and
+inputs fetched from ChEMBL_37. `fetch_chembl_inputs.py` pulls by target ID and `standard_type`, not by assay ID; the
+inhibition scripts then keep the `GSK_PKIS` assays (CHEMBL1962088/89 for NEK2, CHEMBL1962094/95 for NEK9; 366
+compounds each in this pull).
+
+Several inhibition numbers above were computed before the fix. To check those, the inhibition scripts were also run on
+a temporary copy of the datasets with the `old_pct_inhibition` / `old_active` values from
+`pkis_conversion_corrections.csv` restored ("pre-fix" below).
+
+| Claim above | Rerun | Result |
+|---|---|---|
+| 1,233 compounds in all four binding sets | 1,233 | matches |
+| Binding pairwise Jaccard 0.06-0.27, mean 0.16 | 0.062-0.272, mean 0.159 | matches |
+| Fleiss' kappa 0.23 (CI 0.16-0.29); Cohen's 0.07-0.39 | 0.233 (0.164-0.293); 0.073-0.385 | matches |
+| 199 active on any NEK: 142 / 34 / 18 / 5 | 199: 142 / 34 / 18 / 5 | matches |
+| Kappa on the any-active subset is -0.12 | -0.124 | matches |
+| 386 shared inhibition compounds; 357 in GSK_PKIS; 29 not | 386; 357; 29 | matches |
+| 28 of 42 shared actives active in both (Jaccard 0.67) | 28 of 42; pre-fix 28 of 45 | matches |
+| 25 of the 28 are from the series | 25 of 28 | matches |
+| Jaccard on PKIS compounds alone about 0.18 | 3 of 14 = 0.21; pre-fix 3 of 17 = 0.18 | **0.18 is the pre-fix value** |
+| `mean(p_1uM, conv(p_0.1uM))` reproduces 360 of 364 | pre-fix 360 of 364; with clipping, post-fix 361 of 364 | matches |
+| 76 corrected values; kdb_3207 10,530%, kdb_3153 203%, kdb_3264 159% | same, from the corrections CSV; 3 label changes | matches |
+| NEK2: 1,374 of 1,426 values reproduced | pre-fix 1,374 of 1,426; post-fix 1,339 | matches pre-fix (the script does not clip) |
+| 598 NEK2 compounds not traceable to ChEMBL | 2,024 - 1,426 = 598 | matches |
+| kdb_3264 is the only flipped label; kdb_2211 and kdb_1048 are oddities | label differences pre-fix: 2211, 1048; post-fix: also 3264 | consistent |
+| About 8-9 binding actives masked by censored Kd | 9 compounds (10 rows: NEK2 4, NEK3 4, NEK5 0, NEK9 2) | matches; 1 NEK2 row has no censored Kd record |
+| Butina 0.6: series splits 25 + 4; 21 of 28 in the top cluster, with kdb_968 and kdb_1048 | same | matches |
+| Butina 0.65 and 0.7: 14 of 28 | 14 of 28 | matches |
+| Butina 0.75: 97 compounds, 77 outside the series | 97, 77 | matches |
+| 0.4 splits the series into 4 clusters; single linkage at 0.6 gives 1,132 | 4; 1,132 | matches |
+| 21-atom substructure matches exactly the 29, and 25 of 28 both-active | 21 atoms; 29; 25 | matches |
+| ... "among the 2,417 pooled compounds" | 2,031 unique compounds (2,417 is NEK2 + NEK9 rows) | **count should be 2,031** |
+
+Not verified:
+
+- That the 29 series compounds are absent from ChEMBL altogether, or that they form a patent series. They do not match
+  the GSK_PKIS assays, none matches a NEK2 record in this pull (stereochemistry ignored), and they take only 5
+  distinct values in NEK9.
+- The NEK9 active-fraction and train/holdout counts, the near-duplicate holdout statement, the model re-runs, and the
+  censored-value alternatives in items 5 and 7 (no script here computes them).
+- That the rebuilt inputs equal the original exports. The agreement with the pre-fix numbers (360 of 364, 1,374 of
+  1,426) shows the ChEMBL release and the reconstructed filters did not change those two results.
