@@ -13,7 +13,7 @@ lf=rdMolStandardize.LargestFragmentChooser()
 def can(s):
     m=Chem.MolFromSmiles(s) if isinstance(s,str) else None
     return Chem.MolToSmiles(lf.choose(m)) if m is not None else None
-files={'NEK2':'mcp-ChEMBL-get_bioactivity-1793037085623.txt','NEK3':'mcp-ChEMBL-get_bioactivity-1793037108463.txt','NEK5':'mcp-ChEMBL-get_bioactivity-1793037105919.txt','NEK9':'mcp-ChEMBL-get_bioactivity-1793037108948.txt'}
+files={'NEK2':'NEK2_Kd_chembl.json','NEK3':'NEK3_Kd_chembl.json','NEK5':'NEK5_Kd_chembl.json','NEK9':'NEK9_Kd_chembl.json'}
 for n,f in files.items():
     j=json.load(open(R+f)); a=pd.DataFrame(j['activities']); 
     a=a[a.standard_units=='nM'].copy(); a['v']=a.standard_value.astype(float); a['key']=a.canonical_smiles.map(can)

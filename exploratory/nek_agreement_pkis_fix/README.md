@@ -80,7 +80,28 @@ export, so paths may need editing before re-running. Numbers marked **(paper)** 
 
 ## Running
 
-Scripts read `<repo>/datasets/` (gitignored) and write to `outputs/` in this folder. Some also need ChEMBL exports
-that were saved in a cloud session and are not in the repo: put them in `inputs/` (gitignored) under the file names
-each script opens (`mcp-ChEMBL-get_bioactivity-*.txt`, and `nek2_chembl_export.csv` for
-`nek2_chembl_source_match.py`). Without them those scripts do not run.
+Scripts read `<repo>/datasets/` (gitignored) and write to `outputs/` in this folder. Some also need ChEMBL data in
+`inputs/` (gitignored). The original exports were saved in a cloud session and are not in the repo; rebuild them with
+`fetch_chembl_inputs.py` (needs `chembl_webresource_client`, `requests`, `pandas`):
+
+```bash
+python fetch_chembl_inputs.py
+```
+
+It writes to `inputs/`:
+
+| File | Read by |
+|---|---|
+| `NEK2_inhibition_chembl.json`, `NEK9_inhibition_chembl.json` | `inhibition_chembl_match.py`; `nek9_inhibition_vs_pkis.py` (NEK9) |
+| `NEK2_Kd_chembl.json`, `NEK3_Kd_chembl.json`, `NEK5_Kd_chembl.json`, `NEK9_Kd_chembl.json` | `binding_kd_check.py` |
+| `nek2_chembl_export.csv` | `nek2_chembl_source_match.py` (`nek2_reconstruct_values.py` then uses its outputs) |
+| `pull_log.json` | none; records the ChEMBL release, target IDs, filters and row counts |
+
+Caveats:
+
+- The original filters were not recorded. `standard_type` = `Inhibition` for the inhibition pulls and `Kd` for the
+  binding pulls is a reconstruction; the NEK2 export takes all activity types.
+- The web client serves the current ChEMBL release. The datasets were built on ChEMBL33, and the original MCP pulls
+  were ChEMBL34 with a 1,000-row cap, so small count differences are expected.
+- The analysis scripts have not been rerun against the new files, so none of the numbers above have been reproduced
+  from them.
