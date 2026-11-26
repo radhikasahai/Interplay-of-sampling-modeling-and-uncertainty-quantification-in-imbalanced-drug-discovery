@@ -27,6 +27,7 @@ from scipy.stats import mannwhitneyu
 sys.path.append('../')
 from distance_distributions import ad_dist_metric, calc_AD_kmean_dist_new
 from recompute_adi import features
+from paper_style import SET_COLORS
 
 FIG_W = 6.5
 plt.rcParams.update({
@@ -41,7 +42,7 @@ OUT = 'paper_figs'
 K = 7
 DATASETS = [('NEK2', 'binding'), ('NEK3', 'binding'), ('NEK5', 'binding'), ('NEK9', 'binding'),
             ('NEK2', 'inhibition'), ('NEK9', 'inhibition')]
-COLORS = ["#7682A4", "#6EC8BE", "#BE2369"]  # same colors as the NN Tanimoto histograms (Fig 3 / S1)
+COLORS = SET_COLORS  # same colors as the NN Tanimoto histograms (Fig S1)
 SETS = ['Train-Train', 'Test-Train', 'Ext-Train']
 BINS = {'MFP': np.arange(-3, 3.26, 0.25), 'MOE': np.arange(-3, 11.1, 0.5)}  # cover all observed ADI (MFP -2.6 to 2.9, MOE -2.9 to 10.7)
 
