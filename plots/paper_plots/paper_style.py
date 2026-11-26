@@ -1,7 +1,7 @@
 """One colour palette for the paper figures, and what each colour stands for.
 
-Every figure draws from PALETTE. Within one figure a colour has one meaning. In the model figures (4, 8, S4, S5) the
-hue marks the sampling strategy: ORIG blues, SMOTE pinks/reds, UNDER yellow/orange, and the balanced random forests
+Every figure draws from PALETTE. Within one figure a colour has one meaning. In Figs 8, S4 and S5 the hue marks the
+sampling strategy: ORIG blues, SMOTE pinks/reds, UNDER yellow/orange, and the balanced random forests
 (ORIG BRF / BRF-W) grays.
 """
 
@@ -14,8 +14,9 @@ PALETTE = {
 }
 P = PALETTE
 
-# Fig 4: one colour per sampling strategy; the marker shape gives the model family (RF, GP, BRF).
-FAMILY_COLORS = {'ORIG': P['blue'], 'SMOTE': P['raspberry'], 'UNDER': P['amber'], 'ORIG BRF': P['gray']}
+# Fig 4: colour = model type, shape = sampling strategy. BRF / BRF-W take the RF / RF-W colours under their own shape.
+KFOLD_COLORS = {'RF': P['blue'], 'RF-W': P['amber'], 'GP-M': P['raspberry'], 'GP-RBF': P['teal']}
+KFOLD_MARKERS = {'ORIG': 'o', 'SMOTE': 's', 'UNDER': '^', 'ORIG BRF': 'D'}
 
 # Fig 8, S4, S5: a clearly different shade for each of the nine final models.
 MODEL_COLORS = {
