@@ -28,7 +28,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
-from paper_style import MODEL_COLORS as model_colors, MODEL_ORDER
+from paper_style import MODEL_COLORS as model_colors, MODEL_ORDER, snug
 
 B = int(sys.argv[1]) if len(sys.argv) > 1 else 2000
 SCORE = sys.argv[2] if len(sys.argv) > 2 else 'SD'
@@ -165,7 +165,7 @@ def get(df, **kw):
 
 
 # Fig 8 layout, pooled: ROC curves with 95% compound-bootstrap bands
-fig, axes = plt.subplots(2, 3, figsize=(FIG_W, 4.9), sharex=True, sharey=True)
+fig, axes = plt.subplots(2, 3, figsize=(FIG_W, 4.4), sharex=True, sharey=True)
 for ax, (split, label, title) in zip(axes.flat, panels):
     for model in MODEL_ORDER:
         c = curves[(split, label, model)]
@@ -183,6 +183,7 @@ fig.suptitle(f'Pooled NEK Datasets: Error Detection ({SCORE})')
 plt.tight_layout(rect=[0, 0, 0.84, 1])
 handles = [Line2D([0], [0], color=model_colors[m], lw=2) for m in MODEL_ORDER]
 fig.legend(handles, MODEL_ORDER, loc='center left', bbox_to_anchor=(0.84, 0.5), title='Model', frameon=False)
+snug(fig)
 fig.savefig(f'paper_figs/fig_8_pooled_ED_ROC_bootstrap{SUFFIX}.png')
 plt.close(fig)
 
@@ -209,6 +210,7 @@ plt.tight_layout(rect=[0, 0.04, 1, 1])
 fig.legend([Line2D([0], [0], marker='o', color='k', ms=3, lw=1), Line2D([0], [0], marker='o', mfc='white', color='k', ms=3, lw=1)],
            ['Compound bootstrap', 'Compound bootstrap within each dataset'], loc='upper center', ncol=2, frameon=False,
            bbox_to_anchor=(0.5, 0.0))
+snug(fig)
 fig.savefig(f'paper_figs/fig_8_pooled_ED_AUROC_forest{SUFFIX}.png')
 plt.close(fig)
 
@@ -241,6 +243,7 @@ fig.suptitle(f'Error-Detection AUROC per NEK Dataset ({SCORE})')
 plt.tight_layout(rect=[0, 0.03, 1, 1])
 fig.text(0.5, -0.005, 'Open markers: fewer than 5 errors or fewer than 5 correct predictions. n/a: no errors or no correct predictions.',
          ha='center', fontsize=6.5)
+snug(fig)
 fig.savefig(f'paper_figs/fig_S5_per_dataset_ED_AUROC_forest{SUFFIX}.png')
 plt.close(fig)
 

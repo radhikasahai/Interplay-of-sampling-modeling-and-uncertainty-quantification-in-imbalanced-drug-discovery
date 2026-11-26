@@ -40,3 +40,54 @@ METRIC_COLORS = [P['blue'], P['teal'], P['raspberry'], P['amber'], P['purple']]
 
 # Fig 6: prediction outcome. FP is the consistent-false-positive colour of Fig 7.
 OUTCOME_COLORS = {'TP': P['ink'], 'TN': P['lavender'], 'FP': P['amber'], 'FN': P['red']}
+
+
+def snug(fig, gap=0.04):
+    """Pull the figure title, shared axis labels and figure legends up against the panels (gap in inches).
+
+    Call after the layout is final, just before savefig. The layout engine is switched off so nothing moves back.
+    """
+    from matplotlib.transforms import Bbox
+
+    fig.canvas.draw()
+    fig.set_layout_engine('none')
+    renderer = fig.canvas.get_renderer()
+    dpi, (W, H) = fig.dpi, fig.get_size_inches()
+
+    def inches(artist_bbox):
+        return Bbox(artist_bbox.get_points() / dpi)
+
+    panels = Bbox.union([inches(ax.get_tightbbox(renderer)) for ax in fig.axes if ax.get_visible()])
+    x0, y0, x1, y1 = panels.extents
+    mid_x, mid_y = (x0 + x1) / 2, (y0 + y1) / 2
+
+    if fig._suptitle is not None and fig._suptitle.get_text():
+        fig._suptitle.set(position=(mid_x / W, (y1 + gap) / H), va='bottom', ha='center')
+    bottom, left = y0, x0
+    if fig._supylabel is not None:
+        fig._supylabel.set(position=((x0 - gap) / W, mid_y / H), ha='right', va='center')
+    if fig._supxlabel is not None:
+        fig._supxlabel.set(position=(mid_x / W, (y0 - gap) / H), va='top', ha='center')
+        bottom = y0 - gap - inches(fig._supxlabel.get_window_extent(renderer)).height
+
+    boxes = [(leg, inches(leg.get_window_extent(renderer))) for leg in fig.legends]
+    right = [(leg, b) for leg, b in boxes if b.x0 > mid_x]
+    below = [(leg, b) for leg, b in boxes if b.x0 <= mid_x]
+
+    def place(leg, x, y):
+        leg._loc = 3  # lower left corner at (x, y)
+        leg.borderaxespad = 0
+        leg.set_bbox_to_anchor((x / W, y / H), transform=fig.transFigure)
+
+    if right:
+        dx = x1 + 2 * gap - min(b.x0 for _, b in right)
+        for leg, b in right:
+            place(leg, b.x0 + dx, b.y0)
+    for leg, b in below:
+        bottom -= gap + b.height
+        place(leg, mid_x - b.width / 2, bottom)
+    for text in fig.texts:  # footnotes under the panels
+        if text not in (fig._suptitle, fig._supxlabel, fig._supylabel) and text.get_position()[1] < 0.05:
+            bottom -= gap
+            text.set(position=(mid_x / W, bottom / H), va='top', ha='center')
+            bottom -= inches(text.get_window_extent(renderer)).height

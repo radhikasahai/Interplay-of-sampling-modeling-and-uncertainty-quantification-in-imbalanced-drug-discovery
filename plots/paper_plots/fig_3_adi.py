@@ -27,7 +27,7 @@ from scipy.stats import mannwhitneyu
 sys.path.append('../')
 from distance_distributions import ad_dist_metric, calc_AD_kmean_dist_new
 from recompute_adi import features
-from paper_style import SET_COLORS
+from paper_style import SET_COLORS, snug
 
 FIG_W = 6.5
 plt.rcParams.update({
@@ -77,6 +77,7 @@ def plot_adi_histogram(adi, nek, assay, feat, path):
     ax.legend(labels, loc='upper left', fontsize=plt.rcParams['legend.fontsize'])
     fig.suptitle(f'{nek} {assay.capitalize()}: ADI Relative to Training Set' + ('' if feat == 'MFP' else f' ({feat})'))
     plt.tight_layout()
+    snug(fig)
     fig.savefig(path)
     plt.close(fig)
 
