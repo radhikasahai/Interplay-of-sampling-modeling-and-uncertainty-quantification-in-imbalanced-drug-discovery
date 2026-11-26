@@ -8,7 +8,7 @@ class-weighted variants share the colour of RF / BRF and are told apart by a das
 PALETTE = {
     'blue': '#2166AC', 'light_blue': '#9ECAE1', 'red': '#B2182B', 'pink': '#F08A96',
     'dark_orange': '#D9730D', 'gold': '#F6CB52', 'amber': '#ED9B40', 'gray': '#6B6B6B', 'light_gray': '#BDBDBD',
-    'chance_gray': '#D9D9D9', 'teal': '#35978F', 'purple': '#7B62A3',
+    'chance_gray': '#D9D9D9', 'teal': '#35978F', 'purple': '#7B62A3', 'light_purple': '#C5B8DA',
 }
 P = PALETTE
 
@@ -37,8 +37,11 @@ CHANCE_LINE = dict(color=P['chance_gray'], linestyle='-', linewidth=1, zorder=0)
 # Fig 3 and S1: train-train, holdout-train, external-train.
 SET_COLORS = [P['purple'], P['teal'], P['red']]
 
-# Fig 5: recall, specificity, balanced accuracy, ROC-AUC, precision.
-METRIC_COLORS = [P['blue'], P['teal'], P['red'], P['amber'], P['purple']]
+# Fig 2: the source datasets (binding dark, inhibition light, in the training colour of Fig 3) and the external set.
+DATASET_COLORS = {'binding': P['purple'], 'inhibition': P['light_purple'], 'external': P['red']}
+
+# Fig 5: recall, specificity, precision, balanced accuracy, ROC-AUC (each metric keeps its colour).
+METRIC_COLORS = [P['blue'], P['teal'], P['purple'], P['red'], P['amber']]
 
 # Fig 6: prediction outcome. FP is the consistent-false-positive colour of Fig 7.
 OUTCOME_COLORS = {'TP': P['blue'], 'TN': P['light_gray'], 'FP': P['amber'], 'FN': P['red']}
