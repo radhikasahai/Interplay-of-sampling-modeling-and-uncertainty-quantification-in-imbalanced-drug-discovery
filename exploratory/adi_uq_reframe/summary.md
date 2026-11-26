@@ -1,7 +1,7 @@
 # ADI / UQ reframe: summary of the thread and rebuilt scripts
 
 Branch: `akp_exploratory_scripts`. Run from `adi_uq_reframe/code/` with the repo `.venv`
-(`../../../.venv/bin/python <script>.py`). Outputs are written to `outputs/`. Scripts read
+(`../../../.venv/bin/python <script>.py`). Outputs are written to `outputs/` (not committed; run the scripts to regenerate them). Scripts read
 `paper_results/all_{RF,GP}_prod_{holdout,external}_preds.csv` and the `datasets/` CSVs, so they need the
 data that is git-ignored and not in the repo.
 
@@ -76,3 +76,5 @@ Numbers for these appear in the thread only as quick checks; treat them as unver
   S1/S3/S4/S5/S9/S10; ADI/SD terminology). No go-ahead yet.
 - Rerun the figure notebooks after the NEK2/NEK9 inhibition retrain finishes.
 - Eleven older exploratory notebooks in `plots/` still use the old ADI and were left alone on purpose.
+
+`akp_uq_reframe_summary.md` is the summary saved from the deleted `akp_uq_reframe` branch.

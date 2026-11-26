@@ -54,7 +54,7 @@ from imblearn.under_sampling import RandomUnderSampler
 
 from create_datasets import get_arrays
 from RF_functions import rf_models, rf_results
-from distance_distributions import calc_AD_kmean_dist_new
+from distance_distributions import calc_AD_kmean_dist_new, ad_dist_metric
 
 DATASETS = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding',
             'NEK5_binding', 'NEK9_binding', 'NEK9_inhibition']
@@ -181,7 +181,7 @@ def run_cell(nek, model_name, strategy, seed, data=None):
         elif strategy == 'exploit':
             sel = ranked_pick(p1, rng, BATCH)
         elif strategy == 'ADI':
-            adi, _, _ = calc_AD_kmean_dist_new(X, poolX, k=7)
+            adi, _, _ = calc_AD_kmean_dist_new(X, poolX, k=7, dist_metric=ad_dist_metric("MFP"))
             sel = ranked_pick(adi, rng, BATCH)
         else:
             raise ValueError(strategy)

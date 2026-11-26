@@ -17,6 +17,7 @@ from distance_distributions import ad_dist_metric, calc_AD_kmean_dist_new  # noq
 from recompute_adi import features  # noqa: E402,F401
 
 OUT = Path(__file__).resolve().parents[1] / 'outputs'
+OUT.mkdir(exist_ok=True)
 NEKS = ['NEK2_binding', 'NEK3_binding', 'NEK5_binding', 'NEK9_binding', 'NEK2_inhibition', 'NEK9_inhibition']
 LAB = {'GP_M': 'GP-M', 'RF': 'RF', 'RF_W': 'RF-W', 'BRF': 'BRF', 'BRF_W': 'BRF-W'}
 KEEP = ['ORIG RF', 'ORIG RF-W', 'ORIG GP-M', 'SMOTE RF', 'SMOTE GP-M', 'ORIG BRF', 'ORIG BRF-W', 'UNDER RF', 'UNDER GP-M']

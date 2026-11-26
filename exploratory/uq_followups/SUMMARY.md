@@ -17,8 +17,8 @@ the abstract thread flagged two further issues, so treat the numbers below as st
   recomputed with the new ADI (`85d8a80`, 2026-11-03), so the ADdist columns are stale for every dataset. Regenerate before
   quoting.
 - **Q4 (simulated active learning):** the NEK2 and NEK9 inhibition runs started from the old inhibition training split, so
-  their rows and every pooled number are pre-retrain. The ADI arm uses Euclidean distance rather than the paper's Tanimoto
-  (see Caveats), so it is not the paper's ADI. Random, uncertainty and exploit arms are unaffected by that, but not by the
+  their rows and every pooled number are pre-retrain. The committed ADI-arm results used Euclidean distance rather than the paper's Tanimoto
+  (see Caveats), so they are not the paper's ADI. Random, uncertainty and exploit arms are unaffected by that, but not by the
   split. Binding-dataset rows should be unaffected by the retrain.
 - **"Where it started":** the Sheet-based ranges (ROC-AUC 0.91-0.94 holdout, 0.73-0.81 external; ED-AUROC 0.79-0.84 and
   0.49-0.59) predate the retrain. The reruns elsewhere give external ROC-AUC up to 0.82 for the best model.
@@ -143,10 +143,9 @@ cannot be fully separated, but headroom gives much the stronger ordering.
 - Few actives per test half (about 13-45): seed-to-seed spread exceeds every difference in Q4.
 - Raw PR-AUC is not comparable across NEKs: its baseline is the prevalence itself (23% for NEK5 against 7-8%
   elsewhere). Only the within-NEK delta vs random compares across datasets.
-- The Q4 ADI arm ranks by *Euclidean* ADI: run_active_learning.py calls calc_AD_kmean_dist_new(X, poolX, k=7) and
-  takes the dist_metric default. Since 27c71f2 the paper's ADI on MFP is Tanimoto (dist_metric='jaccard'), so the Q4
-  ADI strategy is no longer the paper's ADI. Re-running just that arm under jaccard is 90 of the 360 runs, a few
-  minutes; random, uncertainty and exploit are unaffected. Likewise the Q3 numbers above were computed before the
+- The committed Q4 ADI-arm results rank by *Euclidean* ADI. Since 27c71f2 the paper's ADI on MFP is Tanimoto
+  (dist_metric='jaccard'); `run_active_learning.py` was changed on 2026-11-25 to pass it, but the arm has not been rerun
+  (90 of the 360 runs, a few minutes; random, uncertainty and exploit are unaffected). Likewise the Q3 numbers above were computed before the
   ADdist in paper_results/ was recomputed with the new ADI (85d8a80), so regenerate them before quoting them.
 - Q1-Q3 use the stored default predictions of the production models; nothing was retrained.
 - Error detection in the paper already uses the predicted pos/neg split with compound-resampled 95% CIs, per-dataset
