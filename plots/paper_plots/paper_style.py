@@ -24,14 +24,14 @@ MODEL_COLORS = {
 KFOLD_MARKERS = {'RF': 's', 'GP': 'o', 'BRF': '^'}
 KFOLD_OPEN = ['RF-W', 'GP-RBF', 'BRF-W']
 
-# Fig 8, S4: line style (the class-weighted variants are dashed).
+# Fig 8, S4, S5: line style (the class-weighted variants are dashed).
 MODEL_LINESTYLES = {m: '--' if m.endswith('-W') else '-' for m in MODEL_COLORS}
 
 # Legend order of the nine final models: UNDER sits above ORIG BRF / BRF-W.
 MODEL_ORDER = ['ORIG RF', 'ORIG RF-W', 'ORIG GP-M', 'SMOTE RF', 'SMOTE GP-M',
                'UNDER RF', 'UNDER GP-M', 'ORIG BRF', 'ORIG BRF-W']
 
-# Fig 8, S4: the chance diagonal, drawn underneath the curves.
+# Fig 8, S4, S5: the chance diagonal, drawn underneath the curves.
 CHANCE_LINE = dict(color=P['chance_gray'], linestyle='-', linewidth=1, zorder=0)
 
 # Fig 3 and S1: train-train, holdout-train, external-train.

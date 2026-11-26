@@ -112,14 +112,12 @@ the GP. Writes `results/all_{RF,GP}_prod_external_{results,preds}.csv` and per-m
 
 ### 6. Plots and tables (`plots/`)
 
-Run the notebooks in `plots/paper_plots/` (see Notebooks below), plus these two scripts:
+Run the notebooks in `plots/paper_plots/` (see Notebooks below), plus this script:
 
 ```bash
 python plots/dataset_agreement.py --out plots/dataset_agreement_pairs.csv   # Table S2, from the repo root
-cd plots/paper_plots && python fig_8_ED_bootstrap.py 2000                  # Fig 8 bootstrap, Table S10, Fig S5
 ```
 
-`fig_8_ED_bootstrap.py` takes the number of bootstrap resamples as its optional argument (default 2000).
 `dataset_agreement.py` reads `datasets/1_deduplicated/`, so it needs step 1.
 
 ## Supporting scripts
@@ -153,9 +151,9 @@ cd plots/paper_plots && python fig_8_ED_bootstrap.py 2000                  # Fig
 | `plots/paper_plots/paper_figs/*.png` | the paper notebooks | yes |
 | table CSVs (`plots/paper_plots/table_*.csv`, `paper_figs/table_S*.csv`) | the paper notebooks | no (gitignored); only `plots/dataset_agreement_pairs.csv` is tracked |
 
-The paper notebooks and `fig_8_ED_bootstrap.py` read the committed aggregates in `paper_results/` (`fig_6` selects
+The paper notebooks read the committed aggregates in `paper_results/` (`fig_6` selects
 each model's rows from `all_{RF,GP}_prod_{holdout,external}_preds.csv`), so after a rerun `paper_results/` has to be
-updated from `results/` for figures and committed numbers to change. Fig 3 and Fig S1 read `datasets/`, which is
+updated from `results/` for figures and committed numbers to change. Figs 3, 7 and S1 read `datasets/`, which is
 gitignored: rebuild it before rerunning those cells.
 
 The paper figures' colours and legend order are defined in `plots/paper_plots/paper_style.py` (Fig 7 panel A keeps its
@@ -194,16 +192,17 @@ All paper figures are written to `plots/paper_plots/paper_figs/`.
 | Figure | File(s) | Made by |
 | --- | --- | --- |
 | Fig 2, dataset overlap | `fig_2_dataset_overlap.png` | `fig_2_3.ipynb` |
-| Fig 3 per dataset, ADI histograms (nearest-neighbor Tanimoto histograms are Fig S1, `fig_S1_nn_tanimoto_*.png`) | `fig_3_{binding,inhibition}_{NEK}.png` | `fig_2_3.ipynb` |
+| Fig 3 per dataset, ADI histograms | `fig_3_{binding,inhibition}_{NEK}.png` | `fig_2_3.ipynb` |
 | Fig 3 in the paper, NEK5 binding histogram with the median table | `fig_3_adi_NEK5_binding_with_table.png` | `fig_2_3.ipynb` (last cell) |
+| Fig S1, ADI histograms, all datasets | `fig_S1_adi_all_datasets.png` | `fig_2_3.ipynb` |
+| Fig S2, final-model metric bars, all datasets | `fig_S2_bars_all_datasets.png` | `table_3_fig_5.ipynb` |
+| Fig S3, SD vs ADI, all datasets | `fig_S3_UQscatter_all_datasets.png` | `fig_6.ipynb` |
+| Figs S4 and S5, error-detection ROC by SD and by ADI, all datasets | `fig_S4_ED_ROC_SD_all_datasets.png`, `fig_S5_ED_ROC_ADI_all_datasets.png` | `fig_8_table_4.ipynb` |
 | Fig 4, k-fold ROC | `fig_4_kfold_roc.png` | `fig_4.ipynb` |
 | Fig 5, final-model metric bars | `fig_5_bars_*.png` (`NEK2_combined` plus one per dataset) | `table_3_fig_5.ipynb` |
 | Fig 6, UQ scatter | `fig_6_UQscatter_{dataset}.png` | `fig_6.ipynb` |
 | Fig 7, consistent false positives (t-SNE) | `fig_7_<assay>_<NEK>.png` | `fig_7.ipynb` |
 | Fig 8, error-detection ROC (NEK5 binding in the paper, other datasets in the SI) | `fig_8_{dataset}_ED_ROC_combined.png` | `fig_8_table_4.ipynb` |
-| Fig 8, pooled ED ROC with bootstrap bands | `fig_8_pooled_ED_ROC_bootstrap.png` | `fig_8_ED_bootstrap.py` |
-| Fig 8, pooled ED-AUROC forest plot | `fig_8_pooled_ED_AUROC_forest.png` | `fig_8_ED_bootstrap.py` |
-| Fig S5, per-dataset ED-AUROC forest plot | `fig_S5_per_dataset_ED_AUROC_forest.png` | `fig_8_ED_bootstrap.py` |
 
 ## Tables
 
@@ -220,7 +219,6 @@ All paper figures are written to `plots/paper_plots/paper_figs/`.
 | Table S7, final models, binding vs inhibition | `plots/paper_plots/table_S7_final_binding_vs_inhibition.csv` | `table_3_fig_5.ipynb` |
 | Table S8, uncertainty per dataset | `paper_figs/table_S8_uncertainty_per_dataset.csv` | `fig_6.ipynb` |
 | Table S9, ED-AUROC per dataset | `paper_figs/table_S9_ed_auroc_per_dataset.csv` | `fig_8_table_4.ipynb` |
-| Table S10, ED-AUROC bootstrap intervals | `paper_figs/table_S10_per_dataset_ED_bootstrap.csv` | `fig_8_ED_bootstrap.py` |
 
 (`paper_figs/` means `plots/paper_plots/paper_figs/`.) The Google Sheet "UQ Paper SI and Tables" is the source of
 truth for the typeset tables.

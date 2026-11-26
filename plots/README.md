@@ -5,8 +5,8 @@ Analysis scripts and notebooks. Which script or notebook makes each paper figure
 
 ## paper_plots/
 
-The notebooks and script that make the paper figures and tables: `table_2.ipynb`, `fig_2_3.ipynb`, `fig_4.ipynb`,
-`table_3_fig_5.ipynb`, `fig_6.ipynb`, `fig_7.ipynb`, `fig_8_table_4.ipynb` and `fig_8_ED_bootstrap.py`. PNGs are
+The notebooks that make the paper figures and tables: `table_2.ipynb`, `fig_2_3.ipynb`, `fig_4.ipynb`,
+`table_3_fig_5.ipynb`, `fig_6.ipynb`, `fig_7.ipynb` and `fig_8_table_4.ipynb`. PNGs are
 written to `paper_figs/`.
 
 ## Scripts

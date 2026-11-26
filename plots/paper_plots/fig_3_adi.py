@@ -8,8 +8,7 @@ scaled MOE; k=7), computed against the ORIG training partition of each dataset:
 The reference is the ORIG training set for every panel, so the three distributions share one scale
 whatever the sampling strategy of a model. Models are scored against their own (resampled) training
 sets in fig_6.ipynb and the CSV column ADdist.
-Writes paper_figs/fig_3_{assay}_{NEK}.png for MFP (the Fig 3 files; the NN Tanimoto histograms are now
-paper_figs/fig_S1_nn_tanimoto_*; MOE: paper_figs/uq_adi/MOE/, same names) and
+Writes paper_figs/fig_3_{assay}_{NEK}.png for MFP (the Fig 3 files; tiled for the SI in fig_2_3.ipynb; MOE: paper_figs/uq_adi/MOE/, same names) and
 paper_figs/uq_adi/adi_hist_medians.csv; datasets without an external file for a feature type are skipped.
 Run from plots/paper_plots: ../../.venv/bin/python fig_3_adi.py [MFP] [MOE]
 """
@@ -42,7 +41,7 @@ OUT = 'paper_figs'
 K = 7
 DATASETS = [('NEK2', 'binding'), ('NEK3', 'binding'), ('NEK5', 'binding'), ('NEK9', 'binding'),
             ('NEK2', 'inhibition'), ('NEK9', 'inhibition')]
-COLORS = SET_COLORS  # same colors as the NN Tanimoto histograms (Fig S1)
+COLORS = SET_COLORS  # train-train, holdout-train, external-train
 SETS = ['Train-Train', 'Test-Train', 'Ext-Train']
 BINS = {'MFP': np.arange(-3, 3.26, 0.25), 'MOE': np.arange(-3, 11.1, 0.5)}  # cover all observed ADI (MFP -2.6 to 2.9, MOE -2.9 to 10.7)
 
