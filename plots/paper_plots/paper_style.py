@@ -1,45 +1,50 @@
 """One colour palette for the paper figures, and what each colour stands for.
 
-Every figure draws from PALETTE. Within one figure a colour has one meaning. In Figs 8, S4 and S5 the hue marks the
-sampling strategy: ORIG blues, SMOTE pinks/reds, UNDER yellow/orange, and the balanced random forests
-(ORIG BRF / BRF-W) grays.
+A thing keeps its colour between figures. Hue marks the sampling strategy: ORIG blue, SMOTE red, UNDER orange, and the
+balanced random forests (ORIG BRF / BRF-W) gray. Within a strategy RF takes the dark shade and GP the light one. The
+class-weighted variants share the colour of RF / BRF and are told apart by a dashed line (Fig 8) or an open marker (Fig 4).
 """
 
 PALETTE = {
-    'sky': '#4FC3F7', 'blue': '#2F6FD0', 'royal': '#1A32C4', 'ink': '#14213D',
-    'teal': '#009688', 'purple': '#7B4FD0', 'lavender': '#B7A6EC',
-    'pink': '#FF70C0', 'raspberry': '#D6336C', 'red': '#D50032',
-    'gold': '#FFC400', 'amber': '#ED9B40', 'tangerine': '#F4620A',
-    'light_gray': '#B4B4B4', 'gray': '#6B6B6B', 'dark_gray': '#3C3C3C',
+    'blue': '#2166AC', 'light_blue': '#9ECAE1', 'red': '#B2182B', 'pink': '#F08A96',
+    'dark_orange': '#D9730D', 'gold': '#F6CB52', 'amber': '#ED9B40', 'gray': '#6B6B6B', 'light_gray': '#BDBDBD',
+    'chance_gray': '#D9D9D9', 'teal': '#35978F', 'purple': '#7B62A3',
 }
 P = PALETTE
 
-# Fig 4: colour = sampling strategy (balanced random forests apart, in gray), shape = model family. The second variant
-# of a family (RF-W, GP-RBF, BRF-W) is drawn as an open marker.
-KFOLD_COLORS = {'ORIG': P['blue'], 'SMOTE': P['raspberry'], 'UNDER': P['amber'], 'ORIG BRF': P['gray']}
+# Fig 4, 8, S4, S5: one colour per configuration (GP-RBF, drawn only in Fig 4, shares the GP-M colour).
+MODEL_COLORS = {
+    'ORIG RF': P['blue'], 'ORIG RF-W': P['blue'], 'ORIG GP-M': P['light_blue'], 'ORIG GP-RBF': P['light_blue'],
+    'SMOTE RF': P['red'], 'SMOTE GP-M': P['pink'], 'SMOTE GP-RBF': P['pink'],
+    'UNDER RF': P['dark_orange'], 'UNDER GP-M': P['gold'], 'UNDER GP-RBF': P['gold'],
+    'ORIG BRF': P['gray'], 'ORIG BRF-W': P['gray'],
+}
+
+# Fig 4: shape = model family; the second variant of a family (RF-W, GP-RBF, BRF-W) is drawn as an open marker.
 KFOLD_MARKERS = {'RF': 's', 'GP': 'o', 'BRF': '^'}
 KFOLD_OPEN = ['RF-W', 'GP-RBF', 'BRF-W']
 
-# Fig 8, S4, S5: a clearly different shade for each of the nine final models.
-MODEL_COLORS = {
-    'ORIG RF': P['sky'], 'ORIG RF-W': P['teal'], 'ORIG GP-M': P['royal'],
-    'SMOTE RF': P['pink'], 'SMOTE GP-M': P['red'],
-    'UNDER RF': P['gold'], 'UNDER GP-M': P['tangerine'],
-    'ORIG BRF': P['light_gray'], 'ORIG BRF-W': P['dark_gray'],
-}
+# Fig 8, S4: line style (the class-weighted variants are dashed).
+MODEL_LINESTYLES = {m: '--' if m.endswith('-W') else '-' for m in MODEL_COLORS}
 
 # Legend order of the nine final models: UNDER sits above ORIG BRF / BRF-W.
 MODEL_ORDER = ['ORIG RF', 'ORIG RF-W', 'ORIG GP-M', 'SMOTE RF', 'SMOTE GP-M',
                'UNDER RF', 'UNDER GP-M', 'ORIG BRF', 'ORIG BRF-W']
 
+# Fig 8, S4: the chance diagonal, drawn underneath the curves.
+CHANCE_LINE = dict(color=P['chance_gray'], linestyle='-', linewidth=1, zorder=0)
+
 # Fig 3 and S1: train-train, holdout-train, external-train.
-SET_COLORS = [P['purple'], P['teal'], P['raspberry']]
+SET_COLORS = [P['purple'], P['teal'], P['red']]
 
 # Fig 5: recall, specificity, balanced accuracy, ROC-AUC, precision.
-METRIC_COLORS = [P['blue'], P['teal'], P['raspberry'], P['amber'], P['purple']]
+METRIC_COLORS = [P['blue'], P['teal'], P['red'], P['amber'], P['purple']]
 
 # Fig 6: prediction outcome. FP is the consistent-false-positive colour of Fig 7.
-OUTCOME_COLORS = {'TP': P['ink'], 'TN': P['lavender'], 'FP': P['amber'], 'FN': P['red']}
+OUTCOME_COLORS = {'TP': P['blue'], 'TN': P['light_gray'], 'FP': P['amber'], 'FN': P['red']}
+
+# Fig 7 panel B (panel A keeps its own Butina cluster colours).
+FIG7_CLASS_COLORS = {'fp': P['amber'], 'train_active': P['red'], 'train_inactive': P['pink'], 'ext_other': '#FFFFFF'}
 
 
 def snug(fig, gap=0.04):

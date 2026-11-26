@@ -28,7 +28,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
-from paper_style import MODEL_COLORS as model_colors, MODEL_ORDER, snug
+from paper_style import MODEL_COLORS as model_colors, MODEL_ORDER, MODEL_LINESTYLES, CHANCE_LINE, snug
 
 B = int(sys.argv[1]) if len(sys.argv) > 1 else 2000
 SCORE = sys.argv[2] if len(sys.argv) > 2 else 'SD'
@@ -173,16 +173,16 @@ for ax, (split, label, title) in zip(axes.flat, panels):
             continue
         fpr, tpr, lo_b, hi_b = c
         ax.fill_between(GRID, lo_b, hi_b, color=model_colors[model], alpha=0.15, lw=0)
-        ax.plot(fpr, tpr, color=model_colors[model])
-    ax.plot([0, 1], [0, 1], linestyle=':', color='black', linewidth=0.8)
+        ax.plot(fpr, tpr, color=model_colors[model], linestyle=MODEL_LINESTYLES[model])
+    ax.plot([0, 1], [0, 1], **CHANCE_LINE)
     ax.set_title(title)
     ax.set_aspect('equal')
 fig.supxlabel('Fraction of Correct Predictions Flagged', fontsize=plt.rcParams['axes.labelsize'])
 fig.supylabel('Fraction of Incorrect Predictions Flagged', fontsize=plt.rcParams['axes.labelsize'])
 fig.suptitle(f'Pooled NEK Datasets: Error Detection ({SCORE})')
 plt.tight_layout(rect=[0, 0, 0.84, 1])
-handles = [Line2D([0], [0], color=model_colors[m], lw=2) for m in MODEL_ORDER]
-fig.legend(handles, MODEL_ORDER, loc='center left', bbox_to_anchor=(0.84, 0.5), title='Model', frameon=False)
+handles = [Line2D([0], [0], color=model_colors[m], lw=1.5, linestyle=MODEL_LINESTYLES[m]) for m in MODEL_ORDER]
+fig.legend(handles, MODEL_ORDER, loc='center left', bbox_to_anchor=(0.84, 0.5), title='Model', frameon=False, handlelength=2.6)
 snug(fig)
 fig.savefig(f'paper_figs/fig_8_pooled_ED_ROC_bootstrap{SUFFIX}.png')
 plt.close(fig)
