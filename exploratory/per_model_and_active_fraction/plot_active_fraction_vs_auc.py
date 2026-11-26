@@ -8,6 +8,10 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from scipy.stats import spearmanr
+from pathlib import Path as _Path
+_HERE = _Path(__file__).resolve().parent
+_OUT = _HERE / 'outputs'
+_OUT.mkdir(exist_ok=True)
 
 FIG_W = 6.5
 plt.rcParams.update({
@@ -24,7 +28,7 @@ nek_marker = {n: ('s' if 'inhibition' in n else 'o') for n in neks}
 
 # training split of the ORIG (not rebalanced) datasets: the confusion matrix of any ORIG final model on the
 # training partition gives the number of training compounds and actives
-RES = '../../paper_results'
+RES = str(_HERE.parents[1] / 'paper_results')
 tr = pd.concat([pd.read_csv(f'{RES}/all_{m}_prod_train_results.csv') for m in ['GP', 'RF']])
 tr = tr[(tr.feat_type == 'MFP') & (tr.strategy == 'ORIG')].drop_duplicates('NEK').set_index('NEK')
 n_act = (tr.TP + tr.FN)[neks]
@@ -64,7 +68,7 @@ for s in sets:
                          'roc_auc_min': round(lo[n], 3), 'roc_auc_max': round(hi[n], 3),
                          'spearman_rho_fraction': round(rho, 2)})
 out = pd.DataFrame(rows)
-out.to_csv('active_fraction_vs_roc_auc.csv', index=False)
+out.to_csv(_OUT / 'active_fraction_vs_roc_auc.csv', index=False)
 
 # one point per dataset and sampling strategy (mean over that strategy's models), error bars span the min to
 # max over those models
@@ -99,4 +103,4 @@ handles += [plt.Line2D([0], [0], color='0.6', marker=mk, markersize=4, linestyle
             for mk, lab in [('o', 'binding'), ('s', 'inhibition')]]
 fig.legend(handles=handles, loc='outside lower center', ncol=5, frameon=False)
 fig.suptitle('Training active fraction vs ROC-AUC per NEK dataset and sampling strategy (MFP)')
-fig.savefig('active_fraction_vs_roc_auc.png')
+fig.savefig(_OUT / 'active_fraction_vs_roc_auc.png')

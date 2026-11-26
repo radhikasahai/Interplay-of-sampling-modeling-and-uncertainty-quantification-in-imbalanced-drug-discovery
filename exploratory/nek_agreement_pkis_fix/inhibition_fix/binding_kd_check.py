@@ -1,8 +1,14 @@
 import json,pandas as pd,numpy as np
 from rdkit import Chem, RDLogger; RDLogger.DisableLog('rdApp.*')
+from pathlib import Path as _Path
+_HERE = _Path(__file__).resolve().parent
+_DATA = str(_HERE.parents[2] / 'datasets') + '/'  # gitignored; build with main/create_datasets.py
+_IN = str(_HERE.parent / 'inputs') + '/'          # external exports, not in the repo (see README)
+_OUT = _HERE.parent / 'outputs'
+_OUT.mkdir(exist_ok=True)
 from rdkit.Chem.MolStandardize import rdMolStandardize
-R='/root/.claude/projects/-home-claude/3e14674e-c36b-52b5-9f3c-0db340216c94/tool-results/'
-D='/mnt/user-data/uploads/ATOM_2026v1/datasets/1_deduplicated/'
+R=_IN
+D=_DATA + '1_deduplicated/'
 lf=rdMolStandardize.LargestFragmentChooser()
 def can(s):
     m=Chem.MolFromSmiles(s) if isinstance(s,str) else None
@@ -21,4 +27,4 @@ for n,f in files.items():
         cens=a[a.standard_relation=='>'].groupby('key').assay_chembl_id.agg(lambda s:','.join(sorted(set(s))))
         bad=bad.assign(censored_in=bad.key.map(cens))
         print(bad[['compound_id','pct_binding','minKd','assays','censored_in']].round(2).to_string(index=False))
-        bad.assign(dataset=n+"_binding")[["dataset","compound_id","base_rdkit_smiles","pct_binding","minKd","assays","censored_in"]].to_csv(f"/mnt/project-files/inhibition-fix/binding_masked_actives_{n}.csv",index=False)
+        bad.assign(dataset=n+"_binding")[["dataset","compound_id","base_rdkit_smiles","pct_binding","minKd","assays","censored_in"]].to_csv(f"{_OUT}/binding_masked_actives_{n}.csv",index=False)

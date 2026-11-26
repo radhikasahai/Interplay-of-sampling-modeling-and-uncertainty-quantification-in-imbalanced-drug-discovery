@@ -101,3 +101,7 @@ python plot_external_metric_profiles.py holdout  # final_model_metric_profiles_h
 - Suggested text is only in `active_fraction_vs_roc_auc.md` and a Claude Doc; the paper is unchanged.
 - Rerun `plot_active_fraction_vs_auc.py`, `plot_metric_by_model.py` and `plot_external_metric_profiles.py`
   (external and holdout) whenever `paper_results/` changes, then update the numbers and text above.
+
+## Outputs
+
+Scripts write to `outputs/` in this folder (gitignored).

@@ -6,6 +6,10 @@
 #  Among predicted actives (the set you'd pick to test): ED-AUROC of SD vs of 1-p (ranking by p).
 import numpy as np, pandas as pd
 from per_dataset import load, auc
+from pathlib import Path as _Path
+_HERE = _Path(__file__).resolve().parent
+_OUT = _HERE / 'outputs'
+_OUT.mkdir(exist_ok=True)
 
 def sp(a, b):
     return pd.Series(np.asarray(a)).rank().corr(pd.Series(np.asarray(b)).rank())
@@ -35,6 +39,6 @@ for s in ['holdout', 'external']:
         row['ed_predact_1minusp'] = round(auc(pa.err, 1 - pa.pred_prob_class1), 3) if len(pa) else np.nan
         rows.append(row)
 r = pd.DataFrame(rows)
-r.to_csv('gp_sd_vs_p_addist.csv', index=False)
+r.to_csv(_OUT / 'gp_sd_vs_p_addist.csv', index=False)
 pd.set_option('display.width', 300)
 print(r.to_string(index=False))

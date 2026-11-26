@@ -1,9 +1,15 @@
 import json,pandas as pd,numpy as np
 from rdkit import Chem, RDLogger; RDLogger.DisableLog('rdApp.*')
+from pathlib import Path as _Path
+_HERE = _Path(__file__).resolve().parent
+_DATA = str(_HERE.parents[2] / 'datasets') + '/'  # gitignored; build with main/create_datasets.py
+_IN = str(_HERE.parent / 'inputs') + '/'          # external exports, not in the repo (see README)
+_OUT = _HERE.parent / 'outputs'
+_OUT.mkdir(exist_ok=True)
 from rdkit.Chem.SaltRemover import SaltRemover
 from rdkit.Chem.MolStandardize import rdMolStandardize
-R='/root/.claude/projects/-home-claude/3e14674e-c36b-52b5-9f3c-0db340216c94/tool-results/'
-D='/mnt/user-data/uploads/ATOM_2026v1/datasets/1_deduplicated/'
+R=_IN
+D=_DATA + '1_deduplicated/'
 lf=rdMolStandardize.LargestFragmentChooser()
 def can(s,iso=True):
     m=Chem.MolFromSmiles(s) if s else None

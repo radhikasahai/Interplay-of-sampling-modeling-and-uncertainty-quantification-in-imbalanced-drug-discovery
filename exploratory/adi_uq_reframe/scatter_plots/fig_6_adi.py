@@ -4,7 +4,7 @@ ADI = unclipped z-score applicability domain index (Tanimoto distance for MFP, E
 scaled MOE; k=7; each model's own training set), CSV column ADdist.
 P = predicted probability of class 1 (pred_prob_class1); SD = std of the class-1 probability
 across trees / MC draws (pred_prob_std_class1). Holdout and external compounds are shown together.
-Writes figs/{feat}/{plot}_{nek}_{feat}.png; fig_6_UQscatter_* = P vs ADI for MFP.
+Writes outputs/{feat}/{plot}_{nek}_{feat}.png; fig_6_UQscatter_* = P vs ADI for MFP.
 Reads the tracked aggregates paper_results/all_{RF,GP}_prod_{holdout,external}_preds.csv, so it does not depend
 on the (gitignored) per-model files in results/.
 Run from exploratory/adi_uq_reframe/scatter_plots: ../../../.venv/bin/python fig_6_adi.py [MFP] [MOE]
@@ -27,8 +27,8 @@ plt.rcParams.update({
     'lines.linewidth': 1.2, 'savefig.dpi': 300, 'savefig.bbox': 'tight',
 })
 
-RESULTS = '../../../paper_results/'
-OUT = 'figs'
+RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../paper_results/')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outputs')
 NEKS = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 'NEK5_binding', 'NEK9_binding', 'NEK9_inhibition']
 SAMPS = ['ORIG', 'UNDER', 'SMOTE']
 MODELS = [('RF', 'RF'), ('GP_M', 'GP-M'), ('GP_RBF', 'GP-RBF')]  # columns; sampling strategies are rows

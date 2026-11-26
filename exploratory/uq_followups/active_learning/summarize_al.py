@@ -8,6 +8,10 @@ Writes:
 """
 from pathlib import Path
 import pandas as pd
+from pathlib import Path as _Path
+_HERE = _Path(__file__).resolve().parent
+_OUT = _HERE / 'outputs'
+_OUT.mkdir(exist_ok=True)
 
 HERE = Path(__file__).resolve().parent
 KEYS = ['dataset', 'model', 'strategy', 'seed']
@@ -45,18 +49,18 @@ def summarise(g):
 
 
 summary = per_seed.groupby(['dataset', 'model', 'strategy']).apply(summarise).reset_index()
-summary.to_csv(HERE / 'al_summary.csv', index=False)
+summary.to_csv(_OUT / 'al_summary.csv', index=False)
 
 pooled = per_seed.groupby(['model', 'strategy']).apply(summarise).reset_index()
 pooled = pooled.rename(columns={'n_seeds': 'n_dataset_seeds'})
-pooled.to_csv(HERE / 'al_summary_pooled.csv', index=False)
+pooled.to_csv(_OUT / 'al_summary_pooled.csv', index=False)
 
 hold = (per_seed.groupby(['dataset', 'model', 'strategy'])
         [['holdout_ROC_AUC_r0', 'holdout_ROC_AUC_r5', 'd_holdout_ROC_AUC']].agg(['mean', 'std']))
 hold.columns = ['_'.join(c) for c in hold.columns]
-hold.reset_index().to_csv(HERE / 'al_holdout_check.csv', index=False)
+hold.reset_index().to_csv(_OUT / 'al_holdout_check.csv', index=False)
 
-per_seed.to_csv(HERE / 'al_per_seed.csv', index=False)
+per_seed.to_csv(_OUT / 'al_per_seed.csv', index=False)
 
 pd.set_option('display.width', 250)
 fmt = lambda m, s: m.map('{:+.3f}'.format) + ' ± ' + s.map('{:.3f}'.format)

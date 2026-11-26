@@ -5,6 +5,10 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from pathlib import Path as _Path
+_HERE = _Path(__file__).resolve().parent
+_OUT = _HERE / 'outputs'
+_OUT.mkdir(exist_ok=True)
 
 FIG_W = 6.5
 plt.rcParams.update({
@@ -18,7 +22,7 @@ spec_label = {'GP_M': 'GP-M', 'GP_RBF': 'GP-RBF', 'RF': 'RF', 'RF_W': 'RF-W', 'B
 frames = []
 for s in ['external', 'holdout']:
     for m in ['GP', 'RF']:
-        frames.append(pd.read_csv(f'../../paper_results/all_{m}_prod_{s}_results.csv'))
+        frames.append(pd.read_csv(f'{_HERE.parents[1]}/paper_results/all_{m}_prod_{s}_results.csv'))
 df = pd.concat(frames)
 df = df[df.feat_type == 'MFP']
 assert (df.threshold == 0.5).all()
@@ -63,7 +67,7 @@ for ax, s in zip(axs, ['external', 'holdout']):
 axs[0].set_ylabel('ROC-AUC')
 fig.legend(handles=handles, loc='outside lower center', ncol=4, frameon=False, handlelength=2.2)
 fig.suptitle('ROC-AUC per final model across the six NEK datasets (MFP)')
-fig.savefig('roc_auc_by_model.png')
+fig.savefig(_OUT / 'roc_auc_by_model.png')
 
 # Figure 2: one row per metric, external | holdout
 metrics = ['ROC_AUC', 'average_precision', 'balanced_accuracy', 'MCC']
@@ -75,7 +79,7 @@ for r, (metric, name) in enumerate(zip(metrics, names)):
     axs[r, 0].set_ylabel(name)
 fig.legend(handles=handles, loc='outside lower center', ncol=4, frameon=False, handlelength=2.2)
 fig.suptitle('Metric spread per final model across the six NEK datasets (MFP, threshold 0.5)')
-fig.savefig('metrics_by_model.png')
+fig.savefig(_OUT / 'metrics_by_model.png')
 
 # ROC-AUC summary: mean, sd, min and mean rank (1 = best within a dataset)
 for s in ['external', 'holdout']:
@@ -83,7 +87,7 @@ for s in ['external', 'holdout']:
     ranks = piv.rank(ascending=False)
     out = pd.DataFrame({'mean': piv.mean(1), 'sd': piv.std(1), 'min': piv.min(1), 'mean_rank': ranks.mean(1),
                         'n_best': (ranks == 1).sum(1)}).sort_values('mean', ascending=False).round(3)
-    out.to_csv(f'roc_auc_summary_{s}.csv')
+    out.to_csv(_OUT / f'roc_auc_summary_{s}.csv')
     print(s); print(out)
 
 # Is any model "best" on ROC-AUC? Friedman test over the 6 datasets (blocks) x 12 models

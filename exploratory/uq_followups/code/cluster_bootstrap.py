@@ -5,6 +5,10 @@
 import sys
 import numpy as np, pandas as pd
 from per_dataset import load, auc
+from pathlib import Path as _Path
+_HERE = _Path(__file__).resolve().parent
+_OUT = _HERE / 'outputs'
+_OUT.mkdir(exist_ok=True)
 
 B = int(sys.argv[1]) if len(sys.argv) > 1 else 1000
 rng = np.random.default_rng(0)
@@ -36,7 +40,7 @@ for s in ['holdout', 'external']:
             rows.append(dict(set=s, model=m, subset=sub, n=len(e), n_cpds=len(groups), n_err=int(e.sum()),
                              ed=round(est, 3), lo=round(lo, 3), hi=round(hi, 3)))
 r = pd.DataFrame(rows)
-r.to_csv('ed_cluster_bootstrap.csv', index=False)
+r.to_csv(_OUT / 'ed_cluster_bootstrap.csv', index=False)
 pd.set_option('display.width', 250)
 for s in ['holdout', 'external']:
     for sub in subsets:
