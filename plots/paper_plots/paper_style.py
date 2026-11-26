@@ -16,7 +16,7 @@ P = PALETTE
 
 # Fig 4: colour = model type, shape = sampling strategy. BRF / BRF-W take the RF / RF-W colours under their own shape.
 KFOLD_COLORS = {'RF': P['blue'], 'RF-W': P['amber'], 'GP-M': P['raspberry'], 'GP-RBF': P['teal']}
-KFOLD_MARKERS = {'ORIG': 'o', 'SMOTE': 's', 'UNDER': '^', 'ORIG BRF': 'D'}
+KFOLD_MARKERS = {'ORIG': 's', 'SMOTE': 'o', 'UNDER': '^', 'ORIG BRF': 'D'}
 
 # Fig 8, S4, S5: a clearly different shade for each of the nine final models.
 MODEL_COLORS = {
