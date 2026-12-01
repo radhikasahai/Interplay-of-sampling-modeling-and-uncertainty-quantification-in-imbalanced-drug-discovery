@@ -198,6 +198,7 @@ All paper figures are written to `plots/paper_plots/paper_figs/`.
 | Fig S2, final-model metric bars, all datasets | `fig_S2_bars_all_datasets.png` | `table_3_fig_5.ipynb` |
 | Fig S3, SD vs ADI, all datasets | `fig_S3_UQscatter_all_datasets.png` | `fig_6.ipynb` |
 | Figs S4 and S5, error-detection ROC by SD and by ADI, all datasets | `fig_S4_ED_ROC_SD_all_datasets.png`, `fig_S5_ED_ROC_ADI_all_datasets.png` | `fig_8_table_4.ipynb` |
+| Fig S6, consistent false positives, NEK2 and NEK5 binding | `fig_7_binding_NEK2.png`, `fig_7_binding_NEK5.png` | `fig_7.ipynb` (all-datasets cell) |
 | Fig 4, k-fold ROC | `fig_4_kfold_roc.png` | `fig_4.ipynb` |
 | Fig 5, final-model metric bars | `fig_5_bars_*.png` (`NEK2_combined` plus one per dataset) | `table_3_fig_5.ipynb` |
 | Fig 6, UQ scatter | `fig_6_UQscatter_{dataset}.png` | `fig_6.ipynb` |
