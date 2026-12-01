@@ -7,17 +7,24 @@ With p < 0 this conversion is undefined (it implies a negative IC50) and blows
 up near p = -11.1, producing values such as 10530% and false actives. The
 corrected value clips p to [0, 100] before converting.
 
-The corrected values (pkis_conversion_corrections.csv, next to the original
-data) were computed from ChEMBL assays CHEMBL1962088/CHEMBL1962089 (NEK2) and
-CHEMBL1962094/CHEMBL1962095 (NEK9).
+This is a one-off that has already been applied to the shipped data; it is kept
+as a record and is not part of a fresh build.
 
-This updates pct_inhibition and active by compound_id in
+The corrected values were computed from ChEMBL assays CHEMBL1962088/
+CHEMBL1962089 (NEK2) and CHEMBL1962094/CHEMBL1962095 (NEK9). The script reads
+them from datasets/0_original_data/pkis_conversion_corrections.csv, which is no
+longer tracked, and no script in this repository rebuilds it. The file remains
+in git history; to restore it, run from the repository root:
+    git restore --source=203e9d4 -- datasets/0_original_data/pkis_conversion_corrections.csv
+
+When run, the script updates pct_inhibition and active by compound_id in
     datasets/0_original_data, 1_deduplicated, 3_scaled and ORIG
 and keeps every compound's train/test subset unchanged, so before/after model
 results differ only by the corrected labels. It then regenerates the SMOTE and
 UNDER files for the inhibition datasets the same way create_datasets.py does.
 
-Usage:
+Usage (after restoring the corrections file; the other files it updates must
+already exist):
     cd main
     python fix_pkis_conversion.py
 """
