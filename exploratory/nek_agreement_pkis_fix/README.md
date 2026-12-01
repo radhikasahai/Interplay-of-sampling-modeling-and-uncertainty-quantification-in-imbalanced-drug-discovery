@@ -18,7 +18,7 @@ export, so paths may need editing before re-running. Numbers marked **(paper)** 
 2. **Inhibition agreement (NEK2 vs NEK9).** 386 shared compounds, of which 357 match GSK_PKIS Nanosyn assays in
    ChEMBL (NEK2 CHEMBL1962088/89, NEK9 CHEMBL1962094/95, 0.1 and 1 uM). The other 29 are one tetracyclic patent
    series (kdb_3747-3775) that is not in ChEMBL and has binned values. After the fix below, 28 of the 42 shared
-   actives are active in both (Jaccard 0.67 **(paper, pending update of the L84 suggestion)**), and 25 of those 28 are
+   actives are active in both (Jaccard 0.67 **(paper)**), and 25 of those 28 are
    from that series. On PKIS compounds alone the Jaccard is 0.21 (3 of 14), so the headline number is driven by one
    series.
 3. **Why the dataset % inhibition values did not match ChEMBL.** Not shuffled. For PKIS compounds the value is
@@ -26,17 +26,31 @@ export, so paths may need editing before re-running. Numbers marked **(paper)** 
    364 matched compounds in the pre-fix values; with p clipped (item 5), it reproduces 361 of 364 in the post-fix
    values. For p < 0 the unclipped conversion is undefined and blows up near p = -11.1.
 4. **The bug.** Negative 0.1 uM readings blew up and made three false actives: NEK9 kdb_3207 (10,530%, train) and
-   kdb_3153 (203%, test), and NEK2 kdb_3264 (159%, test).
+   kdb_3153 (203%, test), and NEK2 kdb_3264 (159%, test). Train/test here refers to the split before the fix; in the
+   current split (item 5) all three are in train.
 5. **The fix.** Clip p to [0, 100] before converting (`main/fix_pkis_conversion.py`, commit `203e9d4`, in main). 76
-   values were corrected (`datasets/0_original_data/pkis_conversion_corrections.csv`). Train/test splits were kept
-   fixed so before/after differences come only from the corrected labels. The paper does not mention the fix:
-   the Methods present the PKIS conversion as correct from the start, so the corrected values are simply the dataset. The inhibition models were re-run and the
-   paper tables, figures, doc numbers and Sheet tabs 4.1-4.5 were updated.
-   - NEK9 inhibition active fraction 10.8% -> 10.5% **(paper)**; NEK9 train actives 34 -> 33, holdout 8 -> 7;
-     NEK2 holdout 28 -> 27.
-   - NEK9 inhibition holdout ROC-AUC and AP are about 1.00 for nearly all models. This is not a real
-     generalisation result: 6 of the 7 holdout actives are near-duplicates (Tanimoto 1.0) of training compounds from
-     the same series, and 26 of 40 actives are in that series.
+   values were corrected (`datasets/0_original_data/pkis_conversion_corrections.csv`). The fix script patches labels in
+   place and keeps each compound's train/test subset; the first re-run used that split (holdout actives: NEK9 7, NEK2
+   27; train actives: NEK9 33, NEK2 112). On 2026-11-18 the inhibition data were re-split with
+   `main/create_datasets.py`, which stratifies on the corrected labels, and the NEK2 and NEK9 inhibition models were
+   retrained on that split (commit `3eff138`, PR #38). `paper_results/` on main holds this run; the binding datasets
+   did not change. The paper does not mention the fix: the Methods present the PKIS conversion as correct from the
+   start, so the corrected values are simply the dataset.
+
+   | Inhibition split (actives / compounds) | Before the fix | Current (re-split) |
+   |---|---|---|
+   | NEK9 all | 42 / 393 (10.7%) | 40 / 393 (10.2%) **(paper)** |
+   | NEK9 train | 34 / 314 (10.8%) | 32 / 314 (10.2%) |
+   | NEK9 holdout | 8 / 79 (10.1%) | 8 / 79 (10.1%) |
+   | NEK2 all | 140 / 2,024 (6.9%) | 139 / 2,024 (6.9%) |
+   | NEK2 train | 112 / 1,619 (6.9%) | 111 / 1,619 (6.9%) |
+   | NEK2 holdout | 28 / 405 (6.9%) | 28 / 405 (6.9%) |
+
+   - NEK9 inhibition holdout ROC-AUC is 0.99 (0.985-0.991) for all nine final MFP models; average precision is
+     0.77-0.91. This is not a real generalisation result: 6 of the 8 holdout actives are near-duplicates of training
+     compounds (ECFP4, 2048 bits, Tanimoto distance <= 0.2; 5 of the 6 near a training active, none at distance 0),
+     5 of the 8 are in the 29-compound series, and 26 of all 40 actives are in that series. NEK2 inhibition has 14 of
+     28 holdout actives within 0.2.
 6. **NEK2 inhibition check against a full ChEMBL export.** 1,339 of 1,426 traceable values are reproduced by the
    rule "inhibition-type data only, Ki x 1.0417, single-point Hill=1, mean" (1,374 against the pre-fix values; the
    script does not clip p). kdb_3264 is the only label the fix flipped.
@@ -78,7 +92,6 @@ export, so paths may need editing before re-running. Numbers marked **(paper)** 
   table. Proposed: one notebook under `plots/paper_plots/` covering all six datasets (every pairwise Jaccard,
   number of datasets each active is active in, the series statistic by substructure), producing one SI table.
 - Methods do not yet mention the averaging of censored Kd values in the binding data (Amanda chose to add a note).
-- The L84 suggestion in the doc still says "Of the 45" and "Jaccard = 0.62"; after the fix these are 42 and 0.67.
 
 ## Running
 
@@ -147,7 +160,8 @@ Not verified:
 - That the 29 series compounds are absent from ChEMBL altogether, or that they form a patent series. They do not match
   the GSK_PKIS assays, none matches a NEK2 record in this pull (stereochemistry ignored), and they take only 5
   distinct values in NEK9.
-- The NEK9 active-fraction and train/holdout counts, the near-duplicate holdout statement, the model re-runs, and the
-  censored-value alternatives in items 5 and 7 (no script here computes them).
+- The model re-runs and the censored-value alternatives in item 7 (no script here computes them). The split counts,
+  NEK9 holdout metrics and near-duplicate counts in item 5 were recomputed from `paper_results/` on main on
+  2026-11-30, not by a script in this folder.
 - That the rebuilt inputs equal the original exports. The agreement with the pre-fix numbers (360 of 364, 1,374 of
   1,426) shows the ChEMBL release and the reconstructed filters did not change those two results.
