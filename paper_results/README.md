@@ -11,11 +11,11 @@ the paper reports the 9 MFP configurations carried forward to final models.
 
 | File | Rows | What it holds | Paper item |
 | --- | --- | --- | --- |
-| `all_RF_kfold_val_results.csv`, `all_GP_kfold_val_results.csv` | one per NEK × configuration × fold × iteration (10 repeats × 5 folds) | Validation-fold metrics from repeated stratified 5-fold cross-validation on the 80% training partition | Fig 4, §4.2, Tables S4 and S5 |
+| `all_RF_kfold_val_results.csv`, `all_GP_kfold_val_results.csv` | one per NEK × configuration × fold × iteration (10 repeats × 5 folds) | Validation-fold metrics from repeated stratified 5-fold cross-validation on the 80% training partition | Fig 4, §4.2, Tables S4 to S6 |
 | `all_{RF,GP}_prod_train_results.csv` | one per NEK × configuration | Final-model metrics on the training partition | not in the paper |
-| `all_{RF,GP}_prod_holdout_results.csv` | one per NEK × configuration | Final-model metrics on the 20% holdout set | Table 3, Fig 5, Tables S6 and S7 |
-| `all_{RF,GP}_prod_external_results.csv` | one per NEK × configuration | Final-model metrics on the NanoBRET external set (387 shared compounds; NEK2 and NEK9 binding and inhibition models are scored on the same NanoBRET dataset) | Table 3, Fig 5, Tables S6 and S7 |
-| `all_{RF,GP}_prod_{train,holdout,external}_preds.csv` | one per compound × configuration | Per-compound predictions, class probabilities, uncertainty (`pred_prob_std_class1`, `prob_se_class1`, `pred_entropy`), applicability-domain distance (`ADdist`), true label and outcome (`prediction_type`: TP, TN, FP, FN) | Figs 6 to 8, Tables 4, S8, S9 |
+| `all_{RF,GP}_prod_holdout_results.csv` | one per NEK × configuration | Final-model metrics on the 20% holdout set | Table 3, Fig 5, Tables S7 and S8 |
+| `all_{RF,GP}_prod_external_results.csv` | one per NEK × configuration | Final-model metrics on the NanoBRET external set (387 shared compounds; NEK2 and NEK9 binding and inhibition models are scored on the same NanoBRET dataset) | Table 3, Fig 5, Tables S7 and S8 |
+| `all_{RF,GP}_prod_{train,holdout,external}_preds.csv` | one per compound × configuration | Per-compound predictions, class probabilities, uncertainty (`pred_prob_std_class1`, `prob_se_class1`, `pred_entropy`), applicability-domain distance (`ADdist`), true label and outcome (`prediction_type`: TP, TN, FP, FN) | Figs 6 to 8, Tables 4, S9, S10 |
 
 The external prediction files contain the NanoBRET structures (`base_rdkit_smiles`); see the release plan before making the repository public.
 
@@ -42,9 +42,9 @@ Computed in the section notebooks under `plots/paper_plots/` and written to `plo
 | S2 label agreement | `plots/dataset_agreement.py` | `plots/dataset_agreement_pairs.csv` |
 | S3A, S3B nearest-neighbor Tanimoto distances | `fig_2_3.ipynb` | `table_S3A_nn_tanimoto_medians.csv`, `table_S3B_nn_actives_summary.csv`, `table_S3B_nn_actives_per_compound.csv` |
 | S4, S5 cross-validation per dataset and pooled | `fig_4.ipynb` | `table_S4_kfold_per_dataset.csv`, `table_S5_kfold_pooled.csv` |
-| S6, S7 final models per dataset and by endpoint | `table_3_fig_5.ipynb` | `table_S6_final_per_dataset.csv`, `../table_S7_final_binding_vs_inhibition.csv` |
-| S8 uncertainty per dataset | `fig_6.ipynb` | `table_S8_uncertainty_per_dataset.csv` |
-| S9 ED-AUROC per dataset | `fig_8_table_4.ipynb` | `table_S9_ed_auroc_per_dataset.csv` |
-| S10 ED-AUROC bootstrap intervals | `fig_8_ED_bootstrap.py` | `table_S10_per_dataset_ED_bootstrap.csv` |
+| S6 cross-validation paired differences vs matched ORIG model | `fig_4.ipynb` | shown in the notebook (no CSV) |
+| S7, S8 final models per dataset and by endpoint | `table_3_fig_5.ipynb` | `table_S7_final_per_dataset.csv`, `../table_S8_final_binding_vs_inhibition.csv` |
+| S9 uncertainty per dataset | `fig_6.ipynb` | `table_S9_uncertainty_per_dataset.csv` |
+| S10 ED-AUROC per dataset | `fig_8_table_4.ipynb` | `table_S10_ed_auroc_per_dataset.csv` |
 
 The Google Sheet "UQ Paper SI and Tables" is the source of truth for the typeset tables.
