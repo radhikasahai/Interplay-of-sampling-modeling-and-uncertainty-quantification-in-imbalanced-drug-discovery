@@ -15,7 +15,7 @@ def can(s,iso=True):
     m=Chem.MolFromSmiles(s) if s else None
     if m is None: return None
     m=lf.choose(m); return Chem.MolToSmiles(m,isomericSmiles=iso)
-for nek,f in [('NEK9','mcp-ChEMBL-get_bioactivity-1793034841157.txt'),('NEK2','mcp-ChEMBL-get_bioactivity-1793034858645.txt')]:
+for nek,f in [('NEK9','NEK9_inhibition_chembl.json'),('NEK2','NEK2_inhibition_chembl.json')]:
     a=pd.DataFrame(json.load(open(R+f))['activities'])
     a=a[a.assay_description.str.startswith('GSK_PKIS',na=False)].copy()
     a['key']=a.canonical_smiles.map(lambda s:can(s,False))

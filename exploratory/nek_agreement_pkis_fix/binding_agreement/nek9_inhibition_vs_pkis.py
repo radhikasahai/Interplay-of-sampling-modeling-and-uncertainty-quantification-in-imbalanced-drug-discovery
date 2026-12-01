@@ -1,3 +1,5 @@
+from pathlib import Path as _Path
+_HERE = _Path(__file__).resolve().parent
 exec(open(str(_HERE / 'inhibition_chembl_match.py')).read().split("n2,_=NEK2")[0])
 me,a=NEK9
 a['ikey']=a.canonical_smiles.map(lambda s:can(s,True))
@@ -22,7 +24,7 @@ _DATA = str(_HERE.parents[2] / 'datasets') + '/'  # gitignored; build with main/
 _IN = str(_HERE.parent / 'inputs') + '/'          # external exports, not in the repo (see README)
 _OUT = _HERE.parent / 'outputs'
 _OUT.mkdir(exist_ok=True)
-full=pd.DataFrame(json.load(open(R+'mcp-ChEMBL-get_bioactivity-1793034841157.txt'))['activities'])
+full=pd.DataFrame(json.load(open(R+'NEK9_inhibition_chembl.json'))['activities'])
 full['v']=full.standard_value.astype(float).round(2)
 hits=full[full.v.isin(set(v))].groupby('assay_chembl_id').size().sort_values(ascending=False).head(5); print(hits)
 j['d']=x-j['CHEMBL1962095']
