@@ -112,14 +112,12 @@ the GP. Writes `results/all_{RF,GP}_prod_external_{results,preds}.csv` and per-m
 
 ### 6. Plots and tables (`plots/`)
 
-Run the notebooks in `plots/paper_plots/` (see Notebooks below), plus these two scripts:
+Run the notebooks in `plots/paper_plots/` (see Notebooks below), plus this script:
 
 ```bash
 python plots/dataset_agreement.py --out plots/dataset_agreement_pairs.csv   # Table S2, from the repo root
-cd plots/paper_plots && python fig_8_ED_bootstrap.py 2000                  # Fig 8 bootstrap, Table S10, Fig S5
 ```
 
-`fig_8_ED_bootstrap.py` takes the number of bootstrap resamples as its optional argument (default 2000).
 `dataset_agreement.py` reads `datasets/1_deduplicated/`, so it needs step 1.
 
 ## Supporting scripts
@@ -153,12 +151,13 @@ cd plots/paper_plots && python fig_8_ED_bootstrap.py 2000                  # Fig
 | `plots/paper_plots/paper_figs/*.png` | the paper notebooks | yes |
 | table CSVs (`plots/paper_plots/table_*.csv`, `paper_figs/table_S*.csv`) | the paper notebooks | no (gitignored); only `plots/dataset_agreement_pairs.csv` is tracked |
 
-The paper notebooks do not all read the same folder. `fig_4`, `fig_6` (figure cells) and `fig_8_table_4` read
-`results/`. `fig_7`, `fig_8_ED_bootstrap.py`, the `fig_6` Table S8 cell and the `table_3_fig_5` cells read
-`paper_results/` (`fig_7` and `fig_8_ED_bootstrap.py` use the aggregate `all_{RF,GP}_prod_*_preds.csv` files there,
-including the recomputed `ADdist`). So after a rerun, `paper_results/` has to be updated from `results/` for the
-committed numbers to match. `fig_6` also reads the per-model `{NEK}_MFP_*_prod_*_preds.csv` files, which exist only in
-`results/`.
+The paper notebooks read the committed aggregates in `paper_results/` (`fig_6` selects
+each model's rows from `all_{RF,GP}_prod_{holdout,external}_preds.csv`), so after a rerun `paper_results/` has to be
+updated from `results/` for figures and committed numbers to change. Figs 3, 7 and S1 read `datasets/`, which is
+gitignored: rebuild it before rerunning those cells.
+
+The paper figures' colours and legend order are defined in `plots/paper_plots/paper_style.py` (Fig 7 panel A keeps its
+own Butina cluster colours).
 
 ## Notebooks
 
@@ -193,15 +192,17 @@ All paper figures are written to `plots/paper_plots/paper_figs/`.
 | Figure | File(s) | Made by |
 | --- | --- | --- |
 | Fig 2, dataset overlap | `fig_2_dataset_overlap.png` | `fig_2_3.ipynb` |
-| Fig 3, nearest-neighbor Tanimoto histograms | `fig_3_{binding,inhibition}_{NEK}.png` | `fig_2_3.ipynb` |
+| Fig 3 per dataset, ADI histograms | `fig_3_{binding,inhibition}_{NEK}.png` | `fig_2_3.ipynb` |
+| Fig 3 in the paper, NEK5 binding histogram with the median table | `fig_3_adi_NEK5_binding_with_table.png` | `fig_2_3.ipynb` (last cell) |
+| Fig S1, ADI histograms, all datasets | `fig_S1_adi_all_datasets.png` | `fig_2_3.ipynb` |
+| Fig S2, final-model metric bars, all datasets | `fig_S2_bars_all_datasets.png` | `table_3_fig_5.ipynb` |
+| Fig S3, SD vs ADI, all datasets | `fig_S3_UQscatter_all_datasets.png` | `fig_6.ipynb` |
+| Figs S4 and S5, error-detection ROC by SD and by ADI, all datasets | `fig_S4_ED_ROC_SD_all_datasets.png`, `fig_S5_ED_ROC_ADI_all_datasets.png` | `fig_8_table_4.ipynb` |
 | Fig 4, k-fold ROC | `fig_4_kfold_roc.png` | `fig_4.ipynb` |
 | Fig 5, final-model metric bars | `fig_5_bars_*.png` (`NEK2_combined` plus one per dataset) | `table_3_fig_5.ipynb` |
 | Fig 6, UQ scatter | `fig_6_UQscatter_{dataset}.png` | `fig_6.ipynb` |
 | Fig 7, consistent false positives (t-SNE) | `fig_7_<assay>_<NEK>.png` | `fig_7.ipynb` |
 | Fig 8, error-detection ROC (NEK5 binding in the paper, other datasets in the SI) | `fig_8_{dataset}_ED_ROC_combined.png` | `fig_8_table_4.ipynb` |
-| Fig 8, pooled ED ROC with bootstrap bands | `fig_8_pooled_ED_ROC_bootstrap.png` | `fig_8_ED_bootstrap.py` |
-| Fig 8, pooled ED-AUROC forest plot | `fig_8_pooled_ED_AUROC_forest.png` | `fig_8_ED_bootstrap.py` |
-| Fig S5, per-dataset ED-AUROC forest plot | `fig_S5_per_dataset_ED_AUROC_forest.png` | `fig_8_ED_bootstrap.py` |
 
 ## Tables
 
@@ -218,7 +219,6 @@ All paper figures are written to `plots/paper_plots/paper_figs/`.
 | Table S7, final models, binding vs inhibition | `plots/paper_plots/table_S7_final_binding_vs_inhibition.csv` | `table_3_fig_5.ipynb` |
 | Table S8, uncertainty per dataset | `paper_figs/table_S8_uncertainty_per_dataset.csv` | `fig_6.ipynb` |
 | Table S9, ED-AUROC per dataset | `paper_figs/table_S9_ed_auroc_per_dataset.csv` | `fig_8_table_4.ipynb` |
-| Table S10, ED-AUROC bootstrap intervals | `paper_figs/table_S10_per_dataset_ED_bootstrap.csv` | `fig_8_ED_bootstrap.py` |
 
 (`paper_figs/` means `plots/paper_plots/paper_figs/`.) The Google Sheet "UQ Paper SI and Tables" is the source of
 truth for the typeset tables.
@@ -230,11 +230,11 @@ Notebook: `plots/paper_plots/fig_7.ipynb` (run from `plots/paper_plots/`; all se
 1. **Pool** the compounds of one assay dataset: ORIG train + ORIG holdout (`subset == 'test'` in `datasets/ORIG/<dataset>_MFP_ORIG.csv`) + the external compounds of that dataset (from the stored production predictions). For NEK3 binding this is 1123 + 281 + 387 = 1791 compounds.
 2. **Butina clustering, Tanimoto distance cutoff 0.6**, label-free (no activity labels), Morgan radius 2, 2048 bits, RDKit `Butina.ClusterData` on the pooled set.
 3. **Joint t-SNE** (scikit-learn, precomputed Tanimoto distance, perplexity 30, `random_state` 42, random init) of ORIG train + external compounds (holdout compounds are clustered but not embedded; set `EMBED_HOLDOUT = True` to embed them too).
-4. **Consistent false positives**: external true inactives called active by at least 10 of the 12 MFP production models at the stored default call (`prediction` column of `paper_results/all_{RF,GP}_prod_external_preds.csv`; BRF and BRF_W count as UNDER models). NEK3 binding gives 23 FPs in Butina clusters 0 / 1 / 21 (14 / 8 / 1).
-5. **Plot** (two square panels, 6.5 in wide, 300 dpi, paper style cell copied from `fig_6.ipynb`): A = every embedded compound coloured by its Butina cluster (clusters with fewer than 3 members grey), consistent FPs outlined in black; B = zoom on the FP-containing clusters with class colours (consistent FP, ORIG train active / inactive, external active / inactive), one marker shape per FP cluster. The FP-containing clusters (up to `MAX_FP_CLUSTERS`, ranked by FP count) get fixed light colours from `FP_CLUSTER_COLOURS`; all other clusters use a shuffled, 20% darkened Spectral scale (`COLOUR_SEED` = 3809, `DARKEN`). Legend positions are chosen automatically (`LEGEND_LOC_A`, `LEGEND_LOC_B` = `'auto'`).
+4. **Consistent false positives**: external true inactives called active by at least 8 of the 9 final MFP models (ORIG RF, RF-W, GP-M, BRF, BRF-W; SMOTE RF, GP-M; UNDER RF, GP-M) at the stored default call (`prediction` column of `paper_results/all_{RF,GP}_prod_external_preds.csv`; BRF and BRF_W count as UNDER models). NEK3 binding gives 23 FPs in Butina clusters 0 / 1 / 21 (14 / 8 / 1).
+5. **Plot** (two square panels, 6.5 in wide, 300 dpi, paper style cell copied from `fig_6.ipynb`): A = every embedded compound coloured by its Butina cluster (clusters with fewer than 3 members grey), consistent FPs outlined in black; B = zoom on the FP-containing clusters with class colours (consistent FP, ORIG train active / inactive; every other external cluster member in white; `FIG7_CLASS_COLORS` in `paper_style.py`), one marker shape per FP cluster. The FP-containing clusters (up to `MAX_FP_CLUSTERS`, ranked by FP count) get fixed light colours from `FP_CLUSTER_COLOURS`; all other clusters use a shuffled, 20% darkened Spectral scale (`COLOUR_SEED` = 3809, `DARKEN`). Legend positions are chosen automatically (`LEGEND_LOC_A`, `LEGEND_LOC_B` = `'auto'`).
 6. **Tables E and F**: Table E is the composition of each FP-containing cluster (train / external actives and inactives, FPs, holdout members that are not embedded). Table F is the fingerprint distance (1 - Tanimoto) of the FPs, the other external inactives and the external actives to their nearest ORIG train active, and the same distance in the t-SNE map.
 7. **`make_fig7(cfg)`**: runs steps 1-6 for one dataset from the config; for another dataset change `DATASET` (for example `make_fig7(dict(CFG, DATASET='NEK5_binding', OUT_DIR='paper_figs/other/'))`). A dataset without consistent FPs gets panel A and a note in panel B.
-8. **Consistent errors** (last section): mean ADI and mean Tanimoto distance (1 - Tanimoto similarity, Morgan r2 2048, to the nearest real ORIG train active; the mean similarity is shown as an extra column) of the consistent FPs or FNs at `K_MODELS` of the 12 MFP models. `ERROR_TYPE = 'FP'` (true inactives called active) or `'FN'` (true actives called inactive), `K_MODELS` (default 8), `SUMMARY_DATASETS` (default all six datasets) and `SUMMARY_SPLITS` (default external and holdout). A check cell asserts that K = 10 FP gives the 23 NEK3 binding external FPs and that K = 8 FN gives n = 24 / 17 and distance 0.63 / 0.59 for NEK2 binding / NEK9 inhibition external.
+8. **Consistent errors** (last section): mean ADI and mean Tanimoto distance (1 - Tanimoto similarity, Morgan r2 2048, to the nearest real ORIG train active; the mean similarity is shown as an extra column) of the consistent FPs or FNs at `K_MODELS` of the 9 final MFP models. `ERROR_TYPE = 'FP'` (true inactives called active) or `'FN'` (true actives called inactive), `K_MODELS` (default 8), `SUMMARY_DATASETS` (default all six datasets) and `SUMMARY_SPLITS` (default external and holdout). A check cell asserts that K = 8 FP gives the 23 NEK3 binding external FPs and that K = 8 FN gives n = 4 / 10 and distance 0.67 / 0.64 for NEK2 binding / NEK9 inhibition external.
 
 Config names: `DATASET`, `BUTINA_CUTOFF` (0.6), `TSNE` (perplexity 30, `random_state` 42), `FP_FEATURE` ('MFP'), `FP_MIN_MODELS` (10), `COLOUR_SEED` (3809), `CLASS_COLOURS`, `FP_CLUSTER_COLOURS`, `FIG_SIZE`, `DPI`, `OUT_DIR`, `ERROR_TYPE`, `K_MODELS`.
 
