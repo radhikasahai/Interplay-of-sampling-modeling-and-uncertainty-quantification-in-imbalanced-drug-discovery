@@ -27,7 +27,7 @@ Module for compound diversity analysis of NEK datasets. Converted from
 - `datasets/SMOTE/{NEK}_{assay}_MOE_SMOTE.csv` and `…_MFP_SMOTE.csv` — primary input
 - `datasets/UNDER/{NEK}_{assay}_MFP_UNDER.csv` — for undersampled indicator
 - `datasets/ORIG/{NEK}_{assay}_MOE_Orig.csv` — used by supervenn
-- `datasets/0_external/nanobret_multitask.csv` and `…_with_moe_descriptors.csv` — optional external hold-out
+- `datasets/0_external/{NEK}_{assay}_MFP_external.csv` — optional external hold-out (written by `prep_external.py`)
 
 Generate the SMOTE/UNDER/ORIG datasets first by running `main/create_datasets.py`.
 
