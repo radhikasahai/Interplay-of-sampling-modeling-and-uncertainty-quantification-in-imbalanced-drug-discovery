@@ -7,23 +7,30 @@ With p < 0 this conversion is undefined (it implies a negative IC50) and blows
 up near p = -11.1, producing values such as 10530% and false actives. The
 corrected value clips p to [0, 100] before converting.
 
-The corrected values (pkis_conversion_corrections.csv, next to the original
-data) were computed from ChEMBL assays CHEMBL1962088/CHEMBL1962089 (NEK2) and
-CHEMBL1962094/CHEMBL1962095 (NEK9).
+This is a one-off that has already been applied to the shipped data (main has the
+corrected values only); it is kept here as a record. It cannot run without
+pkis_conversion_corrections.csv, which sits next to this script. The corrected values
+in that file were computed from ChEMBL assays CHEMBL1962088/CHEMBL1962089 (NEK2) and
+CHEMBL1962094/CHEMBL1962095 (NEK9); no script in the repository regenerates it.
 
-This updates pct_inhibition and active by compound_id in
+Running it rewrites tracked and gitignored dataset files in place, so do not run it on
+the shipped datasets. It updates pct_inhibition and active by compound_id in
     datasets/0_original_data, 1_deduplicated, 3_scaled and ORIG
 and keeps every compound's train/test subset unchanged, so before/after model
 results differ only by the corrected labels. It then regenerates the SMOTE and
 UNDER files for the inhibition datasets the same way create_datasets.py does.
 
-Usage:
-    cd main
+Usage (from this folder; needs the datasets built by main/create_datasets.py):
     python fix_pkis_conversion.py
 """
+import sys
 from pathlib import Path
 
 import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+sys.path.append(str(REPO / 'main'))  # create_datasets.py
 
 from create_datasets import over_sampling, under_sampling
 
@@ -46,8 +53,8 @@ def apply_corrections(path, corr, label_only=False):
 
 
 def main():
-    datasets_root = Path(__file__).resolve().parents[1] / 'datasets'
-    corrections = pd.read_csv(datasets_root / '0_original_data' / 'pkis_conversion_corrections.csv')
+    datasets_root = REPO / 'datasets'
+    corrections = pd.read_csv(HERE / 'pkis_conversion_corrections.csv')
 
     for nek in NEKS:
         corr = corrections[corrections['dataset'] == nek].set_index('compound_id')

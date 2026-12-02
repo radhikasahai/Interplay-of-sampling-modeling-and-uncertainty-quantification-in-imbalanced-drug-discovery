@@ -28,14 +28,22 @@ export, so paths may need editing before re-running. Numbers marked **(paper)** 
 4. **The bug.** Negative 0.1 uM readings blew up and made three false actives: NEK9 kdb_3207 (10,530%, train) and
    kdb_3153 (203%, test), and NEK2 kdb_3264 (159%, test). Train/test here refers to the split before the fix; in the
    current split (item 5) all three are in train.
-5. **The fix.** Clip p to [0, 100] before converting (`main/fix_pkis_conversion.py`, commit `203e9d4`, in main). 76
-   values were corrected (`datasets/0_original_data/pkis_conversion_corrections.csv`). The fix script patches labels in
+5. **The fix.** Clip p to [0, 100] before converting (`inhibition_fix/fix_pkis_conversion.py`, first applied in commit `203e9d4`; main now holds only the
+   corrected data). 76
+   values were corrected (`inhibition_fix/pkis_conversion_corrections.csv`, the script's input; no script rebuilds it). The fix script patches labels in
    place and keeps each compound's train/test subset; the first re-run used that split (holdout actives: NEK9 7, NEK2
    27; train actives: NEK9 33, NEK2 112). On 2026-11-18 the inhibition data were re-split with
    `main/create_datasets.py`, which stratifies on the corrected labels, and the NEK2 and NEK9 inhibition models were
    retrained on that split (commit `3eff138`, PR #38). `paper_results/` on main holds this run; the binding datasets
    did not change. The paper does not mention the fix: the Methods present the PKIS conversion as correct from the
    start, so the corrected values are simply the dataset.
+
+   Effect of the clip (counts from the corrections file, no compound lists):
+
+   | Dataset | PKIS values corrected | Actives that became inactive | Inactives that became active |
+   |---|---|---|---|
+   | NEK2 inhibition | 41 | 1 | 0 |
+   | NEK9 inhibition | 35 | 2 | 0 |
 
    | Inhibition split (actives / compounds) | Before the fix | Current (re-split) |
    |---|---|---|
@@ -77,7 +85,7 @@ export, so paths may need editing before re-running. Numbers marked **(paper)** 
 
 | Script | What it does | Status |
 |---|---|---|
-| `main/fix_pkis_conversion.py` (repo) | Clips and re-converts PKIS values, patches labels, regenerates SMOTE/UNDER | In main, `203e9d4` |
+| `inhibition_fix/fix_pkis_conversion.py` | Clips and re-converts PKIS values, patches labels, regenerates SMOTE/UNDER; reads `inhibition_fix/pkis_conversion_corrections.csv` | One-off, already applied; moved here from `main/` |
 | `plots/dataset_agreement.py` (repo) | Pairwise Jaccard, kappa, MCC, Spearman, Fleiss' kappa + bootstrap CI | In main, `dfce1c3`; output in `plots/dataset_agreement_output.txt` |
 | `binding_agreement/agree.py` | First version of the binding agreement analysis and its output | Exploratory |
 | `binding_agreement/inhibition_chembl_match.py` | Matches the 386 shared inhibition compounds to ChEMBL/PKIS assays | Exploratory |
@@ -129,7 +137,7 @@ compounds each in this pull).
 
 Several inhibition numbers above were computed before the fix. To check those, the inhibition scripts were also run on
 a temporary copy of the datasets with the `old_pct_inhibition` / `old_active` values from
-`pkis_conversion_corrections.csv` restored ("pre-fix" below).
+`inhibition_fix/pkis_conversion_corrections.csv` restored ("pre-fix" below).
 
 | Claim as first written (2026-11-18) | Rerun | Result |
 |---|---|---|
