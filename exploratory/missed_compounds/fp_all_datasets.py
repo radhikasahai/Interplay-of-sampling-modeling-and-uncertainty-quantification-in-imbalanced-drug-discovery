@@ -18,7 +18,6 @@ C, Pw, MODELS = load(); MFP = [m for m in MODELS if '-MFP-' in m]
 NEKS = ['NEK2_binding', 'NEK2_inhibition', 'NEK3_binding', 'NEK5_binding', 'NEK9_binding', 'NEK9_inhibition']
 RAWDIR = f"{REPO}/datasets"
 raw = pd.read_csv(f"{RAWDIR}/0_external/20260306_round1_final_pIC50s_for_ML.csv").set_index('compound_id')
-pk = pd.read_csv(f"{RAWDIR}/0_original_data/pkis_conversion_corrections.csv")
 def pic(cid, n):
     v, r = raw.loc[cid, f'{n}_mean_pIC50'], raw.loc[cid, f'{n}_relation']; return np.nan if pd.isna(v) else v, ('<' if r == '<' else '')
 fmt = lambda cid, n: (lambda v, r: f"{r}{v:.2f}")(*pic(cid, n))
@@ -53,8 +52,7 @@ for st in ('external', 'holdout'):
             d = dict(set=st, dataset=nek, compound=cid, original_id=raw.loc[cid, 'r0_compound_id'] if st == 'external' else '', source=raw.loc[cid, 'source'] if st == 'external' else '')
             if st == 'external': d.update({f"{n}_pIC50": fmt(cid, n) for n in ('NEK2', 'NEK3', 'NEK5', 'NEK9')})
             else:
-                d[f"stored_{unit}_pct"] = float(dd.loc[cid, vcol]); d['stored_active_label'] = int(dd.loc[cid, 'active']); pr = pk[(pk.dataset == nek) & (pk.compound_id == cid)]
-                d['pkis_correction_note'] = ('' if pr.empty else f"PKIS conversion: old {pr.old_pct_inhibition.iloc[0]:.1f}% -> new {pr.new_pct_inhibition.iloc[0]:.1f}%")
+                d[f"stored_{unit}_pct"] = float(dd.loc[cid, vcol]); d['stored_active_label'] = int(dd.loc[cid, 'active'])
             d.update(calls_05=int(r.n05), calls_BA=int(r.nba), calls_MCC=int(r.nmcc), mean_p_MFP12=r.mean_p, cluster_0_4=int(r['cluster_0.4']), cluster_0_6=int(r['cluster_0.6']), cl0_4_size=int(r['cl_size_0.4']), cl0_4_train_actives=int(r['cl_n_train_active_0.4']),
                      nn_train_active_id=na.compound_id, nn_train_active_tanimoto=sa[oa[0]], nn_train_inactive_tanimoto=float(si.max()), nn_orig_train_id=n1.compound_id, nn_orig_train_label=int(n1.true_label), nn_orig_train_value=n1.value, nn_orig_train_tanimoto=s1[o1[0]],
                      nn_all_id=n2.compound_id, nn_all_original_id=n2.orig_id, nn_all_set=n2.pool, nn_all_label=int(n2.true_label), nn_all_value=n2.value, nn_all_tanimoto=s2[o2[0]],
