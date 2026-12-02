@@ -145,7 +145,7 @@ python plots/dataset_agreement.py --out plots/dataset_agreement_pairs.csv   # Ta
 | `results/` | steps 3 to 5 | no |
 | `results_test/`, `models_test/` | `--test` runs | no |
 | `paper_results/` | the final run's `all_*` CSVs | yes |
-| `plots/paper_plots/paper_figs/` (figures and tables) | the paper notebooks | no (gitignored; the folder is kept with a `.gitkeep`) |
+| `plots/paper_plots/paper_figs/` (figures and tables) | the paper notebooks | no (gitignored; the notebooks create the folder) |
 | table CSVs (`plots/paper_plots/table_*.csv`, `paper_figs/table_S*.csv`) | the paper notebooks | no (gitignored); only `plots/dataset_agreement_pairs.csv` is tracked |
 
 The paper notebooks read the committed aggregates in `paper_results/` (`fig_6` selects

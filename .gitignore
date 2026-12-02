@@ -28,6 +28,5 @@ __pycache__/
 # Ignore run logs
 *.log
 
-# Regenerable paper figures (written by the paper notebooks); keep the folder so the notebooks can write to it
-plots/paper_plots/paper_figs/*
-!plots/paper_plots/paper_figs/.gitkeep
+# Regenerable paper figures and tables (written by the paper notebooks, which create the folder)
+plots/paper_plots/paper_figs/
