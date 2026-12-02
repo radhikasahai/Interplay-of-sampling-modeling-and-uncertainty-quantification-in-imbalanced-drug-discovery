@@ -49,9 +49,6 @@ Reads `datasets/0_original_data/{NEK}_orig_with_MOE_descriptors.csv`. Removes du
 resampled sets. Writes `datasets/1_deduplicated/`, `2_pickled_scalers/`, `3_scaled/`, `ORIG/`, `SMOTE/` and
 `UNDER/`. The holdout compounds are meant to be the same in all three sampling strategies.
 
-`main/fix_pkis_conversion.py` is a one-off correction of the GSK_PKIS % inhibition values in the NEK2 and NEK9
-inhibition data (see its docstring); it is not part of a fresh build.
-
 ### 2. External (NanoBRET) features
 
 ```bash
