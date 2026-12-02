@@ -11,3 +11,9 @@ Analysis that appears in the paper belongs in a labeled notebook on main, not he
 - `adi_uq_reframe/`: how the ADI is computed, the self-distance fix, ADI vs SD ED-AUROC by predicted class,
   and rebuilt checks (nearest-active similarity, SD+ADI combination, ADI vs NN Tanimoto, reference spread).
   See its `README.md`.
+- `smoten/`: SMOTEN and rounded-SMOTE side experiment (moved from `main/`). See its `README.md`.
+- `dataset_eda/`: the notebook behind the dataset composition table and overlap figure, now superseded by the paper
+  notebooks. See its `README.md`.
+- `umap_and_diversity/`: UMAP, compound diversity and molecule views of chemical space (moved from `plots/`). See its
+  `README.md`.
+- `uq_plot_notebooks/`: early uncertainty and ADI plotting notebooks (moved from `plots/`). See its `README.md`.
