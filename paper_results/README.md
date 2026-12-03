@@ -45,6 +45,7 @@ Computed in the section notebooks under `plots/paper_plots/` and written to `plo
 | S6 cross-validation paired differences vs matched ORIG model | `fig_4.ipynb` | shown in the notebook (no CSV) |
 | S7, S8 final models per dataset and by endpoint | `table_3_fig_5.ipynb` | `table_S7_final_per_dataset.csv`, `../table_S8_final_binding_vs_inhibition.csv` |
 | S9 uncertainty per dataset | `fig_6.ipynb` | `table_S9_uncertainty_per_dataset.csv` |
-| S10 ED-AUROC per dataset | `fig_8_table_4.ipynb` | `table_S10_ed_auroc_per_dataset.csv` |
+| S10 consistent false positives and false negatives per dataset and split | `fig_7.ipynb` | `table_S10_consistent_fp_fn.csv` |
+| S11 ED-AUROC per dataset | `fig_8_table_4.ipynb` | `table_S11_ed_auroc_per_dataset.csv` |
 
 The Google Sheet "UQ Paper SI and Tables" is the source of truth for the typeset tables.
