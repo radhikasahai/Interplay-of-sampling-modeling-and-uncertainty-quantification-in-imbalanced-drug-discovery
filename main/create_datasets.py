@@ -113,6 +113,8 @@ def create_mfp(df=None, file_path="../datasets/1_deduplicated/", filename="NEK2_
         id_cols = ["NEK", "compound_id", "base_rdkit_smiles", "subset", "active", "fold"]
     smiles = df["base_rdkit_smiles"]
     mfp_feats = smiles_to_fps(smiles, mfp_radius, nBits)
+    # smiles_to_fps skips SMILES that RDKit cannot parse, which would silently misalign the features with df below
+    assert len(mfp_feats) == len(df), f"{len(df) - len(mfp_feats)} SMILES could not be parsed, fingerprints would be misaligned with the rows"
     mfp_df = pd.DataFrame(mfp_feats)
 
     # valid_smiles = smiles[smiles.apply(lambda x: Chem.MolFromSmiles(x) is not None)]

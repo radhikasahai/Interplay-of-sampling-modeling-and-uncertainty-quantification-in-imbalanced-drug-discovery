@@ -18,7 +18,7 @@ if __name__ == "__main__":
 
                 is_in_train = test_df[test_df['base_rdkit_smiles'].isin(train_df['base_rdkit_smiles'])]
                 is_in_test = train_df[train_df['base_rdkit_smiles'].isin(test_df['base_rdkit_smiles'])]
-                print(is_in_train['base_rdkit_smiles'].sum(),is_in_test['base_rdkit_smiles'].sum() )
+                print(len(is_in_train), len(is_in_test))  # number of overlapping compounds (0 and 0 = no train/test overlap)
         # num_lists = len(test_lists)
         
         # for i in range(num_lists):  
