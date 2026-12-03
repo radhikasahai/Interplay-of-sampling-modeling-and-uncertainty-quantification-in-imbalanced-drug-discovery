@@ -25,8 +25,8 @@ The external prediction files contain the NanoBRET structures (`base_rdkit_smile
 | --- | --- |
 | `cm`, `TN`, `FP`, `FN`, `TP` | Confusion matrix as `[TN, FP, FN, TP]` and its four counts |
 | `recall`, `specificity`, `1-specificity`, `accuracy`, `balanced_accuracy`, `f1`, `MCC` | Standard classification metrics at the 0.5 threshold |
-| `precision` | scikit-learn precision (0 when nothing is predicted positive) |
-| `precision_defined` | Same quantity, empty when nothing is predicted positive |
+| `precision` | TP / (TP + FP); empty (undefined) when nothing is predicted positive. Averages and tables use only the rows where it is defined |
+| `precision_defined` | Identical to `precision` (kept for backward compatibility) |
 | `n_predicted_positive`, `prevalence` | Number of predicted actives and the active fraction of the evaluated set |
 | `ROC_AUC`, `average_precision` | Threshold-free metrics from the class-1 probability |
 | `fold`, `iteration` | k-fold files only: fold 1 to 5 within repeat 0 to 9 |

@@ -136,10 +136,10 @@ def calculate_binary_classification_metrics(y_true, y_pred, auc_input=None, incl
 
     metrics = {
         "accuracy": _safe_metric(accuracy_score, y_true_np, y_pred_np),
-        # sklearn's precision: 0.0 when nothing is predicted positive
-        "precision": _safe_metric(precision_score, y_true_np, y_pred_np),
-        # same quantity, but None rather than 0.0 when undefined; prefer this
-        # for cross-dataset means
+        # TP / (TP + FP); None (written empty) when nothing is predicted positive,
+        # because it is undefined there, not zero. Average only over the cells where it is defined.
+        "precision": precision_defined,
+        # identical to "precision", kept so existing results files and readers still work
         "precision_defined": precision_defined,
         "n_predicted_positive": n_pred_pos,
         "prevalence": prevalence,
