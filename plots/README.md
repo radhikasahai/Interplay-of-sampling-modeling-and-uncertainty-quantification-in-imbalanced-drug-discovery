@@ -18,7 +18,6 @@ create and git ignores: they are regenerated, not committed.
 | `fig_6.ipynb` | Fig 6, Table S9 |
 | `fig_7.ipynb` | Fig 7 (consistent false positives, Butina clusters, t-SNE) |
 | `fig_8_table_4.ipynb` | Fig 8, Table 4, Table S10 |
-| `fig_8_ED_bootstrap.py` | Fig 8 bootstrap intervals, Table S10, Fig S5 (`python fig_8_ED_bootstrap.py 2000`) |
 | `paper_style.py` | Shared figure style (fonts, model colours) |
 
 ## Helpers and supporting scripts
