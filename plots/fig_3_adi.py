@@ -42,7 +42,7 @@ DATASETS = [('NEK2', 'binding'), ('NEK3', 'binding'), ('NEK5', 'binding'), ('NEK
             ('NEK2', 'inhibition'), ('NEK9', 'inhibition')]
 COLORS = SET_COLORS  # train-train, holdout-train, external-train
 SETS = ['Train-Train', 'Test-Train', 'Ext-Train']
-BINS = {'MFP': np.arange(-3, 3.26, 0.25), 'MOE': np.arange(-3, 11.1, 0.5)}  # cover all observed ADI (MFP -2.6 to 2.9, MOE -2.9 to 10.7)
+BINS = {'MFP': np.arange(-3, 3.26, 0.25), 'MOE': np.arange(-3, 12.1, 0.5)}  # cover all observed ADI against the ORIG training set (MFP -2.7 to 2.9, MOE -2.9 to 11.4)
 
 
 def adi_vs_orig(nek, assay, feat):
