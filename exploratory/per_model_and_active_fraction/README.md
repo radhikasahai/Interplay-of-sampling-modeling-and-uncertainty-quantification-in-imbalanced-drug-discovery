@@ -86,6 +86,15 @@ for ORIG, UNDER and SMOTE models alike. The number of training actives shows no 
 - Within the four binding datasets, NEK3 and NEK9 swap places.
 - The ORIG dataset files are not committed, so training counts come from the ORIG train results in `paper_results/`.
 
+## 3. K-fold ROC plots and an early model-selection view (`kfold_model_selection_plots.ipynb`)
+
+Moved here from `plots/roc_type_plots.ipynb`. It plots the repeated k-fold results per dataset (false-positive rate
+against recall, one marker per model and sampling strategy), then has a "Prod Model Selection" section that ranks the
+k-fold configurations per dataset by balanced accuracy and recall, and plots the production holdout results for the
+selected models. **This is not how the final models were chosen**: the production configurations were selected
+differently, so this is an early exploratory view. Outputs are stripped and the notebook has not been rerun since the
+move; it reads `../../paper_results/` and the `table_2_NEK_ratios_*.csv` written by `plots/paper_plots/table_2.ipynb`.
+
 ## Regenerating the figures
 The PNGs are not committed (the scripts write them). From this folder, with `../../paper_results/` present:
 
