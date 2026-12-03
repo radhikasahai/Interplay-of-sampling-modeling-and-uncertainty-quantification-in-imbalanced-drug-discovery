@@ -1,7 +1,7 @@
 from pathlib import Path as _Path
 REPO = str(_Path(__file__).resolve().parents[2])   # repo root
 MC = str(_Path(__file__).resolve().parents[0])     # exploratory/missed_compounds
-for _d in ('tables', 'clustermaps_mfp', 'clustermaps_p', 'clustermaps_thr', 'grids', 'umap_fp/consistent_fn', 'umap_fp/fp_scaffold_analysis', 'moe_vs_mfp', 'cluster_first', 'grids_mfp', 'clustermaps_nek5_ext_marked18', 'heatmaps'):
+for _d in ('tables', 'grids', 'grids_mfp', 'heatmaps', 'moe_vs_mfp'):
     _Path(MC, _d).mkdir(parents=True, exist_ok=True)
 import pandas as pd
 from collections import Counter

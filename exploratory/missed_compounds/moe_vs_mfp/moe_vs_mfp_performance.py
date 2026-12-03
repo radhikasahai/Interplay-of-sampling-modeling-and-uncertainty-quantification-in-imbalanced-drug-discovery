@@ -3,7 +3,7 @@ Source: current repo (akp_uq_reframe) paper_results prod preds/results + k-fold 
 from pathlib import Path as _Path
 REPO = str(_Path(__file__).resolve().parents[3])   # repo root
 MC = str(_Path(__file__).resolve().parents[1])     # exploratory/missed_compounds
-for _d in ('tables', 'clustermaps_mfp', 'clustermaps_p', 'clustermaps_thr', 'grids', 'umap_fp/consistent_fn', 'umap_fp/fp_scaffold_analysis', 'moe_vs_mfp', 'cluster_first', 'grids_mfp', 'clustermaps_nek5_ext_marked18', 'heatmaps'):
+for _d in ('tables', 'grids', 'grids_mfp', 'heatmaps', 'moe_vs_mfp'):
     _Path(MC, _d).mkdir(parents=True, exist_ok=True)
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg')
@@ -13,16 +13,21 @@ R = f"{REPO}/paper_results"; OUT = f"{MC}/moe_vs_mfp"
 rng = np.random.default_rng(0)
 lab = lambda spec, strat: 'UNDER' if spec in ('BRF', 'BRF_W') else strat
 # ---- per-model metrics at default, BA and MCC thresholds (from preds)
-th = pd.concat([pd.read_csv(f"{R}/{f}_kfold_thresholds.csv") for f in ('RF', 'GP')]); th = th[th.criterion.isin(['balanced_accuracy', 'mcc'])]
-th = th.pivot_table(index=['NEK', 'feat_type', 'strategy', 'model_spec'], columns='criterion', values='threshold', aggfunc='first').rename(columns={'balanced_accuracy': 't_ba', 'mcc': 't_mcc'})
+import os   # the k-fold threshold files are not on main; without them only the default 0.5 rule is evaluated
+TH_FILES = [f"{R}/{f}_kfold_thresholds.csv" for f in ('RF', 'GP')]; HAVE_TH = all(os.path.exists(f) for f in TH_FILES)
+if not HAVE_TH: print('k-fold threshold files not found: evaluating the default rule only')
+th = pd.concat([pd.read_csv(f) for f in TH_FILES]) if HAVE_TH else None
+if HAVE_TH: th = th[th.criterion.isin(['balanced_accuracy', 'mcc'])]
+if HAVE_TH: th = th.pivot_table(index=['NEK', 'feat_type', 'strategy', 'model_spec'], columns='criterion', values='threshold', aggfunc='first').rename(columns={'balanced_accuracy': 't_ba', 'mcc': 't_mcc'})
 rows = []
 for fam in ('RF', 'GP'):
     for st in ('holdout', 'external'):
         d = pd.read_csv(f"{R}/all_{fam}_prod_{st}_preds.csv", usecols=['NEK', 'compound_id', 'feat_type', 'strategy', 'model_spec', 'true_label', 'prediction', 'pred_prob_class1'])
         for (nek, ft, sg, ms), g in d.groupby(['NEK', 'feat_type', 'strategy', 'model_spec']):
             y = g.true_label.values.astype(int); p = g.pred_prob_class1.values
-            t = th.loc[(nek, ft, sg, ms)]
-            for rule, call in (('default', g.prediction.values.astype(int)), ('BA', (p >= t.t_ba).astype(int)), ('MCC', (p >= t.t_mcc).astype(int))):
+            rules = [('default', g.prediction.values.astype(int))]
+            if HAVE_TH: t = th.loc[(nek, ft, sg, ms)]; rules += [('BA', (p >= t.t_ba).astype(int)), ('MCC', (p >= t.t_mcc).astype(int))]
+            for rule, call in rules:
                 tp, fp = int((call & (y == 1)).sum()), int((call & (y == 0)).sum()); fn, tn = int(((1 - call) & (y == 1)).sum()), int(((1 - call) & (y == 0)).sum())
                 rec, spec = tp / (tp + fn), tn / (tn + fp); den = np.sqrt(float(tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
                 rows.append(dict(set=st, NEK=nek, feat=ft, model_spec=ms, strategy=lab(ms, sg), rule=rule, recall=rec, precision=tp / (tp + fp) if tp + fp else np.nan, balanced_accuracy=(rec + spec) / 2, MCC=(tp * tn - fp * fn) / den if den else 0.0,
@@ -56,9 +61,10 @@ print(flag[flag.p_const | flag.p_never_05].groupby(['feat', 'model_spec', 'strat
 ok = d.merge(flag[flag.feat == 'MOE'][['set', 'NEK', 'model_spec', 'strategy', 'p_never_05', 'p_const']], on=['set', 'NEK', 'model_spec', 'strategy'])
 ok = ok[~(ok.p_const | ok.p_never_05)]; print('\nROC_AUC diff excluding MOE fits with p nearly constant or never >= 0.5: n', len(ok), 'mean', ok.d_ROC_AUC.mean().round(3), 'share MOE worse', (ok.d_ROC_AUC < 0).mean().round(2))
 # ---- k-fold CV (paper section 4.2): mean over folds/iterations per NEK x config
-cv = pd.concat([pd.read_csv(f"{R}/all_{f}_kfold_val_results.csv", usecols=['NEK', 'strategy', 'feat_type', 'model_spec', 'fold', 'iteration', 'ROC_AUC', 'average_precision', 'balanced_accuracy', 'MCC', 'recall', 'precision', 'threshold_source']) for f in ('RF', 'GP')])
-print('\nk-fold threshold sources:', cv.threshold_source.unique()[:5])
-cv = cv[cv.threshold_source.isna() | cv.threshold_source.astype(str).isin(['default', 'fixed_0.5', '0.5', 'nan'])] if cv.threshold_source.nunique() > 1 else cv
+cv = pd.concat([pd.read_csv(f"{R}/all_{f}_kfold_val_results.csv", usecols=lambda c: c in {'NEK', 'strategy', 'feat_type', 'model_spec', 'fold', 'iteration', 'ROC_AUC', 'average_precision', 'balanced_accuracy', 'MCC', 'recall', 'precision', 'threshold_source'}) for f in ('RF', 'GP')])
+if 'threshold_source' in cv.columns:   # older k-fold files carry this column; current main does not
+    print('\nk-fold threshold sources:', cv.threshold_source.unique()[:5])
+    cv = cv[cv.threshold_source.isna() | cv.threshold_source.astype(str).isin(['default', 'fixed_0.5', '0.5', 'nan'])] if cv.threshold_source.nunique() > 1 else cv
 cv['strategy'] = [lab(a, b) for a, b in zip(cv.model_spec, cv.strategy)]
 cvm = cv.groupby(['NEK', 'model_spec', 'strategy', 'feat_type'])[['ROC_AUC', 'average_precision', 'balanced_accuracy', 'MCC']].mean().unstack('feat_type').dropna()
 cvd = pd.DataFrame({m: cvm[(m, 'MOE')] - cvm[(m, 'MFP')] for m in ['ROC_AUC', 'average_precision', 'balanced_accuracy', 'MCC']}); cvd.to_csv(f"{OUT}/perf_kfold_paired_diff.csv")
