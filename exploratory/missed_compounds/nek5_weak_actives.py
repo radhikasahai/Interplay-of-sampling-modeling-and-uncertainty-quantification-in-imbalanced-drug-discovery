@@ -1,5 +1,5 @@
 """NEK5 binding external: true inactives (pIC50 below the 6 cutoff) that nearly all MFP models call active, i.e. weakly active compounds. Same group at BA / MCC thresholds and 0.5? What are they?
-Uses the 12 MFP models at >= 10/12 (older definition; the paper uses 9 models at >= 8/9, see consistent_fn_fp.py) and needs paper_results/{RF,GP}_kfold_thresholds.csv (not on main).
+Uses the 9 final MFP models (12 minus GP_RBF) at >= 8 of 9, as in the paper (see consistent_fn_fp.py), and needs paper_results/{RF,GP}_kfold_thresholds.csv (not on main).
 Run: python nek5_weak_actives.py (replaces the five earlier nek5_* scripts: hi_p_inactives, marked_clustermap, shared18, shared18_marked, shared13_neighbors)."""
 from pathlib import Path as _Path
 REPO = str(_Path(__file__).resolve().parents[2])   # repo root
@@ -16,7 +16,7 @@ from scipy.stats import spearmanr
 from common_p import *
 
 gen = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048); fp = lambda s: gen.GetFingerprint(Chem.MolFromSmiles(s))
-C, Pw, MODELS = load(); MFP = [m for m in MODELS if '-MFP-' in m]
+C, Pw, MODELS = load(); MFP = [m for m in MODELS if '-MFP-' in m and not m.startswith('GP_RBF')]   # the 9 final MFP models
 t = pd.concat([pd.read_csv(f"{REPO}/paper_results/{f}_kfold_thresholds.csv") for f in ('RF', 'GP')])
 t = t[t.model_spec.isin(TYPE_ORDER) & t.criterion.isin(['balanced_accuracy', 'mcc'])].copy(); t['m'] = [mname(a, b, c) for a, b, c in zip(t.model_spec, t.feat_type, t.strategy)]
 T = t.pivot_table(index=['NEK', 'm'], columns='criterion', values='threshold', aggfunc='first')
@@ -30,13 +30,13 @@ out['n_called_0.5'] = (p.values >= 0.5).sum(1)
 
 # (1) set definitions and overlap
 lines = []
-for k in (12, 10, 8):
+for k in (9, 8, 7):
     sets = {n: set(out.index[out[c] >= k]) for n, c in (('BA', 'n_called_bal'), ('MCC', 'n_called_mcc'), ('0.5', 'n_called_0.5'))}
-    lines.append(f"called active by >= {k}/12: BA {len(sets['BA'])}, MCC {len(sets['MCC'])}, 0.5 {len(sets['0.5'])}; BA&MCC {len(sets['BA'] & sets['MCC'])} (Jaccard {len(sets['BA'] & sets['MCC'])/len(sets['BA'] | sets['MCC']):.2f}); "
+    lines.append(f"called active by >= {k}/9: BA {len(sets['BA'])}, MCC {len(sets['MCC'])}, 0.5 {len(sets['0.5'])}; BA&MCC {len(sets['BA'] & sets['MCC'])} (Jaccard {len(sets['BA'] & sets['MCC'])/len(sets['BA'] | sets['MCC']):.2f}); "
                  f"MCC subset of BA: {sets['MCC'] <= sets['BA']}; MCC&0.5 {len(sets['MCC'] & sets['0.5'])}; BA&0.5 {len(sets['BA'] & sets['0.5'])}; 0.5-only {len(sets['0.5'] - sets['BA'] - sets['MCC'])}")
 lines.append(f"Spearman of mean s, BA vs MCC, over all {len(out)} inactives: {spearmanr(out.mean_s_bal, out.mean_s_mcc)[0]:.3f}")
-ba, mc = set(out.index[out.n_called_bal >= 10]), set(out.index[out.n_called_mcc >= 10])
-out['group'] = np.where(out.index.isin(ba & mc), 'both (>=10/12)', np.where(out.index.isin(ba), 'BA only (>=10/12)', np.where(out.index.isin(mc), 'MCC only (>=10/12)', '')))
+ba, mc = set(out.index[out.n_called_bal >= 8]), set(out.index[out.n_called_mcc >= 8])
+out['group'] = np.where(out.index.isin(ba & mc), 'both (>=8/9)', np.where(out.index.isin(ba), 'BA only (>=8/9)', np.where(out.index.isin(mc), 'MCC only (>=8/9)', '')))
 print('\n'.join(lines))
 
 # train info
@@ -97,7 +97,7 @@ pd.set_option('display.width', 300); pd.set_option('display.max_rows', 200); pd.
 print(U2.drop(columns=['base_rdkit_smiles']).round(2).to_string(index=False))
 
 # (2) grids
-def leg(i, r): return f"{i} [{r.group.split(' ')[0]}] BA {r.n_called_bal}/MCC {r.n_called_mcc}/0.5 {r['n_called_0.5']} of 12 | s {r.mean_s_bal:.2f} | nnAct {r.nn_train_active_id} {r.nn_train_active_sim:.2f} | nnInact {r.nn_train_inactive_sim:.2f} | pIC50 {r.NEK5_pIC50:.2f}{r.NEK5_relation if isinstance(r.NEK5_relation, str) else ''}"
+def leg(i, r): return f"{i} [{r.group.split(' ')[0]}] BA {r.n_called_bal}/MCC {r.n_called_mcc}/0.5 {r['n_called_0.5']} of 9 | s {r.mean_s_bal:.2f} | nnAct {r.nn_train_active_id} {r.nn_train_active_sim:.2f} | nnInact {r.nn_train_inactive_sim:.2f} | pIC50 {r.NEK5_pIC50:.2f}{r.NEK5_relation if isinstance(r.NEK5_relation, str) else ''}"
 items = [(r.base_rdkit_smiles, leg(i, r)) for i, r in U.iterrows()]
 for pg, i in enumerate(range(0, len(items), 30)):
     Draw.MolsToGridImage([Chem.MolFromSmiles(s) for s, _ in items[i:i+30]], molsPerRow=5, subImgSize=(320, 270), legends=[l for _, l in items[i:i+30]]).save(f"{OUT}/grids_mfp/nek5_external_inactives_high_p_p{pg+1}.png")

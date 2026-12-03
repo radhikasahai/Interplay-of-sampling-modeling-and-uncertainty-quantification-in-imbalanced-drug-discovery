@@ -55,7 +55,7 @@ Numbers from the earlier **12-model definition (FP at >= 10 of 12, FN at >= 8 of
 - **Script:** `consistent_fn_fp.py` (same output as question 6). **Caveat:** small n; the sentence "missed actives cluster in a few chemotypes (data not shown)" has not been re-checked at 8 of 9.
 
 ### 8. NEK5 weak actives: why do the NEK5 FPs score so high?
-- **Found (12 MFP models at >= 10/12):** 18 inactives are called active at both the BA and MCC thresholds (13 also at 0.5): three related 2-anilino-pyrimidine series whose nearest train neighbours are almost all active and whose external pIC50 is weak (4.52-5.94, below the 6 cutoff, curve fits confirmed). Close external pyrazolopyridazine analogues are potent (6.75-7.17), consistent with the models following real SAR.
+- **Found (9 final MFP models at >= 8 of 9):** 17 NEK5 binding external inactives are called active at both the BA and MCC thresholds (13 of them also at the default 0.5), and 74 more at the BA threshold only (the MCC set is a subset of the BA set). They are mostly 2-anilino-pyrimidine series whose nearest train neighbours are almost all active and whose external pIC50 is weak (BA set: median 5.05, all below the 6 cutoff; 36 of 91 are censored below the assay limit). Close external pyrazolopyridazine analogues are potent, consistent with the models following real SAR rather than failing. Using the older 12 models at >= 10/12 gave 18 at both thresholds (13 at 0.5) and 73 BA-only, so the conclusion is unchanged.
 - **Script:** `nek5_weak_actives.py` (merges the five earlier nek5_* scripts; the marked-clustermap, shared-18 and shared-13-neighbour variants were dropped as superseded). Needs the kfold threshold files.
 
 ## Removed in the missed_compounds cleanup
