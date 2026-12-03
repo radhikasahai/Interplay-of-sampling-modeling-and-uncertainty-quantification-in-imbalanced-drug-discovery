@@ -14,8 +14,8 @@ UQ reframe branch: the applicability-domain index (ADI) is now a Tanimoto distan
 
 ## Figures
 
-- `plots/paper_plots/fig_6_adi.py` (reads `paper_results/all_*_prod_*_preds.csv`) writes `paper_figs/uq_adi/{MFP,MOE}/{P_vs_ADI,SD_vs_P,SD_vs_ADI}_{dataset}_{feat}.png` (and `fig_6_UQscatter_*` for MFP P vs ADI): 3 x 3 grids, RF / GP-M / GP-RBF by ORIG / UNDER / SMOTE, holdout and external together, 6.5 in wide. These are exploratory. The paper Fig 6 is `plots/paper_plots/fig_6.ipynb` on main (GP-M / RF / RF-W, BRF, BRF-W panel order).
-- `plots/paper_plots/fig_3_adi.py`: ADI histograms (train-train, test-train, external-train) per dataset; MOE and medians in `paper_figs/uq_adi/`.
+- `plots/fig_6_adi.py` (reads `paper_results/all_*_prod_*_preds.csv`) writes `plots/outputs/uq_adi/{MFP,MOE}/{P_vs_ADI,SD_vs_P,SD_vs_ADI}_{dataset}_{feat}.png` (and `fig_6_UQscatter_*` for MFP P vs ADI): 3 x 3 grids, RF / GP-M / GP-RBF by ORIG / UNDER / SMOTE, holdout and external together, 6.5 in wide. These are exploratory. The paper Fig 6 is `plots/fig_6.ipynb` on main (GP-M / RF / RF-W, BRF, BRF-W panel order).
+- `plots/fig_3_adi.py`: ADI histograms (train-train, test-train, external-train) per dataset; MOE and medians in `plots/outputs/uq_adi/`.
 
 ## What is stale
 
@@ -32,7 +32,7 @@ Use the repo `.venv` from the repo root.
 .venv/bin/python -m pytest tests
 .venv/bin/python plots/recompute_adi.py --inplace                         # per-model files in results/ (needs the retrained results/ and datasets/)
 .venv/bin/python plots/recompute_adi.py --results paper_results --inplace # tracked aggregates
-cd plots/paper_plots && ../../.venv/bin/python fig_6_adi.py && ../../.venv/bin/python fig_3_adi.py
+cd plots && ../../.venv/bin/python fig_6_adi.py && ../../.venv/bin/python fig_3_adi.py
 ```
 
 Then re-run `fig_6.ipynb`, `fig_8_table_4.ipynb` and `fig_8_ED_bootstrap.py` (ED-AUROC by predicted class, Table S9).
@@ -43,5 +43,5 @@ Exploratory: what changes when each model's decision threshold is chosen from cr
 
 - `main/threshold_utils.py`: threshold selection on out-of-fold CV predictions only; scoring at any threshold. The run_* scripts write `threshold_cv` / `prediction_cv` columns.
 - `paper_results/`: per-model thresholds (`{GP,RF}_kfold_thresholds*.csv`), thresholded k-fold results, thresholds in the prod prediction files; `paper_results/uq_threshold/` (UQ at the tuned threshold, write-up in `uq_threshold_findings.md`).
-- `plots/model_agreement/threshold_ci_*`, `paper_figs/fig42_*`, `fig43_*`, `fig44_*`, `fig45_*`.
+- `plots/model_agreement/threshold_ci_*`, `plots/outputs/fig42_*`, `fig43_*`, `fig44_*`, `fig45_*`.
 - Finding: a threshold change alters which compounds are errors, not p, SD, entropy or ADdist. With tuned ORIG thresholds (0.02-0.12) missed actives get the lowest SD, so active-only error discrimination by SD falls to 0.02-0.16; -|p - t| restores it. MOE UNDER GP-RBF has an open 212 vs 263 stuck-fold count; treat it as flagged.

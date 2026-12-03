@@ -97,7 +97,7 @@ export, so paths may need editing before re-running. Numbers marked **(paper)** 
 ## Not yet meeting the paper conventions (open)
 
 - The agreement numbers in section 3.2 come from a script, not from a labeled notebook, and are not linked to an SI
-  table. Proposed: one notebook under `plots/paper_plots/` covering all six datasets (every pairwise Jaccard,
+  table. Proposed: one notebook under `plots/` covering all six datasets (every pairwise Jaccard,
   number of datasets each active is active in, the series statistic by substructure), producing one SI table.
 - Methods do not yet mention the averaging of censored Kd values in the binding data (Amanda chose to add a note).
 

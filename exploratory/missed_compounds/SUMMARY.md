@@ -28,7 +28,7 @@ Status: **exploratory, not in the paper text**, except Fig 7 (see "Paper vs expl
 ## 6. Question: what do consistent false positives look like? (Fig 7)
 - **Definition:** consistent FP = external true inactive (pIC50 < 6) called active by >= 10 of 12 MFP production models. Counts: NEK2 binding 9, NEK2 inhibition 0, NEK3 binding 23, NEK5 binding 13, NEK9 binding 1, NEK9 inhibition 1.
 - **Found:** all 48 consistent FPs have ADI <= 1 (inside the applicability domain), so ADI does not flag them; the one exception to "mean ADI at or below 0" is the NEK9 inhibition FP (+0.59). FP mean Tanimoto distance to the nearest ORIG train active is 0.24-0.31 in the binding sets against about 0.63 for other external inactives (AUROC 0.94-1.00), and FPs are nearer to train actives than to train inactives in every dataset. In NEK3 the 23 FPs fall in three 0.6-Butina clusters (0/1/21 = 14/8/1).
-- **Source:** `plots/paper_plots/fig_7.ipynb` (PR #31). Pipeline: pool NEK3 binding train+holdout+external (1791), Butina at Tanimoto distance 0.6 (492 clusters), joint t-SNE on train+external (1510), plot subsets, Tables E/F, then section 10 (mean ADI and Tanimoto distance for consistent FP/FN; `make_fig7(cfg)` for other datasets).
+- **Source:** `plots/fig_7.ipynb` (PR #31). Pipeline: pool NEK3 binding train+holdout+external (1791), Butina at Tanimoto distance 0.6 (492 clusters), joint t-SNE on train+external (1510), plot subsets, Tables E/F, then section 10 (mean ADI and Tanimoto distance for consistent FP/FN; `make_fig7(cfg)` for other datasets).
 - **Caveats:** two NEK3 FPs at distance 0 are stereoisomers of train actives (SMDC_1191216/kdb_3023, SMDC_972932/kdb_191), so their labels are worth checking; the NEK9 inhibition FP has pIC50 6.57 above the 6.0 cutoff, so the inhibition label definition is unresolved.
 
 ## 7. Question: are consistent false negatives the mirror image?
@@ -65,7 +65,7 @@ Not running as is:
 - `fig7_proto_NEK3_binding.py` (KeyError) and `fig7_proto_NEK3_binding_variants.py` (IndexError), and therefore
   `fig7_embeddings*.py`, `fig7_relax.py`, `fig7_sweep.py`, `fp_series_checks.py`, which read their outputs.
 - `consistent_fn.py`, `fp_scaffold_generic.py`, `fp_scaffold_analysis.py`: need per-dataset outputs of the Fig 7 notebook
-  under `plots/paper_plots/paper_figs/` that are not committed.
+  under `plots/outputs/` that are not committed.
 - `moe_vs_mfp/moe_vs_mfp_performance.py`: expects a `threshold_source` column the available threshold files lack.
 
 Some earlier results (ADI of false positives, nearest-train-active distances, FN-vs-FP threshold tables) came from
