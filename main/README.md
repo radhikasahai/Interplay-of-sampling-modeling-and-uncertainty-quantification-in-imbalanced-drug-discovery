@@ -11,7 +11,6 @@ Dataset creation and model training scripts. The full run order, commands and ou
 | `run_external_RF.py`, `run_external_GP.py` | Score the NanoBRET external set with the production pickles | `results/all_{RF,GP}_prod_external_*.csv` |
 | `RF_functions.py`, `GP_functions.py`, `model_utils.py` | Model fitting, prediction and metric helpers imported by the run scripts | |
 | `check_test_sets.py` | Prints whether any holdout compound also appears in the training set | stdout |
-| `run_SMOTEN_RF.py`, `run_SMOTEN_GP.py`, `run_prod_GP-Copy1.py`, `MFP_SMOTE_SMOTEN_rounding.ipynb` | Side experiments (SMOTEN) and an older copy of the GP production script; not part of the pipeline | `results/` |
 
 All `run_*` scripts accept `--test` (small grid, writes to `models_test/` and `results_test/`), `--neks` and
 `--feats`; run `python <script> --help` for the rest.

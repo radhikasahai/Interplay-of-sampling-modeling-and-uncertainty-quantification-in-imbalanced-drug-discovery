@@ -127,7 +127,6 @@ python plots/dataset_agreement.py --out plots/dataset_agreement_pairs.csv   # Ta
   `run_*` scripts, and `plots/dist_metrics.py` holds distance helpers.
 - `plots/compound_diversity.py` (see `plots/compound_diversity.md`) is the diversity analysis, for example
   `python compound_diversity.py --nek NEK9 --assay inhibition --save` from `plots/`.
-- `plots/umap_cluster.py` is the UMAP helper imported by `plots/umap_cluster.ipynb`.
 - `main/check_test_sets.py` prints whether any holdout compound also appears in the training set, per dataset and
   sampling strategy (run it from `main/`).
 - `tests/test_adi.py` checks the ADI function against a plain-loop reference. From the repo root:
@@ -170,10 +169,9 @@ The paper notebooks are in `plots/paper_plots/`; each is named for the figures a
 | `fig_7.ipynb` | Fig 7 (consistent false positives, Butina clusters and t-SNE); see "Figure 7" below |
 | `fig_8_table_4.ipynb` | Fig 8, Table 4, Table S10 |
 
-The notebooks in `plots/` itself (`explore_uq.ipynb`, `UQ_plots_*.ipynb`, `error_detection_auc.ipynb`,
-`roc_type_plots.ipynb`, `umap_cluster.ipynb`, and similar) are exploratory and are not the source of any paper
-figure or table; `plots/README.md` lists them. `datasets/compare.ipynb` and `main/MFP_SMOTE_SMOTEN_rounding.ipynb`
-are one-off checks.
+`plots/roc_type_plots.ipynb` (k-fold results and the choice of final configurations, see step 3) is the only other
+notebook in `plots/`. Exploratory notebooks and side experiments (SMOTEN, UMAP, UQ plotting) are in `exploratory/` on
+the `akp_exploratory_scripts` branch; `plots/README.md` describes the folder.
 
 Run a notebook from its own folder, for example:
 
