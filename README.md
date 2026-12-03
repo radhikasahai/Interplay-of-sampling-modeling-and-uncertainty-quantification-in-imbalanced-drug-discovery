@@ -75,8 +75,8 @@ features, ORIG/UNDER/SMOTE sampling, and the model specifications RF, RF-W, BRF,
 Runtime: GP takes about 6.5 h for the full grid. The RF run time is not recorded in the repo; each script prints
 its elapsed time when it finishes.
 
-Choose the configurations to carry forward from these results with `plots/paper_plots/fig_4.ipynb` and
-`plots/roc_type_plots.ipynb`. The paper carries 9 MFP configurations forward to the final models.
+`plots/paper_plots/fig_4.ipynb` plots these results (Fig 4, Tables S4 and S5). The paper carries 9 MFP configurations
+forward to the final models.
 
 ### 4. Production (final) models (`main/run_prod_RF.py`, `main/run_prod_GP.py`)
 
@@ -169,9 +169,8 @@ The paper notebooks are in `plots/paper_plots/`; each is named for the figures a
 | `fig_7.ipynb` | Fig 7 (consistent false positives, Butina clusters and t-SNE); see "Figure 7" below |
 | `fig_8_table_4.ipynb` | Fig 8, Table 4, Table S10 |
 
-`plots/roc_type_plots.ipynb` (k-fold results and the choice of final configurations, see step 3) is the only other
-notebook in `plots/`. Exploratory notebooks and side experiments (SMOTEN, UMAP, UQ plotting) are in `exploratory/` on
-the `akp_exploratory_scripts` branch; `plots/README.md` describes the folder.
+Exploratory notebooks and side experiments (SMOTEN, UMAP, UQ plotting, k-fold plots) are in `exploratory/` on the
+`akp_exploratory_scripts` branch; `plots/README.md` describes the folder.
 
 Run a notebook from its own folder, for example:
 
