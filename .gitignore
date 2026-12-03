@@ -27,3 +27,6 @@ __pycache__/
 
 # Ignore run logs
 *.log
+
+# Regenerable paper figures and tables (written by the paper notebooks, which create the folder)
+plots/outputs/

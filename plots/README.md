@@ -1,28 +1,35 @@
 # plots
 
-Analysis scripts and notebooks. Which script or notebook makes each paper figure and table is mapped in the top-level
-`README.md`; run notebooks from their own folder.
+The paper notebooks, the helpers they and `main/` import, and a few supporting scripts. Which notebook makes each paper
+figure and table is mapped in the top-level `README.md`. Run notebooks and scripts from this folder.
 
-## paper_plots/
+## Paper notebooks
 
-The notebooks and script that make the paper figures and tables: `table_2.ipynb`, `fig_2_3.ipynb`, `fig_4.ipynb`,
-`table_3_fig_5.ipynb`, `fig_6.ipynb`, `fig_7.ipynb`, `fig_8_table_4.ipynb` and `fig_8_ED_bootstrap.py`. PNGs are
-written to `paper_figs/`.
+Each reads `../paper_results/` (and `../datasets/`) and writes its figures and tables to `outputs/`, which the notebooks
+create and git ignores: they are regenerated, not committed.
 
-## Scripts
-
-| Script | Role |
+| File | Makes |
 | --- | --- |
-| `dataset_agreement.py` | Label agreement between datasets (Table S2) |
-| `recompute_adi.py` | Rewrite `ADdist` in existing prediction files (`--inplace` to overwrite `results/`) |
-| `distance_distributions.py`, `dist_metrics.py` | ADI and distance helpers imported by `main/` |
-| `compound_diversity.py` (`compound_diversity.md`) | Compound diversity analysis |
-| `umap_cluster.py` | UMAP helper for `umap_cluster.ipynb` |
+| `table_2.ipynb` | Table 2 |
+| `fig_2_3.ipynb` | Figs 2 and 3, Tables S3A and S3B |
+| `fig_3_adi.py` | ADI histograms against the ORIG training set (MFP and MOE), used by Fig 3 |
+| `fig_4.ipynb` | Fig 4, Tables S4 and S5 |
+| `table_3_fig_5.ipynb` | Table 3, Fig 5, Tables S7 and S8 |
+| `fig_6.ipynb` | Fig 6, Table S9 |
+| `fig_7.ipynb` | Fig 7 (consistent false positives, Butina clusters, t-SNE) |
+| `fig_8_table_4.ipynb` | Fig 8, Table 4, Table S10 |
+| `paper_style.py` | Shared figure style (fonts, model colours) |
 
-## Exploratory notebooks (not the source of a paper figure or table)
+## Helpers and supporting scripts
 
-`Compound_Diversity_Example`, `UQ_plots_external`, `UQ_plots_external_rs`, `UQ_plots_jp`, `ad_dist_tani_kde`,
-`dataset_eda`, `error_detection_auc`, `explore_uq`, `heatmap_umap`, `metric_histogram`, `roc_type_plots`,
-`umap_cluster`, `uq_active_inactives`, `violin_plots`, `visualize_mols`. `roc_type_plots.ipynb` is also used for
-choosing which configurations to carry forward after k-fold. Notes: `plots.md`, `dirichlet_gp.md`,
-`uq_discussions_chatgpt.md`.
+| File | Role |
+| --- | --- |
+| `distance_distributions.py`, `dist_metrics.py` | ADI function (`calc_AD_kmean_dist_new`) and distance helpers, imported by the `run_*` scripts in `main/`. |
+| `compound_diversity.py` (`compound_diversity.md`) | Compound diversity analysis, used by `fig_2_3.ipynb`; also runnable on its own, for example `python compound_diversity.py --nek NEK9 --assay inhibition --save`. |
+| `dataset_agreement.py` | Label agreement between the training datasets (Table S2); `--out` writes the pairwise CSV (`dataset_agreement_pairs.csv`, `dataset_agreement_output.txt`). |
+| `recompute_adi.py` | Rewrites the `ADdist` column of existing prediction files (`--inplace` to overwrite `results/`). Run from the repo root. |
+
+## Not here
+
+Exploratory notebooks (UMAP, UQ and ADI plotting, dataset EDA, k-fold plots) and side experiments (SMOTEN) live in
+`exploratory/` on the `akp_exploratory_scripts` branch, one folder per analysis with a `README.md`.

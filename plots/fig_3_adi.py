@@ -8,10 +8,9 @@ scaled MOE; k=7), computed against the ORIG training partition of each dataset:
 The reference is the ORIG training set for every panel, so the three distributions share one scale
 whatever the sampling strategy of a model. Models are scored against their own (resampled) training
 sets in fig_6.ipynb and the CSV column ADdist.
-Writes paper_figs/fig_3_{assay}_{NEK}.png for MFP (the Fig 3 files; the NN Tanimoto histograms are now
-paper_figs/fig_S1_nn_tanimoto_*; MOE: paper_figs/uq_adi/MOE/, same names) and
-paper_figs/uq_adi/adi_hist_medians.csv; datasets without an external file for a feature type are skipped.
-Run from plots/paper_plots: ../../.venv/bin/python fig_3_adi.py [MFP] [MOE]
+Writes outputs/fig_3_{assay}_{NEK}.png for MFP (the Fig 3 files; tiled for the SI in fig_2_3.ipynb; MOE: outputs/uq_adi/MOE/, same names) and
+outputs/uq_adi/adi_hist_medians.csv; datasets without an external file for a feature type are skipped.
+Run from plots/: ../.venv/bin/python fig_3_adi.py [MFP] [MOE]
 """
 import os
 import sys
@@ -24,9 +23,9 @@ import pandas as pd
 import seaborn as sns
 from scipy.stats import mannwhitneyu
 
-sys.path.append('../')
 from distance_distributions import ad_dist_metric, calc_AD_kmean_dist_new
 from recompute_adi import features
+from paper_style import SET_COLORS, snug
 
 FIG_W = 6.5
 plt.rcParams.update({
@@ -36,12 +35,12 @@ plt.rcParams.update({
     'lines.linewidth': 1.2, 'savefig.dpi': 300, 'savefig.bbox': 'tight',
 })
 
-DATASETS_ROOT = '../../datasets'
-OUT = 'paper_figs'
+DATASETS_ROOT = '../datasets'
+OUT = 'outputs'
 K = 7
 DATASETS = [('NEK2', 'binding'), ('NEK3', 'binding'), ('NEK5', 'binding'), ('NEK9', 'binding'),
             ('NEK2', 'inhibition'), ('NEK9', 'inhibition')]
-COLORS = ["#7682A4", "#6EC8BE", "#BE2369"]  # same colors as the NN Tanimoto histograms (Fig 3 / S1)
+COLORS = SET_COLORS  # train-train, holdout-train, external-train
 SETS = ['Train-Train', 'Test-Train', 'Ext-Train']
 BINS = {'MFP': np.arange(-3, 3.26, 0.25), 'MOE': np.arange(-3, 11.1, 0.5)}  # cover all observed ADI (MFP -2.6 to 2.9, MOE -2.9 to 10.7)
 
@@ -76,6 +75,7 @@ def plot_adi_histogram(adi, nek, assay, feat, path):
     ax.legend(labels, loc='upper left', fontsize=plt.rcParams['legend.fontsize'])
     fig.suptitle(f'{nek} {assay.capitalize()}: ADI Relative to Training Set' + ('' if feat == 'MFP' else f' ({feat})'))
     plt.tight_layout()
+    snug(fig)
     fig.savefig(path)
     plt.close(fig)
 
