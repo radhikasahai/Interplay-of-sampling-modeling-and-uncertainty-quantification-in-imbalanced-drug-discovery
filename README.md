@@ -167,7 +167,7 @@ The paper notebooks are in `plots/`; each is named for the figures and tables it
 | `table_3_fig_5.ipynb` | Table 3, Fig 5, Tables S7 and S8 |
 | `fig_6.ipynb` | Fig 6, Table S9 |
 | `fig_7.ipynb` | Fig 7 (consistent false positives, Butina clusters and t-SNE); see "Figure 7" below |
-| `fig_8_table_4.ipynb` | Fig 8, Table 4, Table S10 |
+| `fig_8_table_4.ipynb` | Fig 8, Table 4, Table S11 |
 
 Exploratory notebooks and side experiments (SMOTEN, UMAP, UQ plotting, k-fold plots) are in `exploratory/` on the
 `akp_exploratory_scripts` branch; `plots/README.md` describes the folder.
@@ -191,8 +191,8 @@ All paper figures are written to `plots/outputs/`.
 | Fig S1, ADI histograms, all datasets | `fig_S1_adi_all_datasets.png` | `fig_2_3.ipynb` |
 | Fig S2, final-model metric bars, all datasets | `fig_S2_bars_all_datasets.png` | `table_3_fig_5.ipynb` |
 | Fig S3, SD vs ADI, all datasets | `fig_S3_UQscatter_all_datasets.png` | `fig_6.ipynb` |
-| Figs S4 and S5, error-detection ROC by SD and by ADI, all datasets | `fig_S4_ED_ROC_SD_all_datasets.png`, `fig_S5_ED_ROC_ADI_all_datasets.png` | `fig_8_table_4.ipynb` |
-| Fig S6, consistent false positives, NEK2 and NEK5 binding | `fig_7_binding_NEK2.png`, `fig_7_binding_NEK5.png` | `fig_7.ipynb` (all-datasets cell) |
+| Fig S4, consistent false positives, NEK2 and NEK5 binding | `fig_7_binding_NEK2.png`, `fig_7_binding_NEK5.png` | `fig_7.ipynb` (all-datasets cell) |
+| Figs S5 and S6, error-detection ROC by SD and by ADI, all datasets | `fig_S5_ED_ROC_SD_all_datasets.png`, `fig_S6_ED_ROC_ADI_all_datasets.png` | `fig_8_table_4.ipynb` |
 | Fig 4, k-fold ROC | `fig_4_kfold_roc.png` | `fig_4.ipynb` |
 | Fig 5, final-model metric bars | `fig_5_bars_*.png` (`NEK2_combined` plus one per dataset) | `table_3_fig_5.ipynb` |
 | Fig 6, UQ scatter | `fig_6_UQscatter_{dataset}.png` | `fig_6.ipynb` |
@@ -214,7 +214,8 @@ All paper figures are written to `plots/outputs/`.
 | Table S7, final models per dataset | `outputs/table_S7_final_per_dataset.csv` | `table_3_fig_5.ipynb` |
 | Table S8, final models, binding vs inhibition | `plots/table_S8_final_binding_vs_inhibition.csv` | `table_3_fig_5.ipynb` |
 | Table S9, uncertainty per dataset | `outputs/table_S9_uncertainty_per_dataset.csv` | `fig_6.ipynb` |
-| Table S10, ED-AUROC per dataset | `outputs/table_S10_ed_auroc_per_dataset.csv` | `fig_8_table_4.ipynb` |
+| Table S10, consistent false positives and false negatives per dataset and split | `outputs/table_S10_consistent_fp_fn.csv` | `fig_7.ipynb` |
+| Table S11, ED-AUROC per dataset | `outputs/table_S11_ed_auroc_per_dataset.csv` | `fig_8_table_4.ipynb` |
 
 (`outputs/` means `plots/outputs/`.) The Google Sheet "UQ Paper SI and Tables" is the source of
 truth for the typeset tables.

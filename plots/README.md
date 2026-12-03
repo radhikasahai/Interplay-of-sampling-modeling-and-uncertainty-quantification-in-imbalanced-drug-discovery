@@ -17,7 +17,7 @@ create and git ignores: they are regenerated, not committed.
 | `table_3_fig_5.ipynb` | Table 3, Fig 5, Tables S7 and S8 |
 | `fig_6.ipynb` | Fig 6, Table S9 |
 | `fig_7.ipynb` | Fig 7 (consistent false positives, Butina clusters, t-SNE) |
-| `fig_8_table_4.ipynb` | Fig 8, Table 4, Table S10 |
+| `fig_8_table_4.ipynb` | Fig 8, Table 4, Table S11 |
 | `paper_style.py` | Shared figure style (fonts, model colours) |
 
 ## Helpers and supporting scripts
