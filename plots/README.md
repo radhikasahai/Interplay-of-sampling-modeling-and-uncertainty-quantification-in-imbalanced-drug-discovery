@@ -22,11 +22,10 @@ committed.
 | `fig_8_ED_bootstrap.py` | Fig 8 bootstrap intervals, Table S10, Fig S5 (`python fig_8_ED_bootstrap.py 2000`) |
 | `paper_style.py` | Shared figure style (fonts, model colours) |
 
-## Notebooks and scripts in this folder
+## Scripts in this folder
 
 | File | Role |
 | --- | --- |
-| `roc_type_plots.ipynb` | K-fold ROC-type plots and the "Prod Model Selection" step: ranks the k-fold configurations per dataset so the final configurations can be chosen. |
 | `dataset_agreement.py` | Label agreement between the training datasets (Table S2); `--out` writes the pairwise CSV (`dataset_agreement_pairs.csv`, `dataset_agreement_output.txt`). |
 | `recompute_adi.py` | Rewrites the `ADdist` column of existing prediction files (`--inplace` to overwrite `results/`). Run from the repo root. |
 | `distance_distributions.py`, `dist_metrics.py` | ADI function (`calc_AD_kmean_dist_new`) and distance helpers, imported by the `run_*` scripts in `main/`. |
