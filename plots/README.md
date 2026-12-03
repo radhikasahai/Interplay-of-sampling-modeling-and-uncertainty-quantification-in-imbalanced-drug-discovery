@@ -1,13 +1,12 @@
 # plots
 
-Shared analysis helpers, the paper notebooks and a few supporting scripts. Which script or notebook makes each paper
-figure and table is mapped in the top-level `README.md`. Run notebooks and scripts from the folder they are in.
+The paper notebooks, the helpers they and `main/` import, and a few supporting scripts. Which notebook makes each paper
+figure and table is mapped in the top-level `README.md`. Run notebooks and scripts from this folder.
 
-## paper_plots/
+## Paper notebooks
 
-Everything that makes a paper figure or table. Each notebook reads `../../paper_results/` (and `../../datasets/`),
-and writes to `paper_figs/`, which the notebooks create and git ignores: figures and tables are regenerated, not
-committed.
+Each reads `../paper_results/` (and `../datasets/`) and writes its figures and tables to `outputs/`, which the notebooks
+create and git ignores: they are regenerated, not committed.
 
 | File | Makes |
 | --- | --- |
@@ -19,19 +18,18 @@ committed.
 | `fig_6.ipynb` | Fig 6, Table S9 |
 | `fig_7.ipynb` | Fig 7 (consistent false positives, Butina clusters, t-SNE) |
 | `fig_8_table_4.ipynb` | Fig 8, Table 4, Table S10 |
-| `fig_8_ED_bootstrap.py` | Fig 8 bootstrap intervals, Table S10, Fig S5 (`python fig_8_ED_bootstrap.py 2000`) |
 | `paper_style.py` | Shared figure style (fonts, model colours) |
 
-## Scripts in this folder
+## Helpers and supporting scripts
 
 | File | Role |
 | --- | --- |
-| `dataset_agreement.py` | Label agreement between the training datasets (Table S2); `--out` writes the pairwise CSV (`dataset_agreement_pairs.csv`, `dataset_agreement_output.txt`). |
-| `recompute_adi.py` | Rewrites the `ADdist` column of existing prediction files (`--inplace` to overwrite `results/`). Run from the repo root. |
 | `distance_distributions.py`, `dist_metrics.py` | ADI function (`calc_AD_kmean_dist_new`) and distance helpers, imported by the `run_*` scripts in `main/`. |
 | `compound_diversity.py` (`compound_diversity.md`) | Compound diversity analysis, used by `fig_2_3.ipynb`; also runnable on its own, for example `python compound_diversity.py --nek NEK9 --assay inhibition --save`. |
+| `dataset_agreement.py` | Label agreement between the training datasets (Table S2); `--out` writes the pairwise CSV (`dataset_agreement_pairs.csv`, `dataset_agreement_output.txt`). |
+| `recompute_adi.py` | Rewrites the `ADdist` column of existing prediction files (`--inplace` to overwrite `results/`). Run from the repo root. |
 
 ## Not here
 
-Exploratory notebooks (UMAP, UQ and ADI plotting, dataset EDA) and side experiments (SMOTEN) live in `exploratory/` on
-the `akp_exploratory_scripts` branch, one folder per analysis with a `README.md`.
+Exploratory notebooks (UMAP, UQ and ADI plotting, dataset EDA, k-fold plots) and side experiments (SMOTEN) live in
+`exploratory/` on the `akp_exploratory_scripts` branch, one folder per analysis with a `README.md`.

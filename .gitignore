@@ -29,4 +29,4 @@ __pycache__/
 *.log
 
 # Regenerable paper figures and tables (written by the paper notebooks, which create the folder)
-plots/paper_plots/paper_figs/
+plots/outputs/
