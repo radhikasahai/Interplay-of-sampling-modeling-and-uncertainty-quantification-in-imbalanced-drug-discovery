@@ -8,9 +8,9 @@ scaled MOE; k=7), computed against the ORIG training partition of each dataset:
 The reference is the ORIG training set for every panel, so the three distributions share one scale
 whatever the sampling strategy of a model. Models are scored against their own (resampled) training
 sets in fig_6.ipynb and the CSV column ADdist.
-Writes paper_figs/fig_3_{assay}_{NEK}.png for MFP (the Fig 3 files; tiled for the SI in fig_2_3.ipynb; MOE: paper_figs/uq_adi/MOE/, same names) and
-paper_figs/uq_adi/adi_hist_medians.csv; datasets without an external file for a feature type are skipped.
-Run from plots/paper_plots: ../../.venv/bin/python fig_3_adi.py [MFP] [MOE]
+Writes outputs/fig_3_{assay}_{NEK}.png for MFP (the Fig 3 files; tiled for the SI in fig_2_3.ipynb; MOE: outputs/uq_adi/MOE/, same names) and
+outputs/uq_adi/adi_hist_medians.csv; datasets without an external file for a feature type are skipped.
+Run from plots/: ../.venv/bin/python fig_3_adi.py [MFP] [MOE]
 """
 import os
 import sys
@@ -23,7 +23,6 @@ import pandas as pd
 import seaborn as sns
 from scipy.stats import mannwhitneyu
 
-sys.path.append('../')
 from distance_distributions import ad_dist_metric, calc_AD_kmean_dist_new
 from recompute_adi import features
 from paper_style import SET_COLORS, snug
@@ -36,8 +35,8 @@ plt.rcParams.update({
     'lines.linewidth': 1.2, 'savefig.dpi': 300, 'savefig.bbox': 'tight',
 })
 
-DATASETS_ROOT = '../../datasets'
-OUT = 'paper_figs'
+DATASETS_ROOT = '../datasets'
+OUT = 'outputs'
 K = 7
 DATASETS = [('NEK2', 'binding'), ('NEK3', 'binding'), ('NEK5', 'binding'), ('NEK9', 'binding'),
             ('NEK2', 'inhibition'), ('NEK9', 'inhibition')]
