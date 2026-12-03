@@ -5,10 +5,7 @@ Branch: `akp_exploratory_scripts`. Run from `adi_uq_reframe/code/` with the repo
 `paper_results/all_{RF,GP}_prod_{holdout,external}_preds.csv` and the `datasets/` CSVs, so they need the
 data that is git-ignored and not in the repo.
 
-> **Pre-retrain caveat:** every table here reads the tracked `paper_results` predictions on main, which still hold
-> the OLD NEK2/NEK9 inhibition split. The NEK2_inhibition and NEK9_inhibition rows (and the pooled six-dataset
-> numbers, which include them) are pre-retrain. The four binding datasets are unaffected. Rerun the scripts after
-> the retrained predictions land.
+> Rerun on 2026-12-03 against the retrained predictions (post-retrain NEK2/NEK9 inhibition). The numbers in the tables below are the rerun values. The pooled ED-AUROC ranges under "Headline findings" come from the figure notebooks and still need item 2 (notebook rerun).
 
 ## What the thread did (already on main / core, not repeated here)
 - Worked out how the ADI is computed. It is the z-score of the mean distance to the k=7 nearest training
@@ -38,11 +35,11 @@ All five use the current unclipped, self-excluded ADI from `plots/distance_distr
 
 | Script | Output | Result |
 |---|---|---|
-| `nearest_active_similarity.py` | `outputs/nearest_active_similarity.csv` | AUROC of Tanimoto similarity to the nearest training active against the model's call, over 89 cells. Mean 0.91 external (0.76 to 1.0), 0.94 holdout. By strategy (external), ORIG 0.91, SMOTE 0.93, UNDER 0.90. TP vs FN among actives 0.83 external / 0.86 holdout. FP vs TN among inactives 0.91 / 0.90. So the models' calls largely reflect nearest-active similarity, which is why splitting ED-AUROC by true class is uninformative. |
-| `sd_adi_combination.py` | `outputs/sd_adi_combination.csv` | Does a rank-average of SD and ADI beat SD alone? 188 cells with at least 10 errors and 10 correct. See the next section. |
-| `adi_vs_nn_tanimoto.py` | `outputs/adi_vs_nn_tanimoto.csv` | Spearman of ADI vs 1-NN Tanimoto distance: holdout mean 0.78 (0.72 to 0.83), external mean 0.92 (0.88 to 0.95). ADI vs mean-7NN Tanimoto is 1.0 because the z-score is affine in it. 1-NN Euclidean vs Tanimoto: 0.94 holdout, 0.88 external. These differ from numbers quoted earlier in the thread, which compared ADI against a different baseline. |
-| `reference_spread_by_strategy.py` | `outputs/reference_spread_by_strategy.csv` | Training-set k-NN distance (mean over six datasets). ORIG: n about 1050, mu 0.51, sigma 0.15, SD of holdout ADI 1.03 / external 0.72. SMOTE: n about 1972, mu 0.29, sigma 0.25, 0.64 / 0.50. UNDER: n about 127, mu 0.64, sigma 0.14, 0.76 / 0.70. SMOTE's wider reference spread (synthetic near-duplicates) compresses its ADI, so ADI is not comparable across strategies. |
-| `sd_p_adi_correlations.py` | `outputs/sd_p_adi_correlations.csv` | Spearman SD vs P, SD vs ADI, P vs ADI per dataset x model x set (108 cells, mean by strategy). SD vs P: holdout ORIG 0.86, SMOTE 0.97, UNDER 0.62; external ORIG 0.60, SMOTE 0.91, UNDER -0.10 (UNDER spans both arms). SD vs ADI is weak: holdout 0.26 to 0.28; external -0.07 ORIG, -0.34 SMOTE, 0.24 UNDER. P vs ADI: external -0.27 ORIG, -0.45 SMOTE, -0.76 UNDER (closer to training data means higher P, i.e. more false positives). Mean of per-cell rhos, not pooled. |
+| `nearest_active_similarity.py` | `outputs/nearest_active_similarity.csv` | AUROC of Tanimoto similarity to the nearest training active against the model's call, over 89 cells with both classes. Mean 0.92 external (0.76 to 1.0), 0.94 holdout (0.68 to 1.0). By strategy (external), ORIG 0.91, SMOTE 0.94, UNDER 0.91. TP vs FN among actives 0.82 external / 0.88 holdout. FP vs TN among inactives 0.92 / 0.91. So the models' calls largely reflect nearest-active similarity, which is why splitting ED-AUROC by true class is uninformative. |
+| `sd_adi_combination.py` | `outputs/sd_adi_combination.csv` | Does a rank-average of SD and ADI beat SD alone? 189 cells with at least 10 errors and 10 correct. See the next section. |
+| `adi_vs_nn_tanimoto.py` | `outputs/adi_vs_nn_tanimoto.csv` | Spearman of ADI vs 1-NN Tanimoto distance: holdout mean 0.76, external mean 0.91 (external NEK2 inhibition is now 0.77, was 0.88). ADI vs mean-7NN Tanimoto is 1.0 because the z-score is affine in it. 1-NN Euclidean vs Tanimoto: 0.94 holdout, 0.88 external. These differ from numbers quoted earlier in the thread, which compared ADI against a different baseline. |
+| `reference_spread_by_strategy.py` | `outputs/reference_spread_by_strategy.csv` | Training-set k-NN distance (mean over six datasets). ORIG: n about 1050, mu 0.51, sigma 0.15, SD of holdout ADI 1.03 / external 0.73. SMOTE: n about 1973, mu 0.29, sigma 0.25, 0.65 / 0.51. UNDER: n about 127, mu 0.64, sigma 0.15, 0.74 / 0.70. SMOTE's wider reference spread (synthetic near-duplicates) compresses its ADI, so ADI is not comparable across strategies. |
+| `sd_p_adi_correlations.py` | `outputs/sd_p_adi_correlations.csv` | Spearman SD vs P, SD vs ADI, P vs ADI per dataset x model x set (108 cells, mean by strategy). SD vs P: holdout ORIG 0.87, SMOTE 0.96, UNDER 0.64; external ORIG 0.61, SMOTE 0.91, UNDER -0.09 (UNDER spans both arms). SD vs ADI is weak: holdout 0.26; external -0.09 ORIG, -0.35 SMOTE, 0.24 UNDER. P vs ADI: external -0.30 ORIG, -0.45 SMOTE, -0.76 UNDER (closer to training data means higher P, i.e. more false positives). Mean of per-cell rhos, not pooled. |
 
 ## SD + ADI combination (corrects an earlier statement)
 Earlier in the thread I said a rank-average of SD and ADI "does not beat SD alone (0 to 17% of cells)". That test
@@ -51,30 +48,29 @@ Mean ED-AUROC difference of the combination vs SD alone, and the fraction of cel
 
 | Variant | Mean diff | Cells where it beats SD |
 |---|---|---|
-| fixed +ADI | -0.133 | 13% |
+| fixed +ADI | -0.135 | 11% |
 | fixed -ADI | -0.009 | 39% |
-| sign chosen by leave-one-dataset-out (unbiased) | -0.006 | 37% (of 182 cells) |
-| per-cell best sign (chosen on the data it is scored on, optimistic) | +0.024 | 49% |
+| sign chosen by leave-one-dataset-out (unbiased) | -0.005 | 37% (of 183 cells) |
+| per-cell best sign (chosen on the data it is scored on, optimistic) | +0.023 | 48% |
 
 Sign-selection caveat: only the per-cell best-sign variant picks the sign on the same data used to score it,
 so its gain is biased upward. With the leave-one-dataset-out sign, the combination helps only in the All
-groups (external 0.684 to 0.734, holdout 0.796 to 0.810) and hurts in predicted negative (external 0.804 to
-0.719, holdout 0.895 to 0.840) and predicted positive (external 0.547 to 0.534, holdout 0.837 to 0.811).
-Within-group SD-ADI Spearman: predicted positive 0.45 holdout / 0.59 external, predicted negative external
--0.28, All external -0.06. Conclusion: no robust evidence that a combined score beats SD, which supports
+groups (external 0.686 to 0.739, holdout 0.799 to 0.800) and hurts in predicted negative (external 0.802 to
+0.716, holdout 0.892 to 0.831) and predicted positive holdout (0.836 to 0.803); predicted positive external is flat (0.546 to 0.553).
+Within-group SD-ADI Spearman: predicted positive 0.45 holdout / 0.58 external, predicted negative external
+-0.28, All external -0.07. Conclusion: no robust evidence that a combined score beats SD, which supports
 reporting SD and ADI as separate, complementary diagnostics.
 
 ## Not rebuilt (thread-only, approximate, not reproduced here)
-- SD vs P correlation tables per model and the 10-resample UNDER stability check.
+- The 10-resample UNDER stability check (needs retraining).
 - The local-density ADI variant (AMPL `calc_AD_kmean_local_density`). It was worse than the z-score for UNDER
   and unstable for SMOTE (synthetic zero distances give ratios in the millions).
 - The Tanimoto-gap-at-0.5 check and the MOE scaling / leakage discussion.
 Numbers for these appear in the thread only as quick checks; treat them as unverified until a script exists.
 
 ## Open items
-- Paper text and captions (Section 3.8, 4.1, 4.4, 4.5 and Table 4, Abstract, 5.3, 5.4, Conclusion, SI captions
-  S1/S3/S4/S5/S9/S10; ADI/SD terminology). No go-ahead yet.
-- Rerun the figure notebooks after the NEK2/NEK9 inhibition retrain finishes.
+- Paper text and captions: done in the paper by another thread (tracked suggestions accepted or rejected). Nothing to do here.
+- Rerun the figure notebooks (now in `plots/`, outputs in `plots/outputs/`) on the retrained data and compare against the current Sheet.
 - Eleven older exploratory notebooks in `plots/` still use the old ADI and were left alone on purpose.
 
 `akp_uq_reframe_summary.md` is the summary saved from the deleted `akp_uq_reframe` branch.
