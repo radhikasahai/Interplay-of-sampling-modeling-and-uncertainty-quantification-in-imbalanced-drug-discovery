@@ -1,4 +1,4 @@
-# ATOM_2026v1
+# Interplay of sampling, modeling and uncertainty quantification in imbalanced drug discovery
 
 Random forest (RF) and Gaussian process (GP) classifiers for NEK2, NEK3, NEK5 and NEK9 binding and NEK2 and NEK9
 inhibition data, with uncertainty quantification (UQ) evaluated on a holdout set and on the external NanoBRET set.
