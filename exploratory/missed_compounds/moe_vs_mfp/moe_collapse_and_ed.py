@@ -1,11 +1,11 @@
 """(a) holdout -> external collapse, MOE vs MFP; (b) error-detection ED-AUROC (SD, entropy, ADI), MOE vs MFP.
-ED conventions follow the paper (plots/paper_plots fig_8_table_4.ipynb): error = default-call prediction != true label; score = pred_prob_std_class1 (SD), pred_entropy, ADdist (higher = more uncertain, no sign flip);
+ED conventions follow the paper (plots/fig_8_table_4.ipynb): error = default-call prediction != true label; score = pred_prob_std_class1 (SD), pred_entropy, ADdist (higher = more uncertain, no sign flip);
 'All' compounds and 'Active' (true actives only: FN vs TP); undefined when a config has no errors or only errors. ADI = stored ADdist (verified equal to a scratch recompute with plots/recompute_adi.py).
 Pooled bootstrap: unit = unique compound (base_rdkit_smiles); a compound's rows (all datasets) are resampled together; MFP and MOE use the same resample (paired)."""
 from pathlib import Path as _Path
 REPO = str(_Path(__file__).resolve().parents[3])   # repo root
 MC = str(_Path(__file__).resolve().parents[1])     # exploratory/missed_compounds
-for _d in ('tables', 'clustermaps_mfp', 'clustermaps_p', 'clustermaps_thr', 'grids', 'umap_fp/consistent_fn', 'umap_fp/fp_scaffold_analysis', 'moe_vs_mfp', 'cluster_first', 'grids_mfp', 'clustermaps_nek5_ext_marked18', 'heatmaps'):
+for _d in ('tables', 'grids', 'grids_mfp', 'heatmaps', 'moe_vs_mfp'):
     _Path(MC, _d).mkdir(parents=True, exist_ok=True)
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg')
@@ -27,7 +27,7 @@ Cl['AUC_retained_frac'] = (Cl.external_AUC - 0.5) / (Cl.holdout_AUC - 0.5)
 Cl.to_csv(f"{OUT}/collapse_per_config.csv", index=False)
 W = Cl[Cl.rule == 'default'].pivot_table(index=['NEK', 'model_spec', 'strategy', 'family'], columns='feat', values=[f"collapse_{m}" for m in metrics] + ['holdout_AUC', 'external_AUC', 'AUC_retained_frac'])
 rows = []
-for rule in ('default', 'BA', 'MCC'):
+for rule in [r for r in ('default', 'BA', 'MCC') if r in set(Cl.rule)]:   # BA / MCC only if the k-fold threshold files existed when moe_vs_mfp_performance.py ran
     Wr = Cl[Cl.rule == rule].pivot_table(index=['NEK', 'model_spec', 'strategy'], columns='feat', values=[f"collapse_{m}" for m in metrics])
     for m in metrics:
         c = f"collapse_{m}"; both = Wr[[(c, 'MOE'), (c, 'MFP')]].dropna(); d = both[(c, 'MOE')] - both[(c, 'MFP')]; lo, hi = boot_mean(d)

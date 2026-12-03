@@ -1,8 +1,10 @@
-"""NEK5 binding external: true inactives called active by (almost) all MFP models. Same group at BA / MCC thresholds / 0.5? What are they?"""
+"""NEK5 binding external: true inactives (pIC50 below the 6 cutoff) that nearly all MFP models call active, i.e. weakly active compounds. Same group at BA / MCC thresholds and 0.5? What are they?
+Uses the 12 MFP models at >= 10/12 (older definition; the paper uses 9 models at >= 8/9, see consistent_fn_fp.py) and needs paper_results/{RF,GP}_kfold_thresholds.csv (not on main).
+Run: python nek5_weak_actives.py (replaces the five earlier nek5_* scripts: hi_p_inactives, marked_clustermap, shared18, shared18_marked, shared13_neighbors)."""
 from pathlib import Path as _Path
 REPO = str(_Path(__file__).resolve().parents[2])   # repo root
 MC = str(_Path(__file__).resolve().parents[0])     # exploratory/missed_compounds
-for _d in ('tables', 'clustermaps_mfp', 'clustermaps_p', 'clustermaps_thr', 'grids', 'umap_fp/consistent_fn', 'umap_fp/fp_scaffold_analysis', 'moe_vs_mfp', 'cluster_first', 'grids_mfp', 'clustermaps_nek5_ext_marked18', 'heatmaps'):
+for _d in ('tables', 'grids', 'grids_mfp', 'heatmaps', 'moe_vs_mfp'):
     _Path(MC, _d).mkdir(parents=True, exist_ok=True)
 import numpy as np, pandas as pd
 from collections import Counter

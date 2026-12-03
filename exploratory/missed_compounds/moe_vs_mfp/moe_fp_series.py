@@ -1,8 +1,8 @@
-"""STEP 2b: consistent false-positive (FP) series in MOE vs Tanimoto space. (a) are an FP's nearest ORIG train compounds the same in both spaces, (b) do MOE models also call the FPs active, (c) are FPs separable from true external actives in either space."""
+"""STEP 2b (needs tables/consistent_FP_combined.csv from ../consistent_fn_fp.py; FPs = >= 8 of the 9 final models): consistent false-positive (FP) series in MOE vs Tanimoto space. (a) are an FP's nearest ORIG train compounds the same in both spaces, (b) do MOE models also call the FPs active, (c) are FPs separable from true external actives in either space."""
 from pathlib import Path as _Path
 REPO = str(_Path(__file__).resolve().parents[3])   # repo root
 MC = str(_Path(__file__).resolve().parents[1])     # exploratory/missed_compounds
-for _d in ('tables', 'clustermaps_mfp', 'clustermaps_p', 'clustermaps_thr', 'grids', 'umap_fp/consistent_fn', 'umap_fp/fp_scaffold_analysis', 'moe_vs_mfp', 'cluster_first', 'grids_mfp', 'clustermaps_nek5_ext_marked18', 'heatmaps'):
+for _d in ('tables', 'grids', 'grids_mfp', 'heatmaps', 'moe_vs_mfp'):
     _Path(MC, _d).mkdir(parents=True, exist_ok=True)
 import numpy as np, pandas as pd
 from scipy.stats import spearmanr
