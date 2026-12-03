@@ -93,7 +93,7 @@ against recall, one marker per model and sampling strategy), then has a "Prod Mo
 k-fold configurations per dataset by balanced accuracy and recall, and plots the production holdout results for the
 selected models. **This is not how the final models were chosen**: the production configurations were selected
 differently, so this is an early exploratory view. Outputs are stripped and the notebook has not been rerun since the
-move; it reads `../../paper_results/` and the `table_2_NEK_ratios_*.csv` written by `plots/paper_plots/table_2.ipynb`.
+move; it reads `../../paper_results/` and the `table_2_NEK_ratios_*.csv` written by `plots/table_2.ipynb`.
 
 ## Regenerating the figures
 The PNGs are not committed (the scripts write them). From this folder, with `../../paper_results/` present:

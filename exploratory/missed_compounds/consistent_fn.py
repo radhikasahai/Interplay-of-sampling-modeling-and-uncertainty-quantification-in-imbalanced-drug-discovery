@@ -36,7 +36,7 @@ for sp, E in D.items():
     for nek in NEKS:
         d = E[E.NEK == nek]; act = d[d.true_label == 1]; nm = act.groupby('compound_id').prediction.apply(lambda s: int((s == 0).sum())); sel = nm[nm >= K8].index
         if len(sel) == 0: continue
-        P = pd.read_csv(f'{ROOT}/plots/paper_plots/paper_figs/fig_7_all_datasets/fig_7_pooled_clusters_{nek}.csv').set_index('compound_id')
+        P = pd.read_csv(f'{ROOT}/plots/outputs/fig_7_all_datasets/fig_7_pooled_clusters_{nek}.csv').set_index('compound_id')
         tra = P[(P.split == 'train') & (P.label == 1)]; fa = [fp(s) for s in tra.base_rdkit_smiles]; own = nek.split('_')[0]
         dd_ = pd.read_csv(f'{ROOT}/datasets/1_deduplicated/{nek}_assay.csv').set_index('compound_id'); vcol = [c for c in dd_.columns if c.startswith('pct_')][0]
         adi = d.groupby('compound_id').ADdist.mean()
@@ -50,7 +50,7 @@ S = T.groupby(['split', 'dataset']).agg(n=('compound_id', 'size'), mean_nn_train
 ref = []
 for sp, E in D.items():
     for nek in NEKS:
-        P = pd.read_csv(f'{ROOT}/plots/paper_plots/paper_figs/fig_7_all_datasets/fig_7_pooled_clusters_{nek}.csv'); tra = P[(P.split == 'train') & (P.label == 1)]; fa = [fp(s) for s in tra.base_rdkit_smiles]
+        P = pd.read_csv(f'{ROOT}/plots/outputs/fig_7_all_datasets/fig_7_pooled_clusters_{nek}.csv'); tra = P[(P.split == 'train') & (P.label == 1)]; fa = [fp(s) for s in tra.base_rdkit_smiles]
         a = P[(P.split == sp) & (P.label == 1)]; sims = np.array([max(DataStructs.BulkTanimotoSimilarity(fp(s), fa)) for s in a.base_rdkit_smiles]); missed = set(T[(T.split == sp) & (T.dataset == nek)].compound_id)
         m = a.compound_id.isin(missed).values
         ref.append(dict(split=sp, dataset=nek, n_actives=len(a), mean_sim_all_actives=sims.mean(), mean_sim_missed_ge8=sims[m].mean() if m.any() else np.nan, mean_sim_other_actives=sims[~m].mean()))

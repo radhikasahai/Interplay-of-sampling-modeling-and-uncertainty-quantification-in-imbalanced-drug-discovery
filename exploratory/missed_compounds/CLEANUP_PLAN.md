@@ -12,7 +12,7 @@ Total to free if all three are approved: 105.5 MB (repo 11.5 MB, local 47.0 MB, 
 
 ## Section 1: repo `ATOM_2026v1` working tree (paper_figs outputs of this work)
 
-Root: `/Users/apaulson/repos/ATOM_2026v1/plots/paper_plots/paper_figs`
+Root: `/Users/apaulson/repos/ATOM_2026v1/plots/outputs`
 
 ### KEEP
 
@@ -38,8 +38,8 @@ Root: `/Users/apaulson/repos/ATOM_2026v1/plots/paper_plots/paper_figs`
 
 
 Notes for the repo section:
-- `plots/paper_plots/fig_7.ipynb` (tracked, locally modified): the local copy is the FULL version (22 + member-grid / 0.4 / all-datasets sections, about 185 KB); the pushed slim version on `origin/akp_fig7_notebook` has fewer sections (152 KB). Not deleted; proposal: after approval, replace the local file with the slim version (`git show origin/akp_fig7_notebook:plots/paper_plots/fig_7.ipynb > plots/paper_plots/fig_7.ipynb`), which also leaves the working tree with no modified tracked files other than that.
-- Tracked files, other branches, stashes, git history, `.venv`, `datasets/`, `models/`, `results*/` are not touched. The tracked old `paper_figs/fig_7_umap.png` is not touched.
+- `plots/fig_7.ipynb` (tracked, locally modified): the local copy is the FULL version (22 + member-grid / 0.4 / all-datasets sections, about 185 KB); the pushed slim version on `origin/akp_fig7_notebook` has fewer sections (152 KB). Not deleted; proposal: after approval, replace the local file with the slim version (`git show origin/akp_fig7_notebook:plots/fig_7.ipynb > plots/fig_7.ipynb`), which also leaves the working tree with no modified tracked files other than that.
+- Tracked files, other branches, stashes, git history, `.venv`, `datasets/`, `models/`, `results*/` are not touched. The tracked old `plots/outputs/fig_7_umap.png` is not touched.
 - `git clean -n -d` (dry run) would remove exactly the untracked items listed under DELETE plus `_incoming_external_fix/` (NOT ours, see below, so it must not be run as `git clean`); the gitignored files created by this work (CSVs, `.DS_Store`) inside the DELETE folders are removed with their folder.
 - **Not ours, untouched (pre-existing):** `_incoming_external_fix/` (72 KB, untracked), `results_500trees/` (1.2 GB), `results_old_labels_gp_trial/` (8.8 MB), `results_test/` (37 MB), `models_test/` (1.5 GB), `results/` (1.4 GB), plus other pre-existing gitignored items (`.idea/`, `.pytest_cache/`, `main/__pycache__/`, `paper_results/uq_threshold/`, `plots/*.csv`, `plots/external_metric_profiles/`, `plots/model_agreement/`, `.DS_Store` files, generated `datasets/*`).
 

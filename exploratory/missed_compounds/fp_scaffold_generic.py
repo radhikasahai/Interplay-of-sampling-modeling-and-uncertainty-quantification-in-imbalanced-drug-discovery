@@ -16,7 +16,7 @@ import sys
 DS = sys.argv[1]; ROOT = f'{REPO}'
 import os
 OUT = f'{MC}/umap_fp/fp_scaffold_analysis/{DS}'; os.makedirs(OUT, exist_ok=True)
-P = pd.read_csv(f'{ROOT}/plots/paper_plots/paper_figs/fig_7_all_datasets/fig_7_pooled_clusters_{DS}.csv')
+P = pd.read_csv(f'{ROOT}/plots/outputs/fig_7_all_datasets/fig_7_pooled_clusters_{DS}.csv')
 f = P[P.is_fp].drop_duplicates('compound_id').reset_index(drop=True).rename(columns={'butina': 'cluster_06'})
 ft = pd.read_csv(f'{MC}/tables/consistent_FP_external_{DS}.csv'); pcol = [c for c in ft.columns if c.endswith('pIC50')][0]; f['pIC50'] = f.compound_id.map(ft.set_index('compound')[pcol])
 f['cluster_04'] = -1

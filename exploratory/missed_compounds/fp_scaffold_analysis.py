@@ -13,7 +13,7 @@ from scipy.cluster.hierarchy import linkage, fcluster, leaves_list
 from scipy.spatial.distance import squareform
 from sklearn.metrics import silhouette_score, adjusted_rand_score
 OUT = f'{MC}/umap_fp/fp_scaffold_analysis'; ROOT = f'{REPO}'
-mem = pd.read_csv(f'{ROOT}/plots/paper_plots/paper_figs/fig_7_cluster_members_NEK3_binding_0p4/subcluster_members.csv')
+mem = pd.read_csv(f'{ROOT}/plots/outputs/fig_7_cluster_members_NEK3_binding_0p4/subcluster_members.csv')
 f = mem[mem.consistent_FP].drop_duplicates('compound_id').reset_index(drop=True)
 pic = pd.read_csv(f'{MC}/tables/consistent_FP_external_NEK3_binding.csv').set_index('compound')['NEK3_pIC50']; f['pIC50'] = f.compound_id.map(pic)
 mols = [Chem.MolFromSmiles(s) for s in f.base_rdkit_smiles]; n = len(f); cl = f.cluster_06.values; ids = f.compound_id.values

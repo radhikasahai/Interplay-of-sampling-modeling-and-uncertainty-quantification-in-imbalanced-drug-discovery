@@ -56,9 +56,9 @@ Found: among predicted negatives uncertainty flags the missed actives about equa
 the inactives swamp the signal there. The active-only result is the predicted-negative side seen through the labels;
 the predicted pos/neg split is the version to use.
 
-Plots: the paper's Fig 8 already uses this split, not active-only -- `plots/paper_plots/fig_8_ED_bootstrap.py`
+Plots: the paper's Fig 8 already uses this split, not active-only -- `exploratory/ed_bootstrap/fig_8_ED_bootstrap.py`
 (groups All / Predicted positive / Predicted negative) and `fig_8_table_4.ipynb`, with outputs
-`paper_figs/fig_8_*_ED_ROC_combined.png` and `fig_8_pooled_ED_AUROC_forest.png` (ADI variants of each), on
+`plots/outputs/fig_8_*_ED_ROC_combined.png` and `fig_8_pooled_ED_AUROC_forest.png` (ADI variants of each), on
 `akp_exploratory_scripts`. There is no active-only figure, so the figures need no change on this point.
 
 ## Q3. Is ADI (ADdist) related to GP uncertainty per compound, and is it complementary to model UQ?
@@ -149,7 +149,7 @@ cannot be fully separated, but headroom gives much the stronger ordering.
   ADdist in paper_results/ was recomputed with the new ADI (85d8a80), so regenerate them before quoting them.
 - Q1-Q3 use the stored default predictions of the production models; nothing was retrained.
 - Error detection in the paper already uses the predicted pos/neg split with compound-resampled 95% CIs, per-dataset
-  numbers in the SI (plots/paper_plots/fig_8_ED_bootstrap.py writes table_S10_per_dataset_ED_bootstrap.csv, and the
+  numbers in the SI (exploratory/ed_bootstrap/fig_8_ED_bootstrap.py writes table_S10_per_dataset_ED_bootstrap.csv, and the
   pooled Fig 8 outputs carry the compound-bootstrap bands). Active-only is no longer mentioned in the paper, so the
   Q1 numbers here are history: they explain how the question moved to Q2 and are not a result to cite.
 - The NEK9 near-duplicate holdout series is not in the paper text yet.

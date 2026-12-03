@@ -6,7 +6,7 @@ paper's table and ADI-based figures. None of it is in the paper. Notebooks have 
 
 | File | What it looks at |
 | --- | --- |
-| `dataset_eda.ipynb` | The precursor of Table 2 and Fig 2: dataset sizes, number of actives, train/holdout split, the external set, and a supervenn plot of molecule overlap across the six datasets. Superseded by `plots/paper_plots/table_2.ipynb` and `fig_2_3.ipynb`. |
+| `dataset_eda.ipynb` | The precursor of Table 2 and Fig 2: dataset sizes, number of actives, train/holdout split, the external set, and a supervenn plot of molecule overlap across the six datasets. Superseded by `plots/table_2.ipynb` and `fig_2_3.ipynb`. |
 | `heatmap_umap.ipynb` | Nearest-neighbour Tanimoto distance distributions, correlation matrices of train/test fingerprints, and 2D projections based on MCS and Tanimoto distance per dataset. |
 | `umap_cluster.ipynb`, `umap_cluster.py` | UMAP of the NEK compounds with the external set embedded and coloured by prediction type (TP, FP, FN, TN) for chosen models; `umap_cluster.py` holds the plotting helper and, run as a script, writes one figure per NEK and model to `outputs/`. |
 | `visualize_mols.ipynb` | Holdout and external compounds by ADdist bucket on a UMAP of the external set, plus Murcko scaffolds. |

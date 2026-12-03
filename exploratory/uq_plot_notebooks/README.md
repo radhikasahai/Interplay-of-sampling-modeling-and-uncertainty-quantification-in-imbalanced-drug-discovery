@@ -1,7 +1,7 @@
 # Uncertainty and ADI plotting notebooks (pre-paper exploration)
 
 Early plotting notebooks for the uncertainty (SD, entropy) and applicability-domain (ADI) analyses, before the paper
-figures were made in `plots/paper_plots/` (Figs 6 and 8). None is the source of a paper figure or table. Notebooks have
+figures were made in `plots/` (Figs 6 and 8). None is the source of a paper figure or table. Notebooks have
 their outputs stripped (that is where most of the old 95 MB sat) and have **not been rerun** since the move;
 `error_detection_auc` and `explore_uq` also read the per-model files in `results/`.
 
@@ -16,7 +16,7 @@ their outputs stripped (that is where most of the old 95 MB sat) and have **not 
 | `metric_histogram.ipynb` | Histograms of the k-fold, holdout and external metrics. |
 | `dirichlet_gp.md`, `uq_discussions_chatgpt.md` | Notes on a Dirichlet GP and a saved discussion of UQ approaches. |
 
-The error-detection results that are in the paper come from `plots/paper_plots/fig_8_table_4.ipynb` (and
+The error-detection results that are in the paper come from `plots/fig_8_table_4.ipynb` (and
 `exploratory/ed_bootstrap/`); the ADI plots from `fig_3_adi.py` and `fig_6.ipynb`. The ADI definition changed (Tanimoto
 distance, unclipped, PR 32), so numbers in these notebooks that used the older ADI will differ.
 
