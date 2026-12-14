@@ -10,3 +10,4 @@ moe_vs_mfp/*.pkl
 __pycache__/
 *.pkl
 fp_scaffold_analysis_out/
+call_heatmaps/

@@ -69,6 +69,9 @@ Numbers from the earlier **12-model definition (FP at >= 10 of 12, FN at >= 8 of
 - **NEK5 binding:** the 13 FPs are in 2 clusters (9 and 4); k = 2 matches them (ARI 1.00) for both matrices.
 - **Provenance:** these were first computed with the 12 models (>= 10 of 12); the FP sets and cluster splits were verified identical at the 9 final models (>= 8 of 9), and the numbers above are from the 9-model rerun.
 
+### 10. Which compounds do the 9 final models call positive or negative? (clustered heatmap)
+- **Script:** `prediction_heatmap.py [DATASET]` (default `NEK2_binding`): `../../.venv/bin/python prediction_heatmap.py`. Compounds x 9 final MFP models at each model's stored default call, rows and columns clustered (Hamming, average linkage), with side bars for the true label and consistent FP / FN (>= 8 of 9). External and holdout PNGs (300 dpi) go to `call_heatmaps/` (git-ignored). No ids or SMILES are drawn. Exploratory only.
+
 ## Removed in the missed_compounds cleanup
 
 Deleted as superseded by Fig 7 / `consistent_fn_fp.py`, or as exploratory dead ends (all remain in git history): the Fig 7 prototypes and embedding variants (`fig7_*`, `umap_nek3_fp.py`), `fp_series_checks.py`, `cluster_first.py`, the FP chemotype and pooled scripts (`fp_chemotypes.py`, `fp_pooled.py`; the scaffold scripts were later restored, see question 9), `mfp_focus.py`, `full_clustermaps.py`, `clustermaps_p.py`, the other nek5_* scripts, the old `consistent_fn.py` and `fp_all_datasets.py`, `CLEANUP_PLAN.md`, `SUMMARY.md` (merged into this file), the committed result `.md` files under `umap_fp/` and the old copy of the Fig 7 notebook there. Two results from the deleted scripts are worth knowing, both at the older 12-model definition:
